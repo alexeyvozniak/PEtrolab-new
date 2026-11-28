@@ -4,6 +4,11 @@ import {GrainPreview} from "./GrainPreview";
 const format = new Intl.NumberFormat("ru", {maximumSignificantDigits: 7});
 const pointKey = point => JSON.stringify([point.spatial_annotation_id, point.analysis_id]);
 const axisLabel = axis => [axis.field, axis.unit, axis.measurement_set, axis.method].filter(Boolean).join(" · ");
+// The desktop bridge may reorder object fields. Array order still defines the route.
+const profileSignature = request => JSON.stringify(request, (_key, value) =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+    : value);
 const reasons = {
   below_detection_limit: "ниже предела обнаружения",
   duplicate_measurements: "несколько измерений",
@@ -84,15 +89,16 @@ export function ZoningProfile({mediaId, rows, focusedIds, panels, load, onFocus,
   const referencePixels = calibration ? measuredPixels : Number(pixels);
   const request = {media_asset_id: mediaId, points: route.map(({spatial_annotation_id, analysis_id}) =>
     ({spatial_annotation_id, analysis_id})), axis, reference_px: referencePixels, reference_um: Number(length)};
-  const signature = JSON.stringify(request);
+  const signature = profileSignature(request);
   const current = response?.signature === signature ? response : null;
   useEffect(()=>{
     if(!originalProfile) return;
     let active=true;
     const saved={media_asset_id:mediaId,...originalProfile};
+    const savedSignature=profileSignature(saved);
     setPending(true);
-    load(saved).then(result=>{if(active)setResponse({signature:JSON.stringify(saved),result});},
-      error=>{if(active)setResponse({signature:JSON.stringify(saved),error:error.message||String(error)});})
+    load(saved).then(result=>{if(active)setResponse({signature:savedSignature,result});},
+      error=>{if(active)setResponse({signature:savedSignature,error:error.message||String(error)});})
       .finally(()=>{if(active)setPending(false);});
     return ()=>{active=false;};
   },[originalProfile,mediaId,load]);
