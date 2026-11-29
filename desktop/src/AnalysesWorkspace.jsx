@@ -1089,7 +1089,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           <div className="analysis-selection-actions">
             {onCreateWorkGroup && <button className="primary-button" type="button" disabled={busy || groupBusy} onClick={() => setGroupForm(true)}>Сохранить как рабочую группу</button>}
             {generationActions && <GenerationAssignment actions={generationActions} selectedIds={selectedIds} busy={busy} />}
-            {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Построить диаграммы</button>}
+            {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Диаграммы отбора</button>}
             {onSummary && <button className="outline-button" type="button" disabled={busy || selectedIds.length>50000} onClick={onSummary}>{selectedIds.length===2?"Сравнить составы":"Статистика отбора"}</button>}
             {onExportSelection && <>
               <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>

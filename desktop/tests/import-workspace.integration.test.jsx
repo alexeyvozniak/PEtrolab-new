@@ -1706,7 +1706,7 @@ test("AT-10 carries an explicitly selected thin-section analysis into the table 
   }
   const detail = within(screen.getByRole("complementary", { name: "Подробности анализа" }));
   expect(detail.getAllByText("EPMA-07", { exact: true }).length).toBeGreaterThan(0);
-  await user.click(await enabledButton("Построить диаграммы"));
+  await user.click(await enabledButton("Диаграммы отбора"));
   await waitFor(() => {
     const markers = screen.getAllByRole("button", { name: /^Выбрать точку EPMA-07\b/, pressed: true });
     expect(markers).toHaveLength(2);
