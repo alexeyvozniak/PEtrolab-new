@@ -1,0 +1,13 @@
+{
+  "north": "3cc53010-9699-4bab-97b0-4ea0f04eefa4",
+  "south": "3ade067f-b188-4c7d-a66a-e3936bca6060",
+  "selected": [
+    "3cfc3803-bfb5-453f-8d50-3cbbb130cfc3",
+    "c4aa9322-cbc2-4472-9cde-a31fd3a4c6ef"
+  ],
+  "coordinates": [
+    12,
+    14
+  ],
+  "sourceSha256": "f204f06e94049d6d910f5a0e1e09e636b78fa55ec2be5ef60d2a7e612f82807b"
+}
