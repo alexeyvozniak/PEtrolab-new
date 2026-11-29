@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const LINK_TYPES = {
+export const LINK_TYPES = {
   same_point: "Одна аналитическая точка",
   same_grain: "Одно зерно",
   same_zone: "Одна зона",
@@ -8,8 +8,8 @@ const LINK_TYPES = {
 };
 
 export function PointLinks({ sample, loadPoint, createPoint, changeLink, undoLink, reloadSample, selectedIds, addToSelection,
-  openAnalysis, markedIds, onClearMarked, busy }) {
-  const [pointId, setPointId] = useState("");
+  openAnalysis, markedIds, onClearMarked, busy, initialPointId }) {
+  const [pointId, setPointId] = useState(initialPointId || "");
   const [rows, setRows] = useState(null);
   const [name, setName] = useState("");
   const [targetPointId, setTargetPointId] = useState("");

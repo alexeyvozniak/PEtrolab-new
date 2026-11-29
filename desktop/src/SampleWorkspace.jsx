@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { PointLinks } from "./PointLinks";
+import { PointRegistry } from "./PointRegistry";
 import { MediaGallery } from "./MediaWorkspace";
 import "./sampleWorkspace.css";
 
@@ -14,10 +15,12 @@ const FIELDS = {
 
 export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveContext, addNote, onOpenAnalyses, busy, pointLinks,
   initialTab = "Обзор", onImportMedia, previewMedia, exportOriginal, exportRendered, exportBatch, addPublication, mediaLinks,
-  pointLinkScope, onClearPointLinkScope, initialSampleId = "" }) {
+  pointLinkScope, onClearPointLinkScope, initialSampleId = "", loadPointRegistry, onAddPointSelection, onPlotPointAnalyses }) {
   const [samples, setSamples] = useState(null);
   const [sampleId, setSampleId] = useState(initialSampleId || viewMemory?.sampleId || "");
   const [sample, setSample] = useState(null);
+  const [registryRevision, setRegistryRevision] = useState(0);
+  const [registryPointId, setRegistryPointId] = useState("");
   // A cached card is only a loading aid; actions remain unavailable until
   // the live project read finishes. No cached scientific counts are applied.
   const [cachedCard, setCachedCard] = useState(null);
@@ -60,6 +63,7 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
   const reloadSample = async () => {
     const refreshed = await loadSample(sampleId);
     setSample((item) => item?.sample_id === refreshed.sample_id ? refreshed : item);
+    setRegistryRevision(revision => revision + 1);
   };
   const choose = (event) => {
     onClearPointLinkScope?.();
@@ -68,7 +72,14 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     setBody("");
     setPreferredImageGroup("");
     setSampleId(event.target.value);
+    setRegistryPointId("");
     setTab(initialTab);
+    setError("");
+  };
+  const openRegistryPoint = point => {
+    setRegistryPointId(point.analytical_point_id);
+    setSampleId(point.sample_id);
+    setTab("Точки");
     setError("");
   };
   const save = async (event) => {
@@ -159,6 +170,9 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     {error && <p role="alert">{error}</p>}
     {!error && (!samples || (sampleId && !current)) && <p role="status">Загружаю образцы…</p>}
     {samples?.length === 0 && <p>В проекте ещё нет физических образцов. Назначьте образец выбранным анализам при подготовке импорта.</p>}
+    {loadPointRegistry && tab === "Точки" && !pointLinkScope && <PointRegistry
+      load={loadPointRegistry} samples={samples} revision={registryRevision} focusedId={registryPointId}
+      onOpenPoint={openRegistryPoint} onAddSelection={onAddPointSelection} onPlotAnalyses={onPlotPointAnalyses} busy={busy} />}
     {current && <>
       <nav aria-label="Разделы образца" className="sample-tabs">
         {TABS.map((item) => <button type="button" key={item} aria-current={tab === item ? "page" : undefined} onClick={() => setTab(item)}>{item}</button>)}
@@ -191,7 +205,8 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
       {tab === "Полевые данные" && passport}
       {tab === "Заметки" && notes}
       {tab === "Источники" && <section className="sample-card"><h3>Источники</h3>{current.sources.length ? sources : <p>У образца нет связанных источников анализов.</p>}</section>}
-      {tab === "Точки" && pointLinks && <PointLinks key={sampleId} sample={current} busy={busy} {...pointLinks}
+      {tab === "Точки" && pointLinks && <PointLinks key={sampleId + registryPointId} sample={current} busy={busy} {...pointLinks}
+        initialPointId={registryPointId}
         reloadSample={reloadSample} markedIds={pointLinkScope?.sampleId === sampleId ? pointLinkScope.analysisIds : null}
         onClearMarked={onClearPointLinkScope} />}
       {tab === "Шлифы" && <section className="sample-card"><h3>Шлифы</h3>{current.thin_sections.length ?

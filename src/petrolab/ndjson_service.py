@@ -17,7 +17,7 @@ from .selection_export import export_selection_csv, export_selection_xlsx
 from .table_views import list_table_views, save_table_view
 from .edit_drafts import check_edit_draft, commit_edit_draft, list_edit_drafts, save_edit_draft
 from .project_navigation import project_overview, save_work_plan_task, search_analyses
-from .sample_workspace import add_sample_note, change_point_link, get_point_analyses, get_analysis_photo_locations, get_project_sample, list_project_samples, save_sample_context, undo_point_link
+from .sample_workspace import add_sample_note, change_point_link, get_point_analyses, get_analysis_photo_locations, get_project_sample, list_project_points, list_project_samples, save_sample_context, undo_point_link
 from .manual_analysis import create_manual_analysis
 from .media_links import change_media_link, create_media_region, import_linked_photo, list_media_links
 from .plot_data import list_plot_specifications, open_plot_specification, plot_catalog, query_plot_data, query_zoning_profile, record_plot_visibility, save_plot_specification, undo_plot_visibility
@@ -312,6 +312,15 @@ def _dispatch_analytical_point_create(params: Mapping[str, Any]) -> dict[str, An
     )}
 
 
+def _dispatch_point_registry(params: Mapping[str, Any]) -> dict[str, Any]:
+    filters = params.get("filters", {})
+    if not isinstance(filters, dict) or filters.keys() - {
+        "sample_id", "method", "has_image", "min_analyses", "query", "offset", "limit",
+    }:
+        raise ValueError("point_registry_filters")
+    return {"result": list_project_points(_project_database_path(params), **filters)}
+
+
 def _dispatch_media_inspect(params: Mapping[str, Any]) -> dict[str, Any]:
     return {"result": inspect_media_sources(_string_list(params, "source_paths"))}
 
@@ -440,6 +449,7 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         params.get("expected_revision"),
     )},
     "project.samples.list": lambda params: {"result": list_project_samples(_project_database_path(params))},
+    "project.points.list": _dispatch_point_registry,
     "project.sample.get": lambda params: {"result": get_project_sample(_project_database_path(params), params.get("sample_id"))},
     "project.sample.context.save": lambda params: {"result": save_sample_context(
         _project_database_path(params), params.get("sample_id"), params.get("context"), params.get("expected_revision"),
