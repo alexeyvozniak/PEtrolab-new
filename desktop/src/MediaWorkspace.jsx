@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ThinSectionLinks } from "./ThinSectionLinks";
 import { MediaAttachment } from "./MediaAttachment";
 import "./mediaWorkspace.css";
@@ -157,8 +157,9 @@ const MEDIA_EXPORT_LAYERS = { points: "Точки", regions: "Области", l
 const DEFAULT_MEDIA_EXPORT_LAYERS = { points: true, regions: true, labels: true, scale_bar: false, legend: false };
 const SAMPLE_PHOTO_TYPES = ["Полевое фото", "Ручной образец"];
 
-export function MediaGallery({ images, previewMedia, exportOriginal, exportRendered, exportBatch, addPublication, showPoints = false, pointLinks, mediaLinks, reloadSample }) {
+export function MediaGallery({ images, visibleImages = images, openFirst = false, previewMedia, exportOriginal, exportRendered, exportBatch, addPublication, showPoints = false, pointLinks, mediaLinks, reloadSample }) {
   const [openId, setOpenId] = useState("");
+  const openedAutomatically = useRef(false);
   const [image, setImage] = useState(null);
   const [status, setStatus] = useState(null);
   const [pending, setPending] = useState(false);
@@ -179,7 +180,7 @@ export function MediaGallery({ images, previewMedia, exportOriginal, exportRende
   const calibrated = renderOptions.scale_bar && scaleUnit !== "px";
   const calibrationReady = Number(referencePixels) > 0 && Number(referencePixels) <= image?.width_px
     && Number.isFinite(Number(referenceLength)) && Number(referenceLength) > 0;
-  const open = async (id) => {
+  const open = useCallback(async (id) => {
     setOpenId(id);
     setImage(null);
     setFocus(null);
@@ -196,7 +197,13 @@ export function MediaGallery({ images, previewMedia, exportOriginal, exportRende
     try { setImage(await previewMedia(id)); }
     catch (error) { setStatus({ error: error.message }); }
     finally { setPending(false); }
-  };
+  }, [openId, previewMedia]);
+  const firstVisibleId = openFirst ? visibleImages[0]?.media_asset_id : undefined;
+  useEffect(() => {
+    if (!previewMedia || !firstVisibleId || openId || openedAutomatically.current) return;
+    openedAutomatically.current = true;
+    open(firstVisibleId);
+  }, [firstVisibleId, openId, open, previewMedia]);
   const saveRegion = async (geometry) => {
     setPending(true);
     setStatus(null);
@@ -229,9 +236,9 @@ export function MediaGallery({ images, previewMedia, exportOriginal, exportRende
   if (!images.length) return <p>У образца нет связанных изображений.</p>;
   return <>
     <ul className="sample-items media-items">
-      {images.map((item) => <li key={item.media_asset_id}>
+      {visibleImages.map((item) => <li key={item.media_asset_id}>
         <div className="media-item-name">
-          {exportBatch && images.length > 1 && <input type="checkbox" aria-label={`Выбрать снимок ${item.display_name}`}
+          {exportBatch && visibleImages.length > 1 && <input type="checkbox" aria-label={`Выбрать снимок ${item.display_name}`}
             checked={batchIds.includes(item.media_asset_id)} disabled={pending}
             onChange={(event) => {
               const checked = event.target.checked;
@@ -265,6 +272,7 @@ export function MediaGallery({ images, previewMedia, exportOriginal, exportRende
         Выгрузить выбранные
       </button>
     </fieldset>}
+    {pending && !image && openId && <p role="status">Загружаю снимок…</p>}
     {status && <p role={status.error ? "alert" : "status"}>{status.error || status.notice}</p>}
     {image && <>
       {mediaLinks && <div className="point-row-actions media-attachment-tools">

@@ -32,6 +32,7 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     while (cards.size > 12) cards.delete(cards.keys().next().value);
   };
   const [tab, setTab] = useState(() => initialSampleId || initialTab !== "Обзор" ? initialTab : viewMemory?.tab || initialTab);
+  const [preferredImageGroup, setPreferredImageGroup] = useState("");
   useEffect(() => {
     if (viewMemory) Object.assign(viewMemory, { sampleId, tab });
   }, [viewMemory, sampleId, tab]);
@@ -69,6 +70,7 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     setDraft(null);
     setName("");
     setBody("");
+    setPreferredImageGroup("");
     setSampleId(event.target.value);
     setRegistryPointId("");
     setTab(initialTab);
@@ -140,7 +142,17 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     <span>{source.source_name} · {source.analysis_count}</span>
     <button className="outline-button" type="button" disabled={busy} onClick={() => onOpenAnalyses(current, source)}>Открыть анализы источника</button>
   </li>)}</ul>;
-  const gallery = current && <MediaGallery key={sampleId} images={current.images} previewMedia={previewMedia}
+  const photoGroups = { "Полевые фото": [], "Шлифы": [], "Другие": [] };
+  if (tab === "Обзор") {
+    for (const image of current?.images || []) {
+      const group = image.media_type === "Полевое фото" ? "Полевые фото" : image.thin_section_id ? "Шлифы" : "Другие";
+      photoGroups[group].push(image);
+    }
+  }
+  const imageGroup = photoGroups[preferredImageGroup]?.length ? preferredImageGroup
+    : Object.keys(photoGroups).find(group => photoGroups[group].length);
+  const gallery = current && <MediaGallery key={sampleId + (imageGroup || "")} images={current.images}
+    visibleImages={imageGroup ? photoGroups[imageGroup] : current.images} openFirst={Boolean(imageGroup)} previewMedia={previewMedia}
     showPoints pointLinks={pointLinks} mediaLinks={mediaLinks} reloadSample={reloadSample}
     exportOriginal={exportOriginal} exportRendered={exportRendered} exportBatch={exportBatch} addPublication={addPublication} />;
   return <section className="sample-workspace">
@@ -180,7 +192,15 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
           </section>
           {notes}
         </div>
-        <section className="sample-card"><h3>Изображения</h3>{gallery}</section>
+        <section className="sample-card"><h3>Изображения</h3>
+          {imageGroup && <div className="sample-image-groups" role="group" aria-label="Категории изображений">
+            {Object.entries(photoGroups).map(([group, images]) => <button type="button" key={group} className="outline-button"
+              aria-pressed={group === imageGroup} disabled={!images.length} onClick={() => setPreferredImageGroup(group)}>
+              {group} · {images.length}
+            </button>)}
+          </div>}
+          {gallery}
+        </section>
       </div>}
       {tab === "Полевые данные" && passport}
       {tab === "Заметки" && notes}
