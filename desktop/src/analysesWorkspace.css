@@ -10,10 +10,27 @@
 }
 
 .analyses-sources,
-.analysis-detail,
+.analysis-side-pane,
 .analyses-table-pane { min-width: 0; min-height: 0; background: #fff; }
 .analyses-sources { border-right: 1px solid #dde3de; overflow: auto; }
-.analysis-detail { border-left: 1px solid #dde3de; overflow: auto; }
+.analysis-side-pane { border-left: 1px solid #dde3de; overflow: auto; }
+.analysis-plot-previews { display: grid; gap: 8px; padding: 10px; border-bottom: 1px solid #dde3de; background: #f7f8f6; }
+.analysis-plot-previews-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.analysis-plot-previews-head h2 { margin: 0; font-size: 14px; }
+.analysis-plot-previews-head button { min-height: 28px; padding: 5px 7px; font-size: 11px; }
+.analysis-plot-previews > p,
+.analysis-plot-empty { margin: 0; font-size: 12px; color: #495a50; }
+.analysis-plot-empty { padding: 12px; }
+.analysis-plot-previews .plot-panel { font-size: 12px; }
+.analysis-plot-previews .plot-canvas text { font-size: 15px; }
+.plot-preview-settings { margin: 4px 0; }
+.plot-preview-settings summary, .plot-preview-legend summary { cursor: pointer; }
+.plot-preview-legend { font-size: 11px; color: #495a50; }
+.plot-preview-legend ul { padding: 0; margin: 6px 0 0; list-style: none; max-height: 120px; overflow: auto; }
+.plot-preview-legend li { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; overflow-wrap: anywhere; }
+.plot-preview-legend i { display: inline-block; flex: 0 0 8px; height: 8px; border-radius: 50%; }
+.plot-preview-settings select { width: 100%; }
+.plot-preview-preset { margin-top: 5px; }
 .analyses-table-pane { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #f7f8f6; }
 
 .analyses-pane-title { min-height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #e4e8e4; }

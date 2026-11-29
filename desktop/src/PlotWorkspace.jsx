@@ -157,6 +157,15 @@ function initialPanels(axes) {
     : make("binary", [axes[1], axes[0]])];
 }
 
+function initialPreviewPanels(axes) {
+  const defaults = initialPanels(axes);
+  const silica = axes.find(axis => axis.field === "SiO2" && axis.unit === "wt.%" &&
+    ["MgO", "TiO2"].every(field => axes.some(item => item.field === field && item.unit === axis.unit && measurementGroup(item) === measurementGroup(axis))));
+  if (silica) return ["MgO", "TiO2"].map(field => ({id: crypto.randomUUID(), kind: "binary",
+    axes: [silica, axes.find(item => item.field === field && item.unit === silica.unit && measurementGroup(item) === measurementGroup(silica))]}));
+  return defaults.length === 1 ? [...defaults, { ...defaults[0], id: crypto.randomUUID() }] : defaults;
+}
+
 function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, shape, colorFor, categoryColor, categorySymbol, points, fieldStyles, pointStyle = DEFAULT_POINT_STYLE, rememberedView, rememberView }) {
   const drag = useRef(null);
   const canvas = useRef(null);
@@ -461,7 +470,7 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
   ] : []} /></>;
 }
 
-function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, duplicate, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, canRemove, shape, colorFor, openExport, layers, viewMemory, favorite, onFavorite, categoryColor, categorySymbol, onApplyStyle }) {
+function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, duplicate, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, canRemove, shape, colorFor, openExport, layers, viewMemory, favorite, onFavorite, categoryColor, categorySymbol, onApplyStyle, preview, presetMenu }) {
   const [projection, setProjection] = useState(null);
   const projectionPanel = useMemo(() => ({kind:panel.kind, axes:panel.axes, normalization:panel.normalization}), [panel.kind, panel.axes, panel.normalization]);
   const current = projection?.load === load && projection.panel === projectionPanel ? projection : null;
@@ -516,17 +525,7 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
     update({ ...panel, axes: panel.axes.map((value, position) => position === index ? axis : value) });
   };
 
-  return <article className="plot-panel" id={`plot-${panel.id}`}>
-    <header><b>{panelTitle(panel)}</b>
-      <div className="plot-panel-actions">
-        {onFavorite && <button type="button" className="outline-button" aria-label={favorite ? "Убрать диаграмму из избранного" : "Добавить диаграмму в избранное"}
-          aria-pressed={favorite} disabled={!makePreset(panel)} title="Избранное сохраняет комбинацию осей, а не исходные данные" onClick={onFavorite}>{favorite ? "★" : "☆"}</button>}
-        {openExport && <button type="button" className="outline-button" disabled={!data} onClick={openExport}>Выгрузить панель</button>}
-        {duplicate&&<button type="button" className="outline-button" onClick={duplicate} title="Копирует оси и оформление, но не текущий масштаб">Дублировать диаграмму</button>}
-        {canRemove && <button type="button" className="outline-button" onClick={remove}>Убрать панель</button>}
-      </div>
-    </header>
-    <div className="plot-panel-controls">
+  const controls = <div className="plot-panel-controls">
       <select aria-label="Тип диаграммы" value={panel.kind} onChange={(event) => updateKind(event.target.value)}>
         <option value="binary" disabled={axes.length < 2}>Бинарная</option>
         <option value="ternary" disabled={axes.length < 3}>Тройная</option>
@@ -544,7 +543,8 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
       </select>}
       {panel.axes.map((axis, index) => {
         const locked = isCalculatedAxis(axis);
-        const candidates = locked ? [axis,...axes.filter(item=>axisKey(item)!==axisKey(axis))] : pattern ? group?.fields.get(axis.field) || [] : axes;
+        const available = pattern ? group?.fields.get(axis.field) || [] : axes;
+        const candidates = available.some(item => axisKey(item) === axisKey(axis)) ? available : [axis, ...available];
         if (pattern && candidates.length < 2) return null;
         return <select key={index} aria-label={pattern ? `Предпочтительная единица ${axis.field}` : `Ось ${index + 1}`} value={axisKey(axis)}
           title={locked ? axisLabel(axis) : "Выберите поле или перетащите его из каталога осей"}
@@ -562,9 +562,21 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
           {candidates.map((item) => <option key={axisKey(item)} value={axisKey(item)}>{axisLabel(item)}</option>)}
         </select>;
       })}
-    </div>
-    {["binary","ternary"].includes(panel.kind)&&<CalculatedAxisEditor key={panel.kind} axes={axes} loadCatalog={loadCatalog} panel={panel} apply={updateAxis}/>}
-    {panel.kind !== "histogram" && <details className="plot-point-style">
+    </div>;
+
+  return <article className="plot-panel" id={`plot-${panel.id}`}>
+    <header><b>{panelTitle(panel)}</b>
+      <div className="plot-panel-actions">
+        {onFavorite && <button type="button" className="outline-button" aria-label={favorite ? "Убрать диаграмму из избранного" : "Добавить диаграмму в избранное"}
+          aria-pressed={favorite} disabled={!makePreset(panel)} title="Избранное сохраняет комбинацию осей, а не исходные данные" onClick={onFavorite}>{favorite ? "★" : "☆"}</button>}
+        {openExport && <button type="button" className="outline-button" disabled={!data} onClick={openExport}>Выгрузить панель</button>}
+        {duplicate&&<button type="button" className="outline-button" onClick={duplicate} title="Копирует оси и оформление, но не текущий масштаб">Дублировать диаграмму</button>}
+        {canRemove && <button type="button" className="outline-button" onClick={remove}>Убрать панель</button>}
+      </div>
+    </header>
+    {preview ? <details className="plot-preview-settings"><summary>Оси и тип диаграммы</summary>{controls}{presetMenu}</details> : controls}
+    {!preview && ["binary","ternary"].includes(panel.kind)&&<CalculatedAxisEditor key={panel.kind} axes={axes} loadCatalog={loadCatalog} panel={panel} apply={updateAxis}/>}
+    {!preview && panel.kind !== "histogram" && <details className="plot-point-style">
       <summary>Оформление точек · {Math.round(pointStyle.opacity*100)}%</summary>
       <label>Непрозрачность · {Math.round(pointStyle.opacity*100)}%
         <input type="range" aria-label="Непрозрачность точек панели" min="0.05" max="1" step="0.05" value={pointStyle.opacity}
@@ -712,7 +724,7 @@ function PlotSelectionTable({ ids, load, hiddenAnalysisIds, hiddenSourceIds }) {
 
 export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportProfile, viewMemory, loadCatalog, loadData, loadSelection, loadAnalysis, selectedIds, setSelectedIds, inputIds, onBack,
   hiddenSourceIds = [], hiddenAnalysisIds = [], onToggleSource, onIsolateSource, onOpenAnalysis, onOpenPhotos, onSetVisibility, onUndoVisibility, busy, loadLayouts, saveLayout, openLayout,
-  onExport, onAddPublication, loadColorScheme, saveColorScheme, onSummary, loadPresets, savePresets }) {
+  onExport, onAddPublication, loadColorScheme, saveColorScheme, onSummary, loadPresets, savePresets, preview = false, onExpand, limitedInput }) {
   const [photoView,setPhotoView]=useState(()=>viewMemory?.photoView||null);
   const [photoEpoch,setPhotoEpoch]=useState(0);
   const [focusedIds,setFocusedIds]=useState([]);
@@ -731,12 +743,12 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     setPresetRevision(result.revision);
   };
   useEffect(()=>{
-    if (!loadPresets || viewMemory?.presetRevision != null) return;
+    if (!loadPresets || (!preview && viewMemory?.presetRevision != null)) return;
     let active=true;
     loadPresets().then(result=>{if(active)applyPreferences(result);},
       error=>{if(active)setPresetStatus(error.message || String(error));});
     return ()=>{active=false;};
-  },[loadPresets,viewMemory]);
+  },[loadPresets,viewMemory,preview]);
   const persistPresets = async () => {
     setPresetBusy(true);setPresetStatus("");
     try {
@@ -796,7 +808,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   const [colorMode, setColorMode] = useState(() => viewMemory?.colorMode || "source");
   const [categoryResult, setCategoryResult] = useState(null);
   const [schemeColors, setSchemeColors] = useState(() => viewMemory?.schemeColors || []);
-  const [schemeRevision, setSchemeRevision] = useState(() => viewMemory?.schemeRevision ?? null);
+  const [schemeRevision, setSchemeRevision] = useState(() => preview ? null : viewMemory?.schemeRevision ?? null);
   const [schemeStatus, setSchemeStatus] = useState("");
   const [schemeBusy,setSchemeBusy] = useState(false);
   const overrides = useMemo(() => new Map(schemeColors.map(entry=>[JSON.stringify([entry.mode,entry.key]),entry.color])),[schemeColors]);
@@ -810,13 +822,13 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     let active = true;
     loadColorScheme().then(result => {
       if (!active) return;
-      if (!viewMemory?.schemeLoaded) {
+      if (preview || !viewMemory?.schemeLoaded) {
         applyScheme(result);
         if (viewMemory) viewMemory.schemeLoaded = true;
       } else setSchemeRevision(viewMemory.schemeRevision ?? result.revision);
     },error=>{if(active)setSchemeStatus(error.message || String(error));});
     return ()=>{active=false;};
-  },[loadColorScheme,viewMemory]);
+  },[loadColorScheme,viewMemory,preview]);
   useLayoutEffect(()=>{if(viewMemory)Object.assign(viewMemory,{schemeColors,schemeRevision});},[viewMemory,schemeColors,schemeRevision]);
   const symbols=useMemo(()=>new Map(schemeColors.filter(entry=>entry.symbol).map(entry=>[JSON.stringify([entry.mode,entry.key]),entry.symbol])),[schemeColors]);
   const changeColor = (mode,key,color) => setSchemeColors(current=>[...current.filter(entry=>entry.mode!==mode||entry.key!==key),{...current.find(entry=>entry.mode===mode&&entry.key===key),mode,key,color}]);
@@ -912,12 +924,12 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
         setPatterns(Object.fromEntries(Object.entries(catalog.patterns || {}).map(([kind, definition]) =>
           [kind, { ...definition, groups: patternGroups(catalog.axes, definition) }])));
         setSources(catalog.sources || []);
-        setPanels((current) => current.length ? current : initialPanels(catalog.axes));
+        setPanels((current) => current.length ? current : (preview ? initialPreviewPanels : initialPanels)(catalog.axes));
       }
     }).catch((caught) => { if (active) setError(caught.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [loadCatalog]);
+  }, [loadCatalog, preview]);
   useEffect(() => {
     if (!loadLayouts) return;
     let active = true;
@@ -1093,6 +1105,41 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
       setExportBusy(false);
     }
   };
+
+  if (preview) {
+    const presets = [...new Map([...favoritePresets, ...recentPresets].map(preset => [presetKey(preset), preset])).values()]
+      .filter(preset => resolvePreset(preset, axes, patterns));
+    const legend = category?.entries || sources.map(source => ({ key: source.source_id, label: source.source_name, color: colorFor(source.source_id) }));
+    return <section className="analysis-plot-previews" aria-label="Предпросмотр диаграмм">
+      <div className="analysis-plot-previews-head">
+        <h2>Диаграммы</h2>
+        <button className="primary-button" type="button" aria-label="Построить диаграммы из таблицы" title="Открыть обе панели в «Построении»"
+          disabled={busy || loading || !panels.length || !colorReady || Boolean(error)} onClick={onExpand}>Построить диаграммы</button>
+      </div>
+      {limitedInput && <p>Диаграммы по загруженным строкам таблицы.</p>}
+      {loading && <p role="status">Загружаю поля для диаграмм…</p>}
+      {(error || schemeStatus || categoryData?.error || presetStatus) && <p role="alert">{error || schemeStatus || categoryData?.error || presetStatus}</p>}
+      {!loading && !error && !panels.length && <p>В анализах пока нет полей для диаграмм.</p>}
+      {!loading && colorReady && legend.length > 0 && <details className="plot-preview-legend">
+        <summary>Легенда · зелёный контур выделяет отбор</summary>
+        <ul>{legend.map(({ key, label, color }) => <li key={key ?? "missing"}><i style={{backgroundColor: color}} aria-hidden="true" />{label}</li>)}</ul>
+      </details>}
+      {!loading && !error && colorReady && panels.map(panel => {
+        const replace = next => setPanels(current => current.map(item => item.id === panel.id ? next : item));
+        return <PlotPanel key={panel.id} panel={panel} axes={axes} patterns={patterns} load={loadWithLayers} update={replace}
+          selected={selected} onSelect={select} onOpenAnalysis={onOpenAnalysis} onOpenPhotos={onOpenPhotos} loadAnalysis={cachedAnalysis} shape={shape}
+          colorFor={colorFor} categoryColor={category?.colorFor} categorySymbol={category?.symbolFor} layers={layers} viewMemory={viewMemory} preview
+          presetMenu={presets.length > 0 && <select className="plot-preview-preset" aria-label="Сохранённый пресет" value=""
+            onChange={event => {
+              const preset = presets.find(item => presetKey(item) === event.target.value);
+              if (preset) replace({ ...resolvePreset(preset, axes, patterns), id: panel.id });
+            }}>
+            <option value="">Выбрать пресет…</option>
+            {presets.map(preset => <option key={presetKey(preset)} value={presetKey(preset)}>{presetTitle(preset)}</option>)}
+          </select>} />;
+      })}
+    </section>;
+  }
 
   return <section className="plot-workspace">
     <aside>
