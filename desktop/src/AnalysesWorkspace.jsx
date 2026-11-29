@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CaretDown,
   CaretUp,
@@ -11,6 +11,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import "./analysesWorkspace.css";
+import { PlotWorkspace } from "./PlotWorkspace";
 import { EditDraftPanel } from "./EditDraftPanel";
 import { GenerationAssignment } from "./GenerationAssignment";
 import { selectionRange } from "./selectionRange";
@@ -262,7 +263,7 @@ function AnalysisDetail({ analysis, editDraftActions, initialDraftId, hiddenPlot
   );
 }
 
-export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initialDraftId, selectedIds, setSelectedIds, onListWorkGroups, onCreateWorkGroup, generationActions, onExportSelection, onPublishSelection, onSummary, onOpenPhotos, onOpenPlots, onListTableViews, onSaveTableView, editDraftActions, hiddenPlotAnalysisIds = [], onSetPlotVisibility, onUndoPlotVisibility, busy, onRefresh, onRetract, onAddData, onLoadMore }) {
+export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initialDraftId, selectedIds, setSelectedIds, onListWorkGroups, onCreateWorkGroup, generationActions, onExportSelection, onPublishSelection, onSummary, onOpenPhotos, onOpenPlots, plotPreview, onListTableViews, onSaveTableView, editDraftActions, hiddenPlotAnalysisIds = [], onSetPlotVisibility, onUndoPlotVisibility, busy, onRefresh, onRetract, onAddData, onLoadMore }) {
   const analyses = project.analyses || [];
   const mineralStatusCounts = project.mineral_status_counts || {};
   const mineralReviewedCount = Object.values(mineralStatusCounts).reduce((total, count) => total + Number(count || 0), 0);
@@ -484,6 +485,15 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           : String(valueFor(analysis, column)).toLowerCase().includes(expression.toLowerCase())));
     });
   }, [analyses, activeColumnFilters, mineralStatusFilter, sampleLinkFilter, needle, searchIndex, sheetFilter, sourceFilter]);
+
+  const previewInputIds = useMemo(() => filtered.map(analysis => analysis.analysis_id), [filtered]);
+  const loadScopedPlotData = plotPreview?.loadData;
+  const loadScopedPlotCatalog = plotPreview?.loadCatalog;
+  const sidePane = useRef(null);
+  const loadPreviewCatalog = useCallback(includeCategories =>
+    loadScopedPlotCatalog(previewInputIds, includeCategories), [loadScopedPlotCatalog, previewInputIds]);
+  const loadPreviewData = useCallback((kind, axes, layers, normalization) =>
+    loadScopedPlotData(previewInputIds, kind, axes, layers, normalization), [loadScopedPlotData, previewInputIds]);
 
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const dragged = useMemo(() => new Set(dragIds), [dragIds]);
@@ -1053,8 +1063,18 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           if (details) { details.open = true; details.scrollIntoView?.({ block: "nearest" }); details.querySelector("input[name=new_value]")?.focus(); }
         } },
       ] : []} />
-      <AnalysisDetail analysis={focused} onCopyComposition={analysis=>copy(()=>compositionTsv(analysis))} provenanceFocus={provenanceFocus} editDraftActions={editDraftActions} initialDraftId={initialDraftId} hiddenPlotAnalysisIds={hiddenPlotAnalysisIds}
-        onSetPlotVisibility={onSetPlotVisibility} onUndoPlotVisibility={onUndoPlotVisibility} busy={busy} />
+      <div className="analysis-side-pane" ref={sidePane}>
+        {plotPreview && (previewInputIds.length ? <PlotWorkspace {...plotPreview} preview loadCatalog={loadPreviewCatalog} loadData={loadPreviewData}
+          inputIds={previewInputIds} limitedInput={project.has_more} selectedIds={selectedIds} setSelectedIds={setSelectedIds}
+          onOpenAnalysis={id => {
+            setFocusedId(id);
+            sidePane.current?.querySelector(".analysis-detail")?.scrollIntoView?.({ block: "nearest" });
+          }}
+          busy={busy} onOpenPhotos={onOpenPhotos} onExpand={() => onOpenPlots(previewInputIds, plotPreview.viewMemory)} />
+          : analyses.length > 0 && <p className="analysis-plot-empty">Нет строк для предпросмотра диаграмм.</p>)}
+        <AnalysisDetail analysis={focused} onCopyComposition={analysis=>copy(()=>compositionTsv(analysis))} provenanceFocus={provenanceFocus} editDraftActions={editDraftActions} initialDraftId={initialDraftId} hiddenPlotAnalysisIds={hiddenPlotAnalysisIds}
+          onSetPlotVisibility={onSetPlotVisibility} onUndoPlotVisibility={onUndoPlotVisibility} busy={busy} />
+      </div>
 
       {selectedIds.length > 0 && (
         <div className="analysis-selection-tray">
@@ -1069,7 +1089,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           <div className="analysis-selection-actions">
             {onCreateWorkGroup && <button className="primary-button" type="button" disabled={busy || groupBusy} onClick={() => setGroupForm(true)}>Сохранить как рабочую группу</button>}
             {generationActions && <GenerationAssignment actions={generationActions} selectedIds={selectedIds} busy={busy} />}
-            {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Построить диаграммы</button>}
+            {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Диаграммы отбора</button>}
             {onSummary && <button className="outline-button" type="button" disabled={busy || selectedIds.length>50000} onClick={onSummary}>{selectedIds.length===2?"Сравнить составы":"Статистика отбора"}</button>}
             {onExportSelection && <>
               <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>

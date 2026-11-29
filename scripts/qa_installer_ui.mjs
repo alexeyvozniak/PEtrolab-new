@@ -374,13 +374,14 @@ await withWindow(async (evaluate, screenshot, command) => {
   assert.deepEqual(await evaluate(selection), expectedLabels);
   await screenshot("AT-06-five-analyses");
 
-  await click(evaluate, "Построить диаграммы");
+  await click(evaluate, "Диаграммы отбора");
   const panels = await until("both plots show the five selected analyses", () => evaluate(() => {
-    const plots = [...document.querySelectorAll(".plot-panel")];
+    const plots = [...document.querySelectorAll(".plot-workspace .plot-panel")];
     if (plots.length !== 2) return null;
     const points = plots.map((panel) => ({ kind: panel.querySelector('select[aria-label="Тип диаграммы"]').value,
-      analysisIds: [...panel.querySelectorAll('.plot-point[aria-pressed="true"]')].map((point) => point.dataset.analysisId) }));
-    return points.every(({ analysisIds }) => analysisIds.length === 5) ? points : null;
+      analysisIds: [...panel.querySelectorAll('.plot-point')].map((point) => point.dataset.analysisId),
+      selectedCount: panel.querySelectorAll('.plot-point[aria-pressed="true"]').length }));
+    return points.every(({ analysisIds, selectedCount }) => analysisIds.length === 5 && selectedCount === 5) ? points : null;
   }));
   assert.deepEqual(panels.map(({ kind }) => kind), ["binary", "ternary"]);
   for (const panel of panels) assert.deepEqual([...panel.analysisIds].sort(), [...expectedIds].sort());
