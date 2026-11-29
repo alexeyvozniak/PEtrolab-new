@@ -584,6 +584,9 @@ export function App() {
         openPlotSpecification(databasePath, state.plot_specification_ids[0]), loadColorScheme(),
       ]);
       layout = unwrap(saved);
+      if (layout.input.kind === "analytical_point_snapshot") {
+        throw new Error("Для этой раскладки нужен режим объединённых аналитических точек.");
+      }
       plot = plotMemoryFromLayout(layout, projectScheme);
     }
     // No view mutation before every referenced component was successfully read.
@@ -604,6 +607,9 @@ export function App() {
   };
   const restorePlotLayout = async (id) => {
     const layout = unwrap(await openPlotSpecification(databasePath, id));
+    if (layout.input.kind === "analytical_point_snapshot") {
+      throw new Error("Для этой раскладки нужен режим объединённых аналитических точек.");
+    }
     setPlotInputIds(layout.input.analysis_ids);
     const scope = new Set(layout.input.analysis_ids);
     const sources = new Set(layout.legend.entries.map(({ value }) => value));

@@ -168,6 +168,9 @@ def save_analysis_template(database_path, name, plot_id=None, table_view_id=None
     if all(identifier is None for identifier in (plot_id, table_view_id, calculation_run_id)):
         raise ValueError("template_components")
     plot = open_plot_specification(database_path, plot_id) if plot_id is not None else None
+    if plot and plot["input"]["kind"] == "analytical_point_snapshot":
+        raise ImportCommandError("TEMPLATE_POINT_BINDINGS_UNSUPPORTED",
+                                 "Раскладка объединённых точек содержит привязки к конкретным анализам.")
     calculated = plot and any('calculation' in axis or 'formula' in axis for panel in plot['panels'] for axis in panel['axes'])
     version = 3 if calculated else 1 if table_view_id is None and calculation_run_id is None else 2
     requirements = {}
