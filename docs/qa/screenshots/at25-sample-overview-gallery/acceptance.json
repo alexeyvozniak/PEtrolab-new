@@ -1,0 +1,58 @@
+{
+  "fixtures": [
+    {
+      "name": "field.png",
+      "type": "Полевое фото",
+      "sha256": "6d31ca12662aad39a6691108fe426b183879276fb44e4702b20fb8d8b820896a"
+    },
+    {
+      "name": "section.png",
+      "type": "BSE",
+      "sha256": "346c12946f9ca27df9e3827b49d65681328a3611ef13cf1f4d18e2672fb359a8"
+    },
+    {
+      "name": "stored-sample.png",
+      "type": "Ручной образец",
+      "sha256": "cdc9030c8d5debb0c629dce95f024842934a5ccedbee899cbc43471c318dd88c"
+    }
+  ],
+  "states": [
+    {
+      "group": "Полевые фото · 1",
+      "name": "field.png",
+      "alt": "Снимок образца",
+      "width": 720,
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "group": "Шлифы · 1",
+      "name": "section.png",
+      "alt": "Изображение шлифа",
+      "width": 720,
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "group": "Другие · 1",
+      "name": "stored-sample.png",
+      "alt": "Снимок образца",
+      "width": 720,
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "right": 1227,
+      "bottom": 691,
+      "pageWidth": 1265
+    }
+  ]
+}

@@ -10,6 +10,8 @@
 .sample-tabs button[aria-current="page"] { border-color: #365b49; font-weight: 600; }
 .sample-tabs button:disabled { opacity: .55; cursor: default; }
 .sample-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+.sample-image-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sample-image-groups button[aria-pressed="true"] { background: #e7f0e9; border-color: #729180; color: #234737; }
 .sample-card { margin-bottom: 10px; padding: 14px; border: 1px solid #e0e8e3; border-radius: 7px; }
 .sample-card dl, .sample-card dd { margin: 0; }
 .sample-card dl > div, .sample-items li { padding-block: 7px; border-bottom: 1px solid #e0e8e3; overflow-wrap: anywhere; }
