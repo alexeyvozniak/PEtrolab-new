@@ -1450,6 +1450,38 @@ test("numeric filters distinguish blanks, detection limits and zero without clea
   expect(table.getByRole("checkbox", { name: "Выбрать A-HIGH" }).checked).toBe(true);
 }, 20000);
 
+test("sample overview opens one field photo and switches to a thin section without changing the original", async () => {
+  const original = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAUElEQVR4nM3OMQEAIAzAsFJleEAI/j/+GaBRkLXvoURiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJMbfgekBmXUBQky7dlsAAAAASUVORK5CYII=", "base64");
+  const fieldPhoto = join(folder, "field-photo.png");
+  const thinSection = join(folder, "thin-section.png");
+  const sectionPixels = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAGklEQVR4nO3BAQEAAACCIP+vbkhAAQAAAPBsEiAAAZJII8cAAAAASUVORK5CYII=", "base64");
+  await writeFile(fieldPhoto, original);
+  await writeFile(thinSection, sectionPixels);
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  expect((await invokePetrolab("project.overview", database)).error).toBeUndefined();
+  const { result: plan } = await invokePetrolab("media.import.plan", { ...database, assignments: [
+    { source_path: thinSection, ownership_mode: "managed_copy", media_type: "BSE", sample_name: "SM-02", thin_section_name: "TS-01", placements: [] },
+    { source_path: fieldPhoto, ownership_mode: "managed_copy", media_type: "Полевое фото", sample_name: "SM-02", thin_section_name: null, placements: [] },
+  ] });
+  expect((await invokePetrolab("media.import.apply", { ...database, plan })).result.created_media_asset_count).toBe(2);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Образцы"));
+  await screen.findByRole("img", { name: "Снимок образца" });
+  const groups = within(screen.getByRole("group", { name: "Категории изображений" }));
+  expect(groups.getByRole("button", { name: "Полевые фото · 1", pressed: true })).toBeTruthy();
+  expect(screen.queryByText("thin-section.png")).toBeNull();
+  await user.click(groups.getByRole("button", { name: "Шлифы · 1" }));
+  await screen.findByRole("img", { name: "Изображение шлифа" });
+  expect(screen.queryByText("field-photo.png")).toBeNull();
+  expect(requests.filter(({ command }) => command === "media.preview").map(({ payload }) => payload.media_asset_id)).toEqual([
+    plan.items.find(item => item.media_type === "Полевое фото").media_asset_id,
+    plan.items.find(item => item.media_type === "BSE").media_asset_id,
+  ]);
+  expect(await readFile(fieldPhoto)).toEqual(original);
+  expect(await readFile(thinSection)).toEqual(sectionPixels);
+}, 20000);
+
 test("opens field context and exports a byte-for-byte photo original and a decorated copy without annotations", async () => {
   const source = join(folder, "ppl.png");
   const originalImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAUElEQVR4nM3OMQEAIAzAsFJleEAI/j/+GaBRkLXvoURiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJMbfgekBmXUBQky7dlsAAAAASUVORK5CYII=", "base64");
@@ -1480,14 +1512,15 @@ test("opens field context and exports a byte-for-byte photo original and a decor
   await user.click(await enabledButton("Сохранить паспорт"));
   await screen.findByText("Северный массив · обнажение 12");
   expect(screen.getByText("ящик 4, кассета B")).toBeTruthy();
-  expect(screen.getByText("Шлифы · 0")).toBeTruthy();
+  const related = within(screen.getByRole("heading", { name: "Связанные данные" }).closest("section"));
+  expect(related.getByText("Шлифы · 0")).toBeTruthy();
   await user.type(screen.getByLabelText("Автор заметки"), "Иванов");
   await user.type(screen.getByLabelText("Текст заметки"), "Свежая поверхность отбора.");
   await user.click(await enabledButton("Добавить заметку"));
   await screen.findByText("Свежая поверхность отбора.");
-  await user.click(await enabledButton("Открыть"));
   const preview = await screen.findByRole("img", { name: "Снимок образца" });
   expect(preview.src.startsWith("data:image/jpeg;base64,")).toBe(true);
+  expect(screen.getByRole("button", { name: "Полевые фото · 1", pressed: true })).toBeTruthy();
   await user.click(await enabledButton("Выгрузить оригинал"));
   await screen.findByText(/Сохранено: .*copy-ppl.png/);
   expect(await readFile(join(folder, "copy-ppl.png"))).toEqual(originalImage);
