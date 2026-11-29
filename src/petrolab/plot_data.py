@@ -375,6 +375,129 @@ def _linear_coordinates(values):
     ]
 
 
+def _binary_coordinates(points):
+    coordinates = []
+    ticks = []
+    for axis_index in range(2):
+        positions, axis_ticks = _linear_coordinates([point["values"][axis_index] for point in points])
+        coordinates.append(positions)
+        ticks.append(axis_ticks)
+    for point, u, v in zip(points, *coordinates):
+        point.update(u=u, v=v)
+    return ticks
+
+
+def _ternary_coordinates(values):
+    magnitude = max(values)
+    if magnitude <= 0 or min(values) < 0:
+        return None
+    shares = [value / magnitude for value in values]
+    total = sum(shares)
+    return {"u": (shares[1] + shares[2] / 2) / total, "v": shares[2] / total}
+
+
+def query_analytical_point_plot(database_path, kind, axes, bindings,
+                                hidden_analysis_ids=None, hidden_source_ids=None):
+    """Project explicit axis sources without treating an Analytical Point as an Analysis."""
+    if kind not in ("binary", "ternary"):
+        raise ValueError("point_plot_kind")
+    _plot_keys(kind, axes)
+    if not isinstance(bindings, list) or not all(
+        isinstance(binding, dict) and set(binding) == {"analytical_point_id", "axis_analysis_ids"}
+        and isinstance(binding["axis_analysis_ids"], list) and len(binding["axis_analysis_ids"]) == len(axes)
+        for binding in bindings
+    ):
+        raise ValueError("point_plot_bindings")
+    point_ids = [binding["analytical_point_id"] for binding in bindings]
+    _selection(point_ids)
+    axis_sources = [analysis_id for binding in bindings for analysis_id in binding["axis_analysis_ids"]
+                    if analysis_id is not None]
+    if any(not isinstance(analysis_id, str) for analysis_id in axis_sources):
+        raise ValueError("point_plot_axis_analysis_ids")
+    _, source_json = _selection(list(dict.fromkeys(axis_sources)) or None)
+    _selection(hidden_analysis_ids or None)
+    _selection(hidden_source_ids or None)
+    definitions = [_coordinate_axis(axis) for axis in axes]
+    required = _required_axis_keys(axes)
+    formula_bindings = [binding for _, operation, binding in definitions if operation == "apfu"]
+    members = defaultdict(dict)
+    observed = defaultdict(lambda: defaultdict(list))
+    with closing(open_project(database_path)) as connection:
+        connection.execute("BEGIN")
+        points = connection.execute("""
+            SELECT p.analytical_point_id, p.point_name, s.sample_name
+            FROM analytical_point p JOIN sample s USING (sample_id)
+            WHERE p.analytical_point_id IN (SELECT value FROM json_each(?))
+        """, (json.dumps(point_ids),))
+        metadata = {row["analytical_point_id"]: dict(row) for row in points}
+        for row in connection.execute("""
+            SELECT l.analytical_point_id, l.analysis_id, a.source_id,
+                   b.status = 'applied' AND r.import_batch_id IS NULL AS active
+            FROM analytical_point_analysis l JOIN analysis a USING (analysis_id)
+            JOIN import_batch b USING (import_batch_id)
+            LEFT JOIN import_batch_retraction r USING (import_batch_id)
+            WHERE l.analytical_point_id IN (SELECT value FROM json_each(?))
+            ORDER BY l.analysis_id
+        """, (json.dumps(point_ids),)):
+            members[row["analytical_point_id"]][row["analysis_id"]] = row
+        for row in connection.execute(f"""
+            SELECT {_AXIS_PROJECTION}, a.analysis_id, m.raw_token, m.qualifier, m.value_status,
+                   m.measurement_id, m.detection_limit, m.reported_fe_form
+            {_ACTIVE_MEASUREMENTS} AND m.canonical_field IN (SELECT value FROM json_each(?))
+            ORDER BY a.analysis_id, m.rowid
+        """, (1, source_json, json.dumps(sorted({key[0] for key in required})))):
+            key = tuple(row[field] for field in _AXIS_FIELDS)
+            if key in required:
+                observed[row["analysis_id"]][key].append(row)
+        formula_runs = _formula_axis_runs(connection, formula_bindings) if formula_bindings else {}
+
+    points, exclusions = [], []
+    hidden_analyses, hidden_sources = set(hidden_analysis_ids or []), set(hidden_source_ids or [])
+    for binding in bindings:
+        point_id = binding["analytical_point_id"]
+        linked = members[point_id]
+        if point_id not in metadata:
+            exclusions.append({"analytical_point_id": point_id, "reason": "point_unavailable", "axes": []})
+            continue
+        values, evidence = [], []
+        for analysis_id, definition in zip(binding["axis_analysis_ids"], definitions):
+            key, operation, calculation = definition
+            member = linked.get(analysis_id)
+            value, measurements = None, []
+            if analysis_id is None:
+                reason = "unassigned_axis"
+            elif member is None or not member["active"]:
+                reason = "source_unavailable"
+            elif analysis_id in hidden_analyses or member["source_id"] in hidden_sources:
+                reason = "hidden_input"
+            elif operation == "apfu":
+                value, provenance = _formula_axis_value(key[0], formula_runs[calculation].get(analysis_id))
+                values.append(value)
+                evidence.append({**provenance, "analysis_id": analysis_id})
+                continue
+            else:
+                value, reason, measurements = _coordinate_value(observed[analysis_id], definition)
+            values.append(value)
+            evidence.append({"field": key[0], "analysis_id": analysis_id, "reason": reason, "measurements": measurements})
+        reason = next((item["reason"] for item in evidence if item["reason"] is not None), None)
+        coordinates = {}
+        if reason is None and kind == "ternary":
+            coordinates = _ternary_coordinates(values)
+            if coordinates is None:
+                reason = "negative_component" if min(values) < 0 else "zero_component_sum"
+        if reason:
+            exclusions.append({"analytical_point_id": point_id, "reason": reason, "axes": evidence})
+            continue
+        points.append({**metadata[point_id], **coordinates, "values": values, "axis_inputs": evidence,
+                       "analysis_ids": [analysis_id for analysis_id, row in linked.items() if row["active"]]})
+    result = {"input_kind": "analytical_point", "kind": kind, "axes": axes, "bindings": bindings,
+              "input_count": len(bindings), "points": points, "exclusions": exclusions,
+              "ticks": _binary_coordinates(points) if kind == "binary" else []}
+    result["projection_sha256"] = sha256(json.dumps(result, ensure_ascii=False, sort_keys=True,
+                                                     allow_nan=False).encode()).hexdigest()
+    return result
+
+
 def _histogram(points):
     if not points:
         return [], [[], []]
@@ -527,27 +650,18 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
             continue
         point["values"] = values
         if kind == "ternary":
-            magnitude = max(values)
-            if magnitude <= 0 or min(values) < 0:
+            coordinates = _ternary_coordinates(values)
+            if coordinates is None:
                 if calculated:
                     coordinate_exclusions.append({'analysis_id': analysis_id, 'axes': evidence,
                         'reason': 'negative_component' if min(values) < 0 else 'zero_component_sum'})
                 continue
-            shares = [value / magnitude for value in values]
-            total_shares = sum(shares)
-            point["u"] = (shares[1] + shares[2] / 2) / total_shares
-            point["v"] = shares[2] / total_shares
+            point.update(coordinates)
         points.append(point)
 
     ticks = []
     if kind == "binary":
-        coordinates = []
-        for axis_index in range(2):
-            positions, axis_ticks = _linear_coordinates([point["values"][axis_index] for point in points])
-            coordinates.append(positions)
-            ticks.append(axis_ticks)
-        for point, u, v in zip(points, *coordinates):
-            point.update(u=u, v=v)
+        ticks = _binary_coordinates(points)
     if kind == "histogram":
         histogram_bins, ticks = _histogram(points)
     if reference is not None:
