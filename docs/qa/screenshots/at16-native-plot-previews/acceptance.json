@@ -1,0 +1,97 @@
+{
+  "inputIds": [
+    "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+    "b2f143e0-76f1-47eb-ba6a-1fcd5d8a5678",
+    "ca519483-a7ad-4927-8abd-bb8c9cef8601"
+  ],
+  "selectedIds": [
+    "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+    "b2f143e0-76f1-47eb-ba6a-1fcd5d8a5678"
+  ],
+  "hiddenIds": [
+    "b2f143e0-76f1-47eb-ba6a-1fcd5d8a5678"
+  ],
+  "preview": [
+    {
+      "kind": "binary",
+      "axes": [
+        "[\"SiO2\",\"wt.%\",null,null]",
+        "[\"MgO\",\"wt.%\",null,null]"
+      ],
+      "points": [
+        {
+          "id": "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+          "color": "#db7624",
+          "selected": true
+        },
+        {
+          "id": "ca519483-a7ad-4927-8abd-bb8c9cef8601",
+          "color": "#db7624",
+          "selected": false
+        }
+      ]
+    },
+    {
+      "kind": "ternary",
+      "axes": [
+        "[\"SiO2\",\"wt.%\",null,null]",
+        "[\"MgO\",\"wt.%\",null,null]",
+        "[\"TiO2\",\"wt.%\",null,null]"
+      ],
+      "points": [
+        {
+          "id": "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+          "color": "#db7624",
+          "selected": true
+        },
+        {
+          "id": "ca519483-a7ad-4927-8abd-bb8c9cef8601",
+          "color": "#db7624",
+          "selected": false
+        }
+      ]
+    }
+  ],
+  "full": [
+    {
+      "kind": "binary",
+      "axes": [
+        "[\"SiO2\",\"wt.%\",null,null]",
+        "[\"MgO\",\"wt.%\",null,null]"
+      ],
+      "points": [
+        {
+          "id": "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+          "color": "#db7624",
+          "selected": true
+        },
+        {
+          "id": "ca519483-a7ad-4927-8abd-bb8c9cef8601",
+          "color": "#db7624",
+          "selected": false
+        }
+      ]
+    },
+    {
+      "kind": "ternary",
+      "axes": [
+        "[\"SiO2\",\"wt.%\",null,null]",
+        "[\"MgO\",\"wt.%\",null,null]",
+        "[\"TiO2\",\"wt.%\",null,null]"
+      ],
+      "points": [
+        {
+          "id": "a7db937a-ce11-48d7-8cec-afed1b3aee51",
+          "color": "#db7624",
+          "selected": true
+        },
+        {
+          "id": "ca519483-a7ad-4927-8abd-bb8c9cef8601",
+          "color": "#db7624",
+          "selected": false
+        }
+      ]
+    }
+  ],
+  "sourceSha256": "5db837888ec2889f662e5be99854960f3377485f975c7c12053565d5e804e64d"
+}

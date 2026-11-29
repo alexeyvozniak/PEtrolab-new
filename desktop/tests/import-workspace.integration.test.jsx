@@ -682,6 +682,43 @@ test("axis catalog drops an exact catalog key and rejects an unknown key", async
   expect(screen.getByText("Выбранные анализы · 0")).toBeTruthy();
 }, 20000);
 
+test("analysis previews transfer the filtered input, both panels, the selection and hidden points", async () => {
+  await writeFile(second, "Analysis,SiO2 [wt.%],MgO [wt.%],TiO2 [wt.%]\nKeep-1,45,12,2\nKeep-2,50,13,3\nKeep-3,55,8,4\nOutside,60,6,5\n");
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  const previews = within(await screen.findByRole("region", { name: "Предпросмотр диаграмм" }));
+  await waitFor(() => expect(previews.getAllByRole("button", { name: "Выбрать точку Keep-1" })).toHaveLength(2));
+  fireEvent.keyDown(previews.getAllByRole("button", { name: "Выбрать точку Keep-1" })[0], { key: "Enter" });
+  expect(screen.getByRole("checkbox", { name: "Выбрать Keep-1" }).checked).toBe(true);
+  expect(previews.getAllByRole("button", { name: "Выбрать точку Keep-1" }).every(point => point.getAttribute("aria-pressed") === "true")).toBe(true);
+  await user.click(screen.getByText("Keep-2", { exact: true }));
+  await user.click(await enabledButton("Скрыть этот анализ на графиках"));
+  await user.type(screen.getByRole("textbox", { name: "Поиск анализов" }), "Keep-");
+  await waitFor(() => {
+    expect(previews.getAllByRole("button", { name: "Выбрать точку Keep-3" })).toHaveLength(2);
+    expect(previews.queryByRole("button", { name: "Выбрать точку Keep-2" })).toBeNull();
+    expect(previews.queryByRole("button", { name: "Выбрать точку Outside" })).toBeNull();
+  });
+  const secondPanel = previews.getAllByRole("article")[1];
+  await user.click(within(secondPanel).getByText("Оси и тип диаграммы"));
+  await user.selectOptions(within(secondPanel).getByRole("combobox", { name: "Тип диаграммы" }), "ternary");
+  await waitFor(() => expect(within(secondPanel).getByRole("button", { name: "Выбрать точку Keep-1" }).getAttribute("aria-pressed")).toBe("true"));
+  const previewValues = previews.getAllByRole("article").map(panel => [...panel.querySelectorAll("select")].map(select => select.value));
+  await user.click(previews.getByRole("button", { name: "Построить диаграммы из таблицы" }));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Выбрать точку Keep-1" })).toHaveLength(2));
+  expect([...document.querySelectorAll(".plot-panel")].map(panel => [...panel.querySelectorAll(".plot-panel-controls select")].map(select => select.value))).toEqual(previewValues);
+  expect(screen.getAllByRole("button", { name: "Выбрать точку Keep-1" }).every(point => point.getAttribute("aria-pressed") === "true")).toBe(true);
+  expect(screen.getAllByRole("button", { name: "Выбрать точку Keep-3" })).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Выбрать точку Keep-2" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Выбрать точку Outside" })).toBeNull();
+  await user.click(await enabledButton("Назад к анализам"));
+  expect(screen.getByRole("textbox", { name: "Поиск анализов" }).value).toBe("Keep-");
+  expect(screen.getByRole("checkbox", { name: "Выбрать Keep-1" }).checked).toBe(true);
+}, 35000);
+
 test("one common selection highlights the same analysis on binary and ternary plots and in the table", async () => {
   await writeFile(second, "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\nP1,20,30,50\nP2,10,80,10\n");
   queue = [second];
@@ -1669,7 +1706,7 @@ test("AT-10 carries an explicitly selected thin-section analysis into the table 
   }
   const detail = within(screen.getByRole("complementary", { name: "Подробности анализа" }));
   expect(detail.getAllByText("EPMA-07", { exact: true }).length).toBeGreaterThan(0);
-  await user.click(await enabledButton("Построить диаграммы"));
+  await user.click(await enabledButton("Диаграммы отбора"));
   await waitFor(() => {
     const markers = screen.getAllByRole("button", { name: /^Выбрать точку EPMA-07\b/, pressed: true });
     expect(markers).toHaveLength(2);

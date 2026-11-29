@@ -134,6 +134,7 @@ export function App() {
     try {saved=readSession(window.localStorage,presentationKey);} catch {}
     return memoryFromSession(saved);
   }, [databasePath,presentationKey]);
+  const plotPreviewMemory = useMemo(() => ({ views: new Map() }), [viewMemory]);
   const [project, setProject] = useState({ total: 0, returned: 0, offset: 0, has_more: false, source_count: 0, import_batch_count: 0, latest_import: null, analyses: [] });
   const [selectedAnalysisIds, setSelectedAnalysisIds, undoSelection, redoSelection] = useSelectionHistory();
   const [shortcutHelp, setShortcutHelp] = useState(false);
@@ -501,13 +502,18 @@ export function App() {
     if (label === "Образцы") setNavigationSampleId("");
     setScreen(label);
   };
-  const openPlots = (ids = selectedAnalysisIds) => {
+  const openPlots = (ids = selectedAnalysisIds, preview) => {
     if (busy || !databasePath) return;
     const next = ids.length ? [...ids] : null;
     if (JSON.stringify(next) !== JSON.stringify(plotInputIds)) {
       // A deliberately new input does not inherit layers or zoom from the old input.
       Object.assign(viewMemory.plot, { panels: [], layers: [], views: new Map(), scrollTop: 0, scrollLeft: 0, photoView: null });
       setPlotInputIds(next);
+    }
+    if (preview) {
+      const { panels, savedColors, colorMode, schemeColors, schemeRevision, shape } = preview;
+      Object.assign(viewMemory.plot, { panels, savedColors, colorMode, schemeColors, schemeRevision, shape,
+        schemeLoaded: true, layers: [], views: new Map(preview.views), scrollTop: 0, scrollLeft: 0, photoView: null });
     }
     viewMemory.plot.opened = true;
     setScreen("Построение");
@@ -531,6 +537,8 @@ export function App() {
   const loadColorScheme = useCallback(async () => unwrap(await getProjectPlotColors(databasePath)),[databasePath]);
   const saveColorScheme = useCallback(async (scheme,revision) => unwrap(await saveProjectPlotColors(databasePath,scheme,revision)),[databasePath]);
   const loadPlotCatalog = useCallback(async (includeCategories = false, includeFormula = false) => unwrap(await getPlotCatalog(databasePath, plotInputIds, includeCategories, includeFormula)), [databasePath, plotInputIds]);
+  const loadPreviewPlotCatalog = useCallback(async (ids, includeCategories = false) =>
+    unwrap(await getPlotCatalog(databasePath, ids, includeCategories)), [databasePath]);
   const loadPlotAnalysis = useCallback(async id => unwrap(await getProjectAnalysis(databasePath, id)), [databasePath]);
   const loadPlotSelection = useCallback(async (analysisIds, offset, limit) =>
     unwrap(await queryProjectAnalyses(databasePath, { analysis_ids: analysisIds, offset, limit })), [databasePath]);
@@ -605,9 +613,11 @@ export function App() {
     setHiddenSourceIds((current) => [...current.filter((sourceId) => !sources.has(sourceId)), ...layout.hidden_source_ids]);
     return layout;
   };
-  const loadPlotData = useCallback(async (kind, axes, layers, normalization) =>
-    unwrap(await getPlotData(databasePath, plotInputIds, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization)),
-  [databasePath, plotInputIds, hiddenAnalysisIds, hiddenSourceIds]);
+  const loadScopedPlotData = useCallback(async (ids, kind, axes, layers, normalization) =>
+    unwrap(await getPlotData(databasePath, ids, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization)),
+  [databasePath, hiddenAnalysisIds, hiddenSourceIds]);
+  const loadPlotData = useCallback((kind, axes, layers, normalization) =>
+    loadScopedPlotData(plotInputIds, kind, axes, layers, normalization), [loadScopedPlotData, plotInputIds]);
   const applyVisibilityEntry = ({ parameters: { analysis_ids: ids, hidden } }) => {
     const scope = new Set(ids);
     setHiddenAnalysisIds((current) => hidden ? [...new Set([...current, ...ids])] : current.filter((id) => !scope.has(id)));
@@ -1046,7 +1056,9 @@ export function App() {
             onPublishSelection={publishSelection}
             onSummary={openSummary}
             onOpenPhotos={openPhotos}
-            onOpenPlots={(ids) => openPlots(Array.isArray(ids) ? ids : selectedAnalysisIds)}
+            onOpenPlots={(ids, preview) => openPlots(Array.isArray(ids) ? ids : selectedAnalysisIds, preview)}
+            plotPreview={{ viewMemory: plotPreviewMemory, loadCatalog: loadPreviewPlotCatalog, loadData: loadScopedPlotData,
+              loadColorScheme, loadPresets, loadAnalysis: loadPlotAnalysis }}
             hiddenPlotAnalysisIds={hiddenAnalysisIds}
             onSetPlotVisibility={setPlotVisibility}
             onUndoPlotVisibility={visibilityOperation ? undoVisibility : null}
