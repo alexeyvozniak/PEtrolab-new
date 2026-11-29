@@ -749,7 +749,17 @@
             },
             "axis": {"type": "object", "required": ["field"]},
             "reference_px": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000},
-            "reference_um": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000}
+            "reference_um": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000},
+            "calibration_points": {
+              "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["x_px", "y_px"],
+                "properties": {
+                  "x_px": {"type": "number", "minimum": 0},
+                  "y_px": {"type": "number", "minimum": 0}
+                }
+              }
+            }
           }
         },
         "media_asset_id": {

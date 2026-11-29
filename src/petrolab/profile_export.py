@@ -16,7 +16,7 @@ from .media_display import _publish_new_file, preview_project_media
 from .plot_data import query_zoning_profile
 
 
-def export_profile(database_path, media_id, points, axis, reference_px, reference_um, output_path):
+def export_profile(database_path, media_id, points, axis, reference_px, reference_um, output_path, *, calibration_points=None):
     if not isinstance(output_path, str) or Path(output_path).suffix.lower() != ".pdf":
         raise ImportCommandError("PLOT_EXPORT_EXTENSION", "Выберите файл с расширением PDF.")
     destination = Path(output_path)
@@ -24,7 +24,8 @@ def export_profile(database_path, media_id, points, axis, reference_px, referenc
     try:
         if destination.exists():
             raise FileExistsError(destination)
-        profile = query_zoning_profile(database_path, media_id, points, axis, reference_px, reference_um)
+        profile = query_zoning_profile(database_path, media_id, points, axis, reference_px, reference_um,
+                                       calibration_points=calibration_points)
         photo = preview_project_media(database_path, media_id)
         target = BytesIO()
         _draw_profile(target, photo, profile)
@@ -53,6 +54,9 @@ def _draw_profile(target, photo, profile):
     canvas.setFont(font, 9)
     scale = f"{profile['reference_px']:.7g} px = {profile['reference_um']:.7g} мкм"
     canvas.drawString(28, 551, scale)
+    if profile.get("calibration_points"):
+        positions = " → ".join(f"({p['x_px']:.7g}, {p['y_px']:.7g})" for p in profile["calibration_points"])
+        canvas.drawString(418, 551, f"Концы линейки: {positions} px")
 
     raster = ImageReader(BytesIO(b64decode(photo["preview_url"].split(",", 1)[1])))
     width, height = photo["width_px"], photo["height_px"]

@@ -230,6 +230,17 @@ class MediaImportTests(unittest.TestCase):
             saved = save_plot_specification(database, "Профиль", ids, [panel], {}, [], [], photo_view=view)
             self.assertEqual(saved["schema_version"], 8)
             self.assertEqual(open_plot_specification(database, saved["id"])["photo_view"], view)
+            calibration = [{"x_px": 0, "y_px": 0}, {"x_px": 3, "y_px": 4}]
+            calibrated_view = {**view, "profile": {**definition, "calibration_points": calibration}}
+            calibrated = save_plot_specification(database, "Масштаб на фото", ids, [panel], {}, [], [], photo_view=calibrated_view)
+            self.assertEqual(calibrated["schema_version"], 9)
+            self.assertEqual(open_plot_specification(database, calibrated["id"])["photo_view"], calibrated_view)
+            request["payload"]["calibration_points"] = calibration
+            self.assertEqual(handle_request(request)["result"]["calibration_points"], calibration)
+            for invalid in ([{"x_px": 12, "y_px": 0}, {"x_px": 9, "y_px": 4}],
+                            [{"x_px": 0, "y_px": 0}, {"x_px": 4, "y_px": 4}]):
+                bad = {**request, "payload": {**request["payload"], "calibration_points": invalid}}
+                self.assertEqual(handle_request(bad)["error"]["code"], "PROFILE_CALIBRATION")
             output = root / "figure.pdf"
             export = {**request, "command": "photo.profile.export", "payload": {**request["payload"], "output_path": str(output)}}
             self.assertIn("result", handle_request(export))
@@ -237,6 +248,7 @@ class MediaImportTests(unittest.TestCase):
             self.assertEqual(len(page.images), 1)
             self.assertIn(ids[1], page.extract_text())
             self.assertIn("below_detection_limit", page.extract_text())
+            self.assertIn("Концы линейки: (0, 0) → (3, 4) px", page.extract_text())
             self.assertEqual(handle_request(export)["error"]["code"], "EXPORT_FILE_EXISTS")
             with closing(open_project(database)) as connection, connection:
                 connection.execute("UPDATE analytical_point_analysis SET link_type = 'same_zone' WHERE analysis_id = ?", (ids[1],))
