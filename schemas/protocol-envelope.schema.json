@@ -47,6 +47,7 @@
         "project.sample.context.save",
         "project.sample.note.add",
         "analytical_point.analyses",
+        "project.points.list",
         "analytical_point.link.set",
         "media.preview_input",
         "media.preview",

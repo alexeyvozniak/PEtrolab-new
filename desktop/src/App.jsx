@@ -29,7 +29,7 @@ import {
   clearImportStaging,
   getProjectDatabasePath,
   getProjectOverview, getProjectAnalysis, queryProjectAnalyses, queryProjectAnalysisIds, saveProjectWorkPlanTask,
-  listProjectSamples, getProjectSample, saveSampleContext, addSampleNote,
+  listProjectSamples, listProjectPoints, getProjectSample, saveSampleContext, addSampleNote,
   createSamplePoint, listPointAnalyses, listAnalysisPhotos, setPointAnalysisLink, undoPointAnalysisLink, createManualPointAnalysis,
   pickMediaFiles, pickMediaExportPath, inspectMediaFiles, previewMediaFile, draftMediaImport, commitMediaImport,
   pickMediaFolder, inspectMediaFolder, loadMediaImportDraft, saveMediaImportDraft,
@@ -665,6 +665,7 @@ export function App() {
   const loadPublication = useCallback(async () => databasePath ? unwrap(await getPublicationCatalog(databasePath))
     : { groups: [], layouts: [], runs: [] }, [databasePath]);
   const loadSamples = useCallback(async () => databasePath ? unwrap(await listProjectSamples(databasePath)) : [], [databasePath]);
+  const loadPointRegistry = useCallback(async (filters) => unwrap(await listProjectPoints(databasePath, filters)), [databasePath]);
   const loadSample = useCallback(async (id) => unwrap(await getProjectSample(databasePath, id)), [databasePath]);
   const loadPhotoPlotLinks=useCallback(async id=>unwrap(await listAnalysisPhotos(databasePath,id)),[databasePath]);
   const loadZoningProfile=useCallback(async request=>unwrap(await getZoningProfile(databasePath,request)),[databasePath]);
@@ -878,6 +879,9 @@ export function App() {
           onPlot={openPlots}
           onAddSelection={(ids) => setSelectedAnalysisIds((current) => [...new Set([...current, ...ids])])} />}
         {["Образцы", "Связи", "Изображения"].includes(screen) && <SampleWorkspace key={screen} viewMemory={viewMemory.samples} loadSamples={loadSamples} loadSample={loadSample}
+          loadPointRegistry={screen === "Связи" && databasePath ? loadPointRegistry : undefined}
+          onAddPointSelection={ids => setSelectedAnalysisIds(current => [...new Set([...current, ...ids])])}
+          onPlotPointAnalyses={openPlots}
           initialTab={screen === "Связи" ? "Точки" : screen === "Изображения" ? "Изображения" : "Обзор"}
           initialSampleId={screen === "Образцы" ? navigationSampleId : pointLinkScope?.sampleId}
           pointLinkScope={pointLinkScope} onClearPointLinkScope={() => setPointLinkScope(null)}

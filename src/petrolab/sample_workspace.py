@@ -138,11 +138,72 @@ def add_sample_note(database_path, sample_id, author, body):
         return note
 
 
-def get_point_analyses(database_path, point_id):
-    _sample_id(point_id)
+def list_project_points(database_path, *, sample_id=None, method=None, has_image=None,
+                        min_analyses=None, query="", offset=0, limit=50):
+    """Return a page of points and their exact persisted links."""
+    if sample_id is not None:
+        _sample_id(sample_id)
+    if (type(offset) is not int or not 0 <= offset <= 2_147_483_647 or type(limit) is not int or not 1 <= limit <= 100
+            or (min_analyses is not None and (type(min_analyses) is not int or not 0 <= min_analyses <= 1_000_000))
+            or (has_image is not None and type(has_image) is not bool)
+            or (method is not None and (not isinstance(method, str) or len(method) > 120))
+            or not isinstance(query, str) or len(query) > 120):
+        raise ValueError("point_registry_filters")
     with closing(open_project(database_path)) as connection:
+        connection.create_function("casefold", 1, str.casefold, deterministic=True)
+        connection.execute("BEGIN")
         rows = connection.execute("""
-            SELECT a.analysis_id, a.identity_json, a.sheet_name, a.source_row_number, a.source_column_number,
+            WITH registry AS (
+                SELECT p.analytical_point_id, p.point_name, p.sample_id, p.created_at, s.sample_name,
+                       EXISTS (SELECT 1 FROM analytical_point_annotation pa
+                               WHERE pa.analytical_point_id = p.analytical_point_id) AS placed,
+                       COUNT(l.analysis_id) AS analysis_count
+                FROM analytical_point p JOIN sample s USING (sample_id)
+                LEFT JOIN analytical_point_analysis l USING (analytical_point_id)
+                WHERE (:sample_id IS NULL OR p.sample_id = :sample_id)
+                  AND (:query = '' OR instr(casefold(p.point_name), :query)
+                       OR instr(casefold(s.sample_name), :query)
+                       OR EXISTS (
+                           SELECT 1 FROM analytical_point_analysis pl JOIN analysis an USING (analysis_id)
+                           WHERE pl.analytical_point_id = p.analytical_point_id
+                             AND (instr(an.analysis_id, :query) OR instr(casefold(an.identity_json), :query))
+                       ))
+                GROUP BY p.analytical_point_id
+            )
+            SELECT * FROM registry p
+            WHERE (:has_image IS NULL OR p.placed = :has_image)
+              AND (:min_analyses IS NULL OR p.analysis_count >= :min_analyses)
+              AND (:method IS NULL OR EXISTS (
+                  SELECT 1 FROM analytical_point_analysis ma
+                  JOIN analysis_import_semantics e USING (analysis_id)
+                  WHERE ma.analytical_point_id = p.analytical_point_id
+                    AND json_extract(e.analytical_method_json, '$.value') = :method
+              ))
+            ORDER BY p.created_at DESC, p.analytical_point_id LIMIT :fetch OFFSET :offset
+        """, {"sample_id": sample_id, "method": method, "has_image": has_image, "min_analyses": min_analyses,
+              "query": query.strip().casefold(), "offset": offset, "fetch": limit + 1}).fetchall()
+        points = {row["analytical_point_id"]: {**dict(row), "analyses": [], "locations": []} for row in rows[:limit]}
+        page_ids = json.dumps(list(points))
+        for row in connection.execute(_POINT_ANALYSES + """
+            WHERE l.analytical_point_id IN (SELECT value FROM json_each(?))
+            """ + _POINT_ANALYSES_ORDER, (page_ids,)):
+            analysis = _point_analysis(row)
+            points[analysis.pop("analytical_point_id")]["analyses"].append(analysis)
+        for row in connection.execute("""
+            SELECT pa.analytical_point_id, a.spatial_annotation_id, a.geometry_kind, a.x_px, a.y_px,
+                   a.width_px, a.height_px, m.media_asset_id, m.display_name, pa.cross_sample_exception
+            FROM analytical_point_annotation pa JOIN spatial_annotation a USING (spatial_annotation_id)
+            JOIN media_asset m USING (media_asset_id)
+            WHERE pa.analytical_point_id IN (SELECT value FROM json_each(?))
+            ORDER BY m.display_name, a.spatial_annotation_id
+        """, (page_ids,)):
+            location = dict(row)
+            points[location.pop("analytical_point_id")]["locations"].append(location)
+        return {"points": list(points.values()), "offset": offset, "has_more": len(rows) > limit}
+
+
+_POINT_ANALYSES = """
+            SELECT l.analytical_point_id, a.analysis_id, a.identity_json, a.sheet_name, a.source_row_number, a.source_column_number,
                    s.display_name AS source_name, l.link_type, l.created_at,
                    COALESCE(json_extract(e.analytical_method_json, '$.value'), '') AS method,
                    b.status = 'applied' AND r.import_batch_id IS NULL AS active
@@ -151,9 +212,15 @@ def get_point_analyses(database_path, point_id):
             JOIN source_file s ON s.source_id = a.source_id
             LEFT JOIN analysis_import_semantics e USING (analysis_id)
             LEFT JOIN import_batch_retraction r USING (import_batch_id)
-            WHERE l.analytical_point_id = ? ORDER BY s.display_name, a.sheet_name, a.source_row_number, a.analysis_id
-        """, (point_id,))
-        return [_point_analysis(row) for row in rows]
+"""
+_POINT_ANALYSES_ORDER = " ORDER BY s.display_name, a.sheet_name, a.source_row_number, a.analysis_id"
+
+
+def get_point_analyses(database_path, point_id):
+    _sample_id(point_id)
+    with closing(open_project(database_path)) as connection:
+        rows = connection.execute(_POINT_ANALYSES + " WHERE l.analytical_point_id = ?" + _POINT_ANALYSES_ORDER, (point_id,))
+        return [_point_analysis({key: row[key] for key in row.keys() if key != "analytical_point_id"}) for row in rows]
 
 
 def get_analysis_photo_locations(database_path, analysis_id):

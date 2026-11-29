@@ -1662,6 +1662,45 @@ test("AT-26 hands only marked analyses to an existing point and can undo the who
   expect(await readFile(first, "utf8")).toBe(content);
 }, 30000);
 
+test("point registry searches all samples and adds exact links only on request", async () => {
+  await writeFile(first, "Analysis,Method,SiO2 [wt.%]\nA-1,EPMA,39\nA-2,EPMA,41\nB-1,EPMA,43\nB-2,EPMA,45\n");
+  const project = { project_database_path: join(folder, "project.sqlite") };
+  const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: first });
+  expect((await invokePetrolab("import.plan.apply", { ...project, source_path: first, recipe })).error).toBeUndefined();
+  const before = (await invokePetrolab("project.analyses.list", project)).result.analyses;
+  const sourceIds = Object.fromEntries(before.map(row => [row.identity.Analysis, row.analysis_id]));
+  for (const [sample, prefix] of [["Север", "A"], ["Юг", "B"]]) {
+    const point = await invokePetrolab("analytical_point.create", { ...project, sample_name: sample, point_name: "P-01",
+      link_type: "same_point", analysis_ids: [sourceIds[prefix + "-1"], sourceIds[prefix + "-2"]] });
+    expect(point.error).toBeUndefined();
+  }
+  const { result: firstPage } = await invokePetrolab("project.points.list", { ...project, filters: { limit: 1 } });
+  expect(firstPage.points).toHaveLength(1);
+  expect(firstPage.has_more).toBe(true);
+  const { result: nextPage } = await invokePetrolab("project.points.list", { ...project, filters: { limit: 1, offset: 1 } });
+  expect(nextPage.points[0].analytical_point_id).not.toBe(firstPage.points[0].analytical_point_id);
+  expect(nextPage.has_more).toBe(false);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Связи"));
+  const registry = within(await screen.findByRole("region", { name: "Реестр аналитических точек" }));
+  await waitFor(() => expect(registry.getAllByRole("button", { name: "Открыть точку P-01" })).toHaveLength(2));
+  await user.type(registry.getByLabelText("Точка, образец или анализ"), "сЕвЕр");
+  await user.click(registry.getByRole("button", { name: "Применить фильтры реестра" }));
+  await waitFor(() => expect(registry.getAllByRole("button", { name: "Открыть точку P-01" })).toHaveLength(1));
+  await user.click(registry.getByRole("button", { name: "Открыть точку P-01" }));
+  await screen.findByRole("heading", { name: "Анализы точки P-01" });
+  expect(registry.getByText("Отмечено точек 0 · доступных анализов 0")).toBeTruthy();
+  await user.click(registry.getByRole("checkbox", { name: "Отметить точку Север · P-01" }));
+  expect(registry.getByText("Отмечено точек 1 · доступных анализов 2")).toBeTruthy();
+  await user.click(registry.getByRole("button", { name: "Добавить анализы отмеченных точек в отбор" }));
+  await user.click(await enabledButton("Анализы"));
+  for (const [label, checked] of [["A-1", true], ["A-2", true], ["B-1", false], ["B-2", false]]) {
+    expect((await screen.findByRole("checkbox", { name: `Выбрать ${label}` })).checked).toBe(checked);
+  }
+  expect((await invokePetrolab("project.analyses.list", project)).result.analyses).toEqual(before);
+}, 30000);
+
 test("point links restore the original removal through its journal entry", async () => {
   const content = "Analysis,Sample,SiO2 [wt.%]\nP1,KIV-2,52\nP2,KIV-2,48\n";
   await writeFile(first, content);
@@ -1675,14 +1714,15 @@ test("point links restore the original removal through its journal entry", async
   render(<App />);
   await user.click(await enabledButton("Связи"));
   await user.click(await enabledButton("P-07"));
-  const linked = await screen.findByText(/^P1(?: ·|$)/);
+  const inspector = within(document.querySelector(".point-workspace-grid"));
+  const linked = await inspector.findByText(/^P1(?: ·|$)/);
   await user.click(within(linked.closest("li")).getByRole("button", { name: "Снять связь" }));
   await screen.findByText("Связь снята.");
-  expect(screen.queryByText(/^P1(?: ·|$)/)).toBeNull();
-  expect(screen.getByText(/^P2(?: ·|$)/)).toBeTruthy();
+  expect(inspector.queryByText(/^P1(?: ·|$)/)).toBeNull();
+  expect(inspector.getByText(/^P2(?: ·|$)/)).toBeTruthy();
   await user.click(await enabledButton("Восстановить снятую связь"));
   await screen.findByText("Связь восстановлена.");
-  expect(await screen.findByText(/^P1(?: ·|$)/)).toBeTruthy();
+  expect(await inspector.findByText(/^P1(?: ·|$)/)).toBeTruthy();
   expect(requests.filter(({ command }) => command === "analytical_point.link.set")).toHaveLength(1);
   expect(requests.find(({ command }) => command === "analytical_point.link.undo").payload.operation_id).toBeTruthy();
   const after = await invokePetrolab("analytical_point.analyses", { ...database, point_id: point.analytical_point_id });
