@@ -1,0 +1,38 @@
+{
+  "application": "CorelDRAW 2021",
+  "files": [
+    {
+      "file": "petrolab-panel-b.svg",
+      "sha256": "337a7ad7dd3909f19e8acfd547b6db00f4ddd60916379944c80cfc159edab482",
+      "topLevelGroups": 1,
+      "shapeTypes": {
+        "3": 3,
+        "2": 3,
+        "7": 2,
+        "6": 4
+      },
+      "powerClips": 0,
+      "editablePanelLabels": [
+        "b"
+      ]
+    },
+    {
+      "file": "petrolab-four-panels.svg",
+      "sha256": "ff33e303a270ba1e39b304d2ffdbe029b8c124852f6295ef6cc929463b5c6890",
+      "topLevelGroups": 4,
+      "shapeTypes": {
+        "3": 30,
+        "2": 12,
+        "7": 8,
+        "6": 31
+      },
+      "powerClips": 0,
+      "editablePanelLabels": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    }
+  ]
+}
