@@ -82,9 +82,16 @@ def _draw_profile(target, photo, profile):
         marker_y = image_y + (height - point["y_px"]) * factor
         canvas.setFillColorRGB(1, 1, 1)
         canvas.circle(marker_x, marker_y, 3, fill=1)
+        label = str(index)
+        badge_width = canvas.stringWidth(label, font, 9) + 8
+        badge_x = min(image_x + 360 - badge_width, marker_x + 5)
+        badge_y = min(530 - 14, marker_y + 4)
+        if badge_y < marker_y + 4 and marker_y - 18 >= image_y:
+            badge_y = marker_y - 18
+        canvas.roundRect(badge_x, badge_y, badge_width, 14, 3, stroke=1, fill=1)
+        canvas.setFillColorRGB(0, 0, 0)
+        canvas.drawCentredString(badge_x + badge_width / 2, badge_y + 4, label)
         canvas.setFillColorRGB(0.05, 0.25, 0.14)
-        label_x = min(image_x + width * factor - 7, marker_x + 6)
-        canvas.drawString(max(image_x, label_x), min(534, marker_y + 5), str(index))
         value = point["value"]
         if value is None:
             previous = None
