@@ -1,0 +1,51 @@
+{
+  "analyticPointId": "f0f4955a-503f-4d88-8f83-d424d65f8a32",
+  "layoutId": "c4e7b7a3-417b-4111-a717-0504d38e9eab",
+  "values": [
+    5,
+    0.5451203392465209
+  ],
+  "axisInputs": [
+    {
+      "field": "SiO2 / MgO",
+      "analysis_id": "6bb87b3a-9b47-4fd5-8209-f3cc281cee47",
+      "reason": null,
+      "measurements": [
+        {
+          "measurement_id": "47268285-580e-44d6-a0cc-2d3d86162157",
+          "raw_token": "40",
+          "unit": "wt.%",
+          "value_status": "numeric",
+          "reported_fe_form": null
+        },
+        {
+          "measurement_id": "e0b47e47-b9bf-4001-ae4f-6c3541fd835c",
+          "raw_token": "8",
+          "unit": "wt.%",
+          "value_status": "numeric",
+          "reported_fe_form": null
+        }
+      ]
+    },
+    {
+      "field": "apfu.Mg",
+      "reason": null,
+      "run_id": "7863a83d-555c-44a5-a8de-fd3ae8084995",
+      "method_id": "formula.pyroxene.6o",
+      "method_version": "1.0.0",
+      "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+      "input_fingerprint": "38560397389457953b07cedca7cc00a03b8be0d5c63590608fb8c6d8c995ea1b",
+      "input_measurement_ids": [
+        "09ef60be-9bfd-4f80-a85d-814562f2a868",
+        "8ab8207f-bc24-4f0f-a220-5831d74d2c3d",
+        "b4f131df-212c-4409-b082-aec1dc1c4090",
+        "e63e59d4-f9f2-462f-b2f9-07c7998c063a"
+      ],
+      "oxygen_basis": 6,
+      "cation_basis": null,
+      "derived_value_id": "e44953da-0987-47f1-abaa-be5ccdf4ad4d",
+      "analysis_id": "918084c4-81f3-4134-ad52-7e2d807b4d20"
+    }
+  ],
+  "sourceSha256": "0d69c2a8bc861a3774786a9ca1035fa7af9021b7d3e42a7201ce267fac991cb5"
+}
