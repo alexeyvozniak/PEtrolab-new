@@ -7,9 +7,6 @@ const firstAxes = (catalog, kind) => kind === "binary" ? catalog.slice(0, 2) : c
 const blankBindings = (points, count) => points.map(point => ({
   analytical_point_id: point.analytical_point_id, axis_analysis_ids: Array(count).fill(null),
 }));
-const cleanPanel = ({ id, kind, axes, point_bindings }) => ({
-  id, kind, axes: axes.map(({ scale, manual_range, ...axis }) => axis), point_bindings,
-});
 const reasons = {
   unassigned_axis: "Выберите источник оси", source_unavailable: "Сохранённый источник недоступен",
   hidden_input: "Источник скрыт на графиках", point_unavailable: "Точка недоступна", missing: "Нет измерения",
@@ -110,7 +107,7 @@ function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, updat
   </article>;
 }
 
-export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts,
+export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts,
   selectedIds, setSelectedIds, hiddenAnalysisIds, hiddenSourceIds, onBack }) {
   const [catalog, setCatalog] = useState([]);
   const [points, setPoints] = useState(null);
@@ -118,15 +115,14 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
     point.analyses.filter(item => item.active).map(item => item.analysis_id)))], [points]);
   const loadCalculationCatalog = useCallback((includeCategories, includeFormula) =>
     loadCatalog(analysisIds, includeCategories, includeFormula), [analysisIds, loadCatalog]);
-  const [panels, setPanels] = useState(() => input.layout?.panels.map(cleanPanel) || []);
-  const [name, setName] = useState("");
+  const { panels, name, points: inputPoints } = input;
   const [layouts, setLayouts] = useState([]);
   const [layoutId, setLayoutId] = useState("");
   const [status, setStatus] = useState(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all(input.points.map(async point => ({ ...point, analyses: await loadPoint(point.analytical_point_id) })))
+    Promise.all(inputPoints.map(async point => ({ ...point, analyses: await loadPoint(point.analytical_point_id) })))
       .then(async loaded => {
         const ids = [...new Set(loaded.flatMap(point => point.analyses.filter(item => item.active).map(item => item.analysis_id)))];
         const available = ids.length ? (await loadCatalog(ids)).axes : [];
@@ -134,13 +130,14 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
         setPoints(loaded);
         setCatalog(available);
         const axes = firstAxes(available, "binary");
-        if (axes.length === 2) setPanels(current => current.length ? current : [
-          { id: crypto.randomUUID(), kind: "binary", axes, point_bindings: blankBindings(loaded, 2) },
-        ]);
+        if (axes.length === 2) {
+          const panel = { id: crypto.randomUUID(), kind: "binary", axes, point_bindings: blankBindings(loaded, 2) };
+          updateDraft(current => current.panels.length ? current : { ...current, panels: [panel] });
+        }
       }).catch(error => { if (active) setStatus({error: error.message}); });
     loadLayouts().then(items => { if (active) setLayouts(items); }).catch(error => { if (active) setStatus({error: error.message}); });
     return () => { active = false; };
-  }, [input, loadPoint, loadCatalog, loadLayouts]);
+  }, [inputPoints, loadPoint, loadCatalog, loadLayouts, updateDraft]);
   const save = async event => {
     event.preventDefault();
     if (saving || !name.trim() || !panels.length) return;
@@ -158,7 +155,10 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
     <h2>Одна точка — одно наблюдение</h2>
     <p>Для каждой оси выберите связанный анализ. Нажмите маркер, чтобы добавить связанные анализы в отбор.</p>
     <form className="point-registry-filters" onSubmit={save}>
-      <label>Название раскладки<input value={name} maxLength={120} onChange={event => setName(event.target.value)}/></label>
+      <label>Название раскладки<input value={name} maxLength={120} onChange={event => {
+        const value = event.target.value;
+        updateDraft(current => ({ ...current, name: value }));
+      }}/></label>
       <button type="submit" className="primary-button" disabled={saving || !points || !panels.length || !name.trim()}>Сохранить раскладку точек</button>
       <label>Сохранённая раскладка<select value={layoutId} onChange={event => setLayoutId(event.target.value)}>
         <option value="">Выберите раскладку</option>
@@ -172,10 +172,12 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
     {points && !panels.length && <p>Для первой панели нужны два доступных поля.</p>}
     {points && panels.map(panel => <BoundPanel key={panel.id} panel={panel} points={points} catalog={catalog} loadCatalog={loadCalculationCatalog}
       loadProjection={loadProjection} selectedIds={selectedIds} setSelectedIds={setSelectedIds}
-      update={next => setPanels(items => items.map(item => item.id === next.id ? next : item))} />)}
+      update={next => updateDraft(current => ({ ...current,
+        panels: current.panels.map(item => item.id === next.id ? next : item) }))} />)}
     <button type="button" className="outline-button" disabled={!points || catalog.length < 2 || panels.length >= 32} onClick={() => {
       const axes = firstAxes(catalog, "binary");
-      setPanels(items => [...items, { id: crypto.randomUUID(), kind: "binary", axes, point_bindings: blankBindings(points, 2) }]);
+      const panel = { id: crypto.randomUUID(), kind: "binary", axes, point_bindings: blankBindings(points, 2) };
+      updateDraft(current => ({ ...current, panels: [...current.panels, panel] }));
     }}>Добавить панель</button>
   </section>;
 }

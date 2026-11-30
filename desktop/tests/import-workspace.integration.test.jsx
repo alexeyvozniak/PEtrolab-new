@@ -1730,6 +1730,13 @@ test("point registry searches all samples and adds exact links only on request",
   fireEvent.keyDown(marker, { key: "Enter" });
   expect(marker.getAttribute("aria-pressed")).toBe("true");
   await user.type(screen.getByLabelText("Название раскладки"), "Точка из двух анализов");
+  await user.click(await enabledButton("Анализы"));
+  expect((await screen.findByRole("checkbox", { name: "Выбрать A-2" })).checked).toBe(true);
+  await user.click(await enabledButton("Построение"));
+  expect((await screen.findByLabelText("Название раскладки")).value).toBe("Точка из двух анализов");
+  expect(screen.getByLabelText("Источник оси 1 · Север · P-01").value).toBe(sourceIds["A-1"]);
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
   await user.click(await enabledButton("Сохранить раскладку точек"));
   await screen.findByText("Сохранена раскладка «Точка из двух анализов».");
   const layoutSelect = screen.getByLabelText("Сохранённая раскладка");

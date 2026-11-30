@@ -496,7 +496,7 @@ export function App() {
     if (!enabled || busy || blockDraftDirty || mappingDraftDirty) return;
     setError("");
     if (label === "Построение") {
-      if (viewMemory.plot.opened) setScreen("Построение");
+      if (pointPlot || viewMemory.plot.opened) setScreen("Построение");
       else openPlots();
       return;
     }
@@ -521,12 +521,18 @@ export function App() {
     viewMemory.plot.opened = true;
     setScreen("Построение");
   };
-  const pointPlotFromLayout = layout => ({ layout, key: crypto.randomUUID(),
-    points: layout.input.analytical_point_ids.map(analytical_point_id => ({ analytical_point_id })) });
+  const pointPlotFromLayout = layout => ({ key: crypto.randomUUID(), name: "",
+    points: layout.input.analytical_point_ids.map(analytical_point_id => ({ analytical_point_id })),
+    panels: layout.panels.map(({ id, kind, axes, point_bindings }) => ({ id, kind, point_bindings,
+      axes: axes.map(({ scale, manual_range, ...axis }) => axis) })),
+  });
   const openPointPlots = points => {
-    setPointPlot({ points, key: crypto.randomUUID() });
+    setPointPlot({ points, key: crypto.randomUUID(), name: "", panels: [] });
     setScreen("Построение");
   };
+  const pointPlotKey = pointPlot?.key;
+  const updatePointPlot = useCallback(update => setPointPlot(current =>
+    current && current.key === pointPlotKey ? update(current) : current), [pointPlotKey]);
   const togglePlotSource = (id) => {
     setHiddenSourceIds((current) => current.includes(id)
       ? current.filter((value) => value !== id)
@@ -982,7 +988,7 @@ export function App() {
             const destination = await pickPublicationExportPath();
             return destination ? unwrap(await exportPublication(databasePath, name, items, fingerprint, destination, settings)) : null;
           }} />}
-        {screen === "Построение" && pointPlot && <PointPlotWorkspace key={pointPlot.key} input={pointPlot}
+        {screen === "Построение" && pointPlot && <PointPlotWorkspace key={pointPlot.key} input={pointPlot} updateDraft={updatePointPlot}
           loadPoint={loadPointAnalyses} loadCatalog={loadPointPlotCatalog} loadProjection={loadPointProjection}
           saveLayout={async layout => unwrap(await savePlotSpecification(databasePath, layout))}
           openLayout={restorePlotLayout} loadLayouts={loadPlotLayouts}
