@@ -1,0 +1,10 @@
+{
+  "pointId": "bc35b684-d299-404c-8846-f241ec34b955",
+  "sourceIds": [
+    "f07e848b-3bb3-4fb9-b8d8-3c7478f0b420",
+    "e65192ac-30a4-45d6-bcb8-6274843604c2"
+  ],
+  "censoredSourceId": "2aa32047-0b6a-49c6-ba7f-b10495a5b690",
+  "layoutId": "c53862a2-4db0-4208-8ae9-cea65700e3d7",
+  "sourceSha256": "914a23854d464f71b2cc436bb9552c8c73a504eb14285bad1a8ae69f42761dcd"
+}

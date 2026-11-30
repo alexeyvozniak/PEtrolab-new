@@ -39,3 +39,5 @@
 .point-registry-table th { position: sticky; top: 0; background: #f4f7f4; }
 .point-registry-table small { display: block; min-width: 4em; color: #415348; overflow-wrap: anywhere; }
 .point-registry-table tr[data-focused] { background: #e7f0e9; }
+.point-bound-panel { margin-block: 12px; }
+.point-bound-panel .plot-canvas { max-width: 700px; margin-inline: auto; }

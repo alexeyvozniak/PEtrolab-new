@@ -15,7 +15,7 @@ const FIELDS = {
 
 export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveContext, addNote, onOpenAnalyses, busy, pointLinks,
   initialTab = "Обзор", onImportMedia, previewMedia, exportOriginal, exportRendered, exportBatch, addPublication, mediaLinks,
-  pointLinkScope, onClearPointLinkScope, initialSampleId = "", loadPointRegistry, onAddPointSelection, onPlotPointAnalyses }) {
+  pointLinkScope, onClearPointLinkScope, initialSampleId = "", loadPointRegistry, onAddPointSelection, onPlotPointAnalyses, onPlotPoints }) {
   const [samples, setSamples] = useState(null);
   const [sampleId, setSampleId] = useState(initialSampleId || viewMemory?.sampleId || "");
   const [sample, setSample] = useState(null);
@@ -172,7 +172,8 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
     {samples?.length === 0 && <p>В проекте ещё нет физических образцов. Назначьте образец выбранным анализам при подготовке импорта.</p>}
     {loadPointRegistry && tab === "Точки" && !pointLinkScope && <PointRegistry
       load={loadPointRegistry} samples={samples} revision={registryRevision} focusedId={registryPointId}
-      onOpenPoint={openRegistryPoint} onAddSelection={onAddPointSelection} onPlotAnalyses={onPlotPointAnalyses} busy={busy} />}
+      onOpenPoint={openRegistryPoint} onAddSelection={onAddPointSelection} onPlotAnalyses={onPlotPointAnalyses}
+      onPlotPoints={onPlotPoints} busy={busy} />}
     {current && <>
       <nav aria-label="Разделы образца" className="sample-tabs">
         {TABS.map((item) => <button type="button" key={item} aria-current={tab === item ? "page" : undefined} onClick={() => setTab(item)}>{item}</button>)}

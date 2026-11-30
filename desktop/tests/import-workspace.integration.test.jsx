@@ -1663,7 +1663,7 @@ test("AT-26 hands only marked analyses to an existing point and can undo the who
 }, 30000);
 
 test("point registry searches all samples and adds exact links only on request", async () => {
-  await writeFile(first, "Analysis,Method,SiO2 [wt.%]\nA-1,EPMA,39\nA-2,EPMA,41\nB-1,EPMA,43\nB-2,EPMA,45\n");
+  await writeFile(first, "Analysis,Method,SiO2 [wt.%],MgO [wt.%]\nA-1,EPMA,39,8\nA-2,EPMA,41,7\nB-1,EPMA,43,6\nB-2,EPMA,45,5\n");
   const project = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: first });
   expect((await invokePetrolab("import.plan.apply", { ...project, source_path: first, recipe })).error).toBeUndefined();
@@ -1693,7 +1693,21 @@ test("point registry searches all samples and adds exact links only on request",
   expect(registry.getByText("Отмечено точек 0 · доступных анализов 0")).toBeTruthy();
   await user.click(registry.getByRole("checkbox", { name: "Отметить точку Север · P-01" }));
   expect(registry.getByText("Отмечено точек 1 · доступных анализов 2")).toBeTruthy();
-  await user.click(registry.getByRole("button", { name: "Добавить анализы отмеченных точек в отбор" }));
+  await user.click(registry.getByRole("button", { name: "Построить по объединённым точкам" }));
+  await user.selectOptions(await screen.findByLabelText("Источник оси 1 · Север · P-01"), sourceIds["A-1"]);
+  await user.selectOptions(await screen.findByLabelText("Источник оси 2 · Север · P-01"), sourceIds["A-2"]);
+  const marker = await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
+  fireEvent.keyDown(marker, { key: "Enter" });
+  expect(marker.getAttribute("aria-pressed")).toBe("true");
+  await user.type(screen.getByLabelText("Название раскладки"), "Точка из двух анализов");
+  await user.click(await enabledButton("Сохранить раскладку точек"));
+  await screen.findByText("Сохранена раскладка «Точка из двух анализов».");
+  const layoutSelect = screen.getByLabelText("Сохранённая раскладка");
+  await user.selectOptions(layoutSelect, within(layoutSelect).getByRole("option", { name: "Точка из двух анализов" }));
+  await user.click(await enabledButton("Открыть раскладку"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Выбрать точку Север · P-01" })
+    .getAttribute("aria-pressed")).toBe("true"));
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
   await user.click(await enabledButton("Анализы"));
   for (const [label, checked] of [["A-1", true], ["A-2", true], ["B-1", false], ["B-2", false]]) {
     expect((await screen.findByRole("checkbox", { name: `Выбрать ${label}` })).checked).toBe(checked);

@@ -498,6 +498,7 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
                        "analysis_ids": [analysis_id for analysis_id, row in linked.items() if row["active"]]})
     result = {"input_kind": "analytical_point", "kind": kind, "axes": axes, "bindings": bindings,
               "input_count": len(bindings), "points": points, "exclusions": exclusions,
+              "point_inputs": [metadata[point_id] for point_id in point_ids if point_id in metadata],
               "ticks": _binary_coordinates(points) if kind == "binary" else []}
     result["projection_sha256"] = sha256(json.dumps(result, ensure_ascii=False, sort_keys=True,
                                                      allow_nan=False).encode()).hexdigest()
