@@ -268,6 +268,24 @@
             "null"
           ]
         },
+        "point_bindings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["analytical_point_id", "axis_analysis_ids"],
+            "properties": {
+              "analytical_point_id": {"type": "string", "format": "uuid"},
+              "axis_analysis_ids": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {"type": ["string", "null"], "format": "uuid"}
+              }
+            }
+          }
+        },
         "point_style": {
           "type": "object",
           "additionalProperties": false,
@@ -402,6 +420,22 @@
               },
               "minItems": 1,
               "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "analytical_point_ids", "analysis_ids"],
+          "properties": {
+            "kind": {"const": "analytical_point_snapshot"},
+            "analytical_point_ids": {
+              "type": "array", "minItems": 1, "uniqueItems": true,
+              "items": {"type": "string", "format": "uuid"}
+            },
+            "analysis_ids": {
+              "type": "array", "minItems": 1, "uniqueItems": true,
+              "items": {"type": "string", "format": "uuid"}
             }
           }
         }

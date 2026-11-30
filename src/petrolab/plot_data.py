@@ -375,6 +375,136 @@ def _linear_coordinates(values):
     ]
 
 
+def _binary_coordinates(points):
+    coordinates = []
+    ticks = []
+    for axis_index in range(2):
+        positions, axis_ticks = _linear_coordinates([point["values"][axis_index] for point in points])
+        coordinates.append(positions)
+        ticks.append(axis_ticks)
+    for point, u, v in zip(points, *coordinates):
+        point.update(u=u, v=v)
+    return ticks
+
+
+def _ternary_coordinates(values):
+    magnitude = max(values)
+    if magnitude <= 0 or min(values) < 0:
+        return None
+    shares = [value / magnitude for value in values]
+    total = sum(shares)
+    return {"u": (shares[1] + shares[2] / 2) / total, "v": shares[2] / total}
+
+
+def _point_plot_bindings(bindings, axis_count):
+    if not isinstance(bindings, list) or not all(
+        isinstance(binding, dict) and set(binding) == {"analytical_point_id", "axis_analysis_ids"}
+        and isinstance(binding["axis_analysis_ids"], list) and len(binding["axis_analysis_ids"]) == axis_count
+        for binding in bindings
+    ):
+        raise ValueError("point_plot_bindings")
+    point_ids = [binding["analytical_point_id"] for binding in bindings]
+    _selection(point_ids)
+    axis_sources = [analysis_id for binding in bindings for analysis_id in binding["axis_analysis_ids"]
+                    if analysis_id is not None]
+    if any(not isinstance(analysis_id, str) for analysis_id in axis_sources):
+        raise ValueError("point_plot_axis_analysis_ids")
+    _selection(list(dict.fromkeys(axis_sources)) or None)
+    return point_ids, list(dict.fromkeys(axis_sources))
+
+
+def query_analytical_point_plot(database_path, kind, axes, bindings,
+                                hidden_analysis_ids=None, hidden_source_ids=None, *, transaction=None):
+    """Project explicit axis sources without treating an Analytical Point as an Analysis."""
+    if kind not in ("binary", "ternary"):
+        raise ValueError("point_plot_kind")
+    _plot_keys(kind, axes)
+    point_ids, axis_sources = _point_plot_bindings(bindings, len(axes))
+    _selection(hidden_analysis_ids or None)
+    _selection(hidden_source_ids or None)
+    definitions = [_coordinate_axis(axis) for axis in axes]
+    required = _required_axis_keys(axes)
+    formula_bindings = [binding for _, operation, binding in definitions if operation == "apfu"]
+    members = defaultdict(dict)
+    observed = defaultdict(lambda: defaultdict(list))
+    with (closing(open_project(database_path)) if transaction is None else nullcontext(transaction)) as connection:
+        if transaction is None:
+            connection.execute("BEGIN")
+        points = connection.execute("""
+            SELECT p.analytical_point_id, p.point_name, s.sample_name
+            FROM analytical_point p JOIN sample s USING (sample_id)
+            WHERE p.analytical_point_id IN (SELECT value FROM json_each(?))
+        """, (json.dumps(point_ids),))
+        metadata = {row["analytical_point_id"]: dict(row) for row in points}
+        for row in connection.execute("""
+            SELECT l.analytical_point_id, l.analysis_id, a.source_id,
+                   b.status = 'applied' AND r.import_batch_id IS NULL AS active
+            FROM analytical_point_analysis l JOIN analysis a USING (analysis_id)
+            JOIN import_batch b USING (import_batch_id)
+            LEFT JOIN import_batch_retraction r USING (import_batch_id)
+            WHERE l.analytical_point_id IN (SELECT value FROM json_each(?))
+            ORDER BY l.analysis_id
+        """, (json.dumps(point_ids),)):
+            members[row["analytical_point_id"]][row["analysis_id"]] = row
+        for row in connection.execute(f"""
+            SELECT {_AXIS_PROJECTION}, a.analysis_id, m.raw_token, m.qualifier, m.value_status,
+                   m.measurement_id, m.detection_limit, m.reported_fe_form
+            {_ACTIVE_MEASUREMENTS} AND m.canonical_field IN (SELECT value FROM json_each(?))
+            ORDER BY a.analysis_id, m.rowid
+        """, (1, json.dumps(axis_sources), json.dumps(sorted({key[0] for key in required})))):
+            key = tuple(row[field] for field in _AXIS_FIELDS)
+            if key in required:
+                observed[row["analysis_id"]][key].append(row)
+        formula_runs = _formula_axis_runs(connection, formula_bindings) if formula_bindings else {}
+
+    points, exclusions = [], []
+    hidden_analyses, hidden_sources = set(hidden_analysis_ids or []), set(hidden_source_ids or [])
+    for binding in bindings:
+        point_id = binding["analytical_point_id"]
+        linked = members[point_id]
+        if point_id not in metadata:
+            exclusions.append({"analytical_point_id": point_id, "reason": "point_unavailable", "axes": []})
+            continue
+        values, evidence = [], []
+        for analysis_id, definition in zip(binding["axis_analysis_ids"], definitions):
+            key, operation, calculation = definition
+            member = linked.get(analysis_id)
+            value, measurements = None, []
+            if analysis_id is None:
+                reason = "unassigned_axis"
+            elif member is None or not member["active"]:
+                reason = "source_unavailable"
+            elif analysis_id in hidden_analyses or member["source_id"] in hidden_sources:
+                reason = "hidden_input"
+            elif operation == "apfu":
+                value, provenance = _formula_axis_value(key[0], formula_runs[calculation].get(analysis_id))
+                values.append(value)
+                evidence.append({**provenance, "analysis_id": analysis_id})
+                continue
+            else:
+                value, reason, measurements = _coordinate_value(observed[analysis_id], definition)
+            values.append(value)
+            evidence.append({"field": key[0], "analysis_id": analysis_id, "reason": reason, "measurements": measurements})
+        reason = next((item["reason"] for item in evidence if item["reason"] is not None), None)
+        coordinates = {}
+        if reason is None and kind == "ternary":
+            coordinates = _ternary_coordinates(values)
+            if coordinates is None:
+                reason = "negative_component" if min(values) < 0 else "zero_component_sum"
+        if reason:
+            exclusions.append({"analytical_point_id": point_id, "reason": reason, "axes": evidence})
+            continue
+        points.append({**metadata[point_id], **coordinates, "values": values, "axis_inputs": evidence,
+                       "analysis_ids": [analysis_id for analysis_id, row in linked.items() if row["active"]]})
+    result = {"input_kind": "analytical_point", "kind": kind, "axes": axes, "bindings": bindings,
+              "input_count": len(bindings), "points": points, "exclusions": exclusions,
+              "point_inputs": [metadata[point_id] for point_id in point_ids if point_id in metadata],
+              "ticks": _binary_coordinates(points) if kind == "binary" else []}
+    result["projection_sha256"] = sha256(json.dumps(result, ensure_ascii=False, sort_keys=True,
+                                                     allow_nan=False).encode()).hexdigest()
+    return result
+
+
 def _histogram(points):
     if not points:
         return [], [[], []]
@@ -527,27 +657,18 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
             continue
         point["values"] = values
         if kind == "ternary":
-            magnitude = max(values)
-            if magnitude <= 0 or min(values) < 0:
+            coordinates = _ternary_coordinates(values)
+            if coordinates is None:
                 if calculated:
                     coordinate_exclusions.append({'analysis_id': analysis_id, 'axes': evidence,
                         'reason': 'negative_component' if min(values) < 0 else 'zero_component_sum'})
                 continue
-            shares = [value / magnitude for value in values]
-            total_shares = sum(shares)
-            point["u"] = (shares[1] + shares[2] / 2) / total_shares
-            point["v"] = shares[2] / total_shares
+            point.update(coordinates)
         points.append(point)
 
     ticks = []
     if kind == "binary":
-        coordinates = []
-        for axis_index in range(2):
-            positions, axis_ticks = _linear_coordinates([point["values"][axis_index] for point in points])
-            coordinates.append(positions)
-            ticks.append(axis_ticks)
-        for point, u, v in zip(points, *coordinates):
-            point.update(u=u, v=v)
+        ticks = _binary_coordinates(points)
     if kind == "histogram":
         histogram_bins, ticks = _histogram(points)
     if reference is not None:
@@ -861,6 +982,8 @@ def validate_point_style(panel):
 
 
 def plot_schema_version(panels, layers, category_style):
+    if any("point_bindings" in panel for panel in panels):
+        return 9
     if any((layer["field"] or {}).get("method") == "gaussian_kde_v1" for layer in layers):
         return 6
     if (any("symbol" in panel.get("point_style", {}) for panel in panels)
@@ -890,12 +1013,16 @@ def save_plot_specification(database_path, name, analysis_ids, panels, colors, h
     panel_keys = set()
     saved_panels = []
     for panel in panels:
-        if not isinstance(panel, dict) or set(panel) - {"normalization", "binning", "point_style"} != {"id", "kind", "axes"}:
+        if not isinstance(panel, dict) or set(panel) - {"normalization", "binning", "point_style", "point_bindings"} != {"id", "kind", "axes"}:
             raise ValueError("panels")
         validate_point_style(panel)
         panel_ids.append(panel["id"])
         kind = panel["kind"]
         keys = _plot_keys(kind, panel["axes"])
+        if "point_bindings" in panel:
+            if kind not in ("binary", "ternary"):
+                raise ValueError("point_plot_kind")
+            _point_plot_bindings(panel["point_bindings"], len(panel["axes"]))
         panel_keys.update(_required_axis_keys(panel["axes"]))
         normalization = "sum_of_three_components" if kind == "ternary" else None
         if kind in PATTERN_ORDERS:
@@ -919,6 +1046,29 @@ def save_plot_specification(database_path, name, analysis_ids, panels, colors, h
 
 
 def _insert_plot_specification(connection, name, analysis_ids, saved_panels, panel_keys, colors, hidden_analyses, hidden_sources, layers, category_style=None, photo_view=None):
+    point_ids = None
+    if any("point_bindings" in panel for panel in saved_panels):
+        if layers or category_style is not None or photo_view is not None:
+            raise ImportCommandError("POINT_LAYOUT_STYLE_UNSUPPORTED", "Для объединённых точек пока недоступны слои, категории и режим фото.")
+        point_ids = _saved_point_layout_scope(saved_panels)
+        for panel in saved_panels:
+            projection = query_analytical_point_plot(None, panel["kind"], _saved_plot_axes(panel),
+                                                     panel["point_bindings"], transaction=connection)
+            if any(item["reason"] == "point_unavailable" or
+                   any(axis["reason"] == "source_unavailable" for axis in item["axes"])
+                   for item in projection["exclusions"]):
+                raise ImportCommandError("POINT_LAYOUT_SOURCE_UNAVAILABLE", "Проверьте связь каждого источника оси с выбранной точкой.")
+        current = [row["analysis_id"] for row in connection.execute(f"""
+            SELECT a.analysis_id {_ACTIVE_ANALYSES}
+            AND EXISTS (SELECT 1 FROM analytical_point_analysis l WHERE l.analysis_id = a.analysis_id
+                        AND l.analytical_point_id IN (SELECT value FROM json_each(?)))
+            ORDER BY a.analysis_id
+        """, (None, None, json.dumps(point_ids)))]
+        if analysis_ids is not None:
+            _selection(analysis_ids)
+            if set(analysis_ids) != set(current):
+                raise ImportCommandError("POINT_LAYOUT_INPUT_CHANGED", "Состав анализов изменился. Загрузите точки заново.")
+        analysis_ids = current
     rows, available = _layout_input(connection, analysis_ids)
     if not panel_keys <= available:
         raise ImportCommandError("PLOT_LAYOUT_AXES_UNAVAILABLE", "Часть полей раскладки недоступна для выбранного набора.")
@@ -951,6 +1101,9 @@ def _insert_plot_specification(connection, name, analysis_ids, saved_panels, pan
         "hidden_analysis_ids": [item for item in hidden_analyses if item in scope],
         "hidden_source_ids": [item for item in hidden_sources if item in sources], "created_at": now, "updated_at": now,
     }
+    if point_ids is not None:
+        spec["input"] = {"kind": "analytical_point_snapshot", "analytical_point_ids": point_ids,
+                         "analysis_ids": list(analysis_ids)}
     if category_style is not None:
         spec["category_style"] = validate_category_style(connection, spec["input"]["analysis_ids"], category_style)
     spec["schema_version"] = plot_schema_version(saved_panels, layers, spec.get("category_style"))
@@ -964,6 +1117,23 @@ def _insert_plot_specification(connection, name, analysis_ids, saved_panels, pan
     connection.execute("INSERT INTO plot_specification (id, name, definition_json) VALUES (?, ?, ?)",
                        (spec["id"], name, json.dumps(spec, ensure_ascii=False)))
     return spec
+
+
+def _saved_plot_axes(panel):
+    return [{key: value for key, value in axis.items() if key not in {"scale", "manual_range"}}
+            for axis in panel["axes"]]
+
+
+def _saved_point_layout_scope(panels):
+    scope = None
+    for panel in panels:
+        if "point_bindings" not in panel or panel["kind"] not in ("binary", "ternary"):
+            raise ValueError("point_layout_panels")
+        point_ids, _ = _point_plot_bindings(panel["point_bindings"], len(panel["axes"]))
+        if scope is not None and scope != point_ids:
+            raise ValueError("point_layout_scope")
+        scope = point_ids
+    return scope
 
 
 def list_plot_specifications(database_path):
@@ -993,14 +1163,20 @@ def open_plot_specification(database_path, spec_id):
             raise ImportCommandError("PLOT_LAYOUT_VERSION_UNSUPPORTED", "Версия раскладки несовместима с этой версией PetroLab.")
         if any(panel["kind"] == "histogram" and panel.get("binning") != _HISTOGRAM_BINNING for panel in spec["panels"]):
             raise ImportCommandError("PLOT_HISTOGRAM_BINNING_UNSUPPORTED", "Версия интервалов гистограммы не поддерживается.")
-        _, available = _layout_input(connection, spec["input"]["analysis_ids"])
+        if expected_version == 9:
+            scope = _saved_point_layout_scope(spec["panels"])
+            if spec["input"].get("kind") != "analytical_point_snapshot" or spec["input"].get("analytical_point_ids") != scope:
+                raise ValueError("point_layout_scope")
+            _selection(spec["input"]["analysis_ids"])
+        else:
+            _, available = _layout_input(connection, spec["input"]["analysis_ids"])
         keys = set()
         for panel in spec['panels']:
             validate_point_style(panel)
-            axes = [{key: value for key, value in axis.items() if key not in {'scale', 'manual_range'}} for axis in panel['axes']]
+            axes = _saved_plot_axes(panel)
             _plot_keys(panel['kind'], axes)
             keys.update(_required_axis_keys(axes))
-        if not keys <= available:
+        if expected_version != 9 and not keys <= available:
             raise ImportCommandError("PLOT_LAYOUT_AXES_UNAVAILABLE", "Часть сохранённых полей недоступна. Раскладка не изменилась.")
         if "category_style" in spec:
             validate_category_style(connection, spec["input"]["analysis_ids"], spec["category_style"])

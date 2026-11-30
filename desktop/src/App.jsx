@@ -38,7 +38,7 @@ import {
   reviewStatistics, runClustering, listCalculationRuns, openCalculationRun, saveCalculatedCluster,
   getPublicationCatalog, pickPublicationFigure, pickPublicationExportPath, preparePublication, exportPublication, capturePublicationPlot,
   capturePublicationTable, capturePublicationMedia,
-  getPlotCatalog, getPlotData, getZoningProfile, exportZoningProfile, recordPlotVisibility, undoPlotVisibility, getProjectPlotColors, saveProjectPlotColors, getSelectionSummary, getProjectPlotPresets, saveProjectPlotPresets,
+  getPlotCatalog, getPlotData, getPointPlotData, getZoningProfile, exportZoningProfile, recordPlotVisibility, undoPlotVisibility, getProjectPlotColors, saveProjectPlotColors, getSelectionSummary, getProjectPlotPresets, saveProjectPlotPresets,
   listPlotSpecifications, openPlotSpecification, savePlotSpecification, pickPlotExportPath, exportPlot,
   isPetrolabDesktop,
   listProjectAnalyses,
@@ -51,6 +51,7 @@ import { ImportWorkspace } from "./ImportWorkspace";
 import { AnalysesWorkspace } from "./AnalysesWorkspace";
 import { ProjectOverview, ProjectSearch } from "./ProjectNavigation";
 import { PlotWorkspace } from "./PlotWorkspace";
+import { PointPlotWorkspace } from "./PointPlotWorkspace";
 import { SampleWorkspace } from "./SampleWorkspace";
 import { MediaImport } from "./MediaWorkspace";
 import { StatisticsWorkspace } from "./StatisticsWorkspace";
@@ -185,6 +186,7 @@ export function App() {
   const [publicationName, setPublicationName] = useState("");
   const [publicationSettings, setPublicationSettings] = useState({ profile: "neutral", width: 90 });
   const [plotInputIds, setPlotInputIds] = useState(null);
+  const [pointPlot, setPointPlot] = useState(null);
   const [hiddenSourceIds, setHiddenSourceIds] = useState([]);
   const [hiddenAnalysisIds, setHiddenAnalysisIds] = useState([]);
   const [visibilitySessionId, setVisibilitySessionId] = useState(() => crypto.randomUUID());
@@ -494,7 +496,7 @@ export function App() {
     if (!enabled || busy || blockDraftDirty || mappingDraftDirty) return;
     setError("");
     if (label === "Построение") {
-      if (viewMemory.plot.opened) setScreen("Построение");
+      if (pointPlot || viewMemory.plot.opened) setScreen("Построение");
       else openPlots();
       return;
     }
@@ -515,9 +517,22 @@ export function App() {
       Object.assign(viewMemory.plot, { panels, savedColors, colorMode, schemeColors, schemeRevision, shape,
         schemeLoaded: true, layers: [], views: new Map(preview.views), scrollTop: 0, scrollLeft: 0, photoView: null });
     }
+    setPointPlot(null);
     viewMemory.plot.opened = true;
     setScreen("Построение");
   };
+  const pointPlotFromLayout = layout => ({ key: crypto.randomUUID(), name: "",
+    points: layout.input.analytical_point_ids.map(analytical_point_id => ({ analytical_point_id })),
+    panels: layout.panels.map(({ id, kind, axes, point_bindings }) => ({ id, kind, point_bindings,
+      axes: axes.map(({ scale, manual_range, ...axis }) => axis) })),
+  });
+  const openPointPlots = points => {
+    setPointPlot({ points, key: crypto.randomUUID(), name: "", panels: [] });
+    setScreen("Построение");
+  };
+  const pointPlotKey = pointPlot?.key;
+  const updatePointPlot = useCallback(update => setPointPlot(current =>
+    current && current.key === pointPlotKey ? update(current) : current), [pointPlotKey]);
   const togglePlotSource = (id) => {
     setHiddenSourceIds((current) => current.includes(id)
       ? current.filter((value) => value !== id)
@@ -584,13 +599,14 @@ export function App() {
         openPlotSpecification(databasePath, state.plot_specification_ids[0]), loadColorScheme(),
       ]);
       layout = unwrap(saved);
-      plot = plotMemoryFromLayout(layout, projectScheme);
+      if (layout.input.kind !== "analytical_point_snapshot") plot = plotMemoryFromLayout(layout, projectScheme);
     }
     // No view mutation before every referenced component was successfully read.
     if(table)Object.assign(viewMemory.table,table);
     if (tableProject !== project) setProject(tableProject);
-    if(plot){
-      Object.assign(viewMemory.plot,plot);
+    if(layout){
+      if (plot) Object.assign(viewMemory.plot,plot);
+      setPointPlot(plot ? null : pointPlotFromLayout(layout));
       setPlotInputIds(layout.input.analysis_ids);
       setHiddenAnalysisIds(layout.hidden_analysis_ids||[]);
       setHiddenSourceIds(layout.hidden_source_ids||[]);
@@ -604,6 +620,11 @@ export function App() {
   };
   const restorePlotLayout = async (id) => {
     const layout = unwrap(await openPlotSpecification(databasePath, id));
+    const grouped = layout.input.kind === "analytical_point_snapshot";
+    if (!grouped && pointPlot) {
+      Object.assign(viewMemory.plot, plotMemoryFromLayout(layout, await loadColorScheme()));
+    }
+    setPointPlot(grouped ? pointPlotFromLayout(layout) : null);
     setPlotInputIds(layout.input.analysis_ids);
     const scope = new Set(layout.input.analysis_ids);
     const sources = new Set(layout.legend.entries.map(({ value }) => value));
@@ -613,6 +634,11 @@ export function App() {
     setHiddenSourceIds((current) => [...current.filter((sourceId) => !sources.has(sourceId)), ...layout.hidden_source_ids]);
     return layout;
   };
+  const loadPointPlotCatalog = useCallback(async (ids, includeCategories = false, includeFormula = false) =>
+    unwrap(await getPlotCatalog(databasePath, ids, includeCategories, includeFormula)), [databasePath]);
+  const loadPointProjection = useCallback(async panel =>
+    unwrap(await getPointPlotData(databasePath, panel, hiddenAnalysisIds, hiddenSourceIds)),
+  [databasePath, hiddenAnalysisIds, hiddenSourceIds]);
   const loadScopedPlotData = useCallback(async (ids, kind, axes, layers, normalization) =>
     unwrap(await getPlotData(databasePath, ids, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization)),
   [databasePath, hiddenAnalysisIds, hiddenSourceIds]);
@@ -876,6 +902,7 @@ export function App() {
           loadPointRegistry={screen === "Связи" && databasePath ? loadPointRegistry : undefined}
           onAddPointSelection={ids => setSelectedAnalysisIds(current => [...new Set([...current, ...ids])])}
           onPlotPointAnalyses={openPlots}
+          onPlotPoints={openPointPlots}
           initialTab={screen === "Связи" ? "Точки" : screen === "Изображения" ? "Изображения" : "Обзор"}
           initialSampleId={screen === "Образцы" ? navigationSampleId : pointLinkScope?.sampleId}
           pointLinkScope={pointLinkScope} onClearPointLinkScope={() => setPointLinkScope(null)}
@@ -920,7 +947,7 @@ export function App() {
             openAnalysis: openSearchAnalysis,
             openPlots: ids=>{
               setSelectedAnalysisIds(current=>[...new Set([...current,...ids])]);
-              if(viewMemory.plot.opened && (!plotInputIds || ids.every(id=>plotInputIds.includes(id))))setScreen("Построение");
+              if(!pointPlot && viewMemory.plot.opened && (!plotInputIds || ids.every(id=>plotInputIds.includes(id))))setScreen("Построение");
               else openPlots(ids);
             },
           }}
@@ -961,7 +988,13 @@ export function App() {
             const destination = await pickPublicationExportPath();
             return destination ? unwrap(await exportPublication(databasePath, name, items, fingerprint, destination, settings)) : null;
           }} />}
-        {screen === "Построение" && <PlotWorkspace loadPhotos={loadPhotoPlotLinks} previewPhoto={previewPhotoPlot} loadProfile={loadZoningProfile} exportProfile={saveZoningFigure} key={checkpointEpoch} viewMemory={viewMemory.plot} loadCatalog={loadPlotCatalog} loadData={loadPlotData} inputIds={plotInputIds}
+        {screen === "Построение" && pointPlot && <PointPlotWorkspace key={pointPlot.key} input={pointPlot} updateDraft={updatePointPlot}
+          loadPoint={loadPointAnalyses} loadCatalog={loadPointPlotCatalog} loadProjection={loadPointProjection}
+          saveLayout={async layout => unwrap(await savePlotSpecification(databasePath, layout))}
+          openLayout={restorePlotLayout} loadLayouts={loadPlotLayouts}
+          hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds}
+          selectedIds={selectedAnalysisIds} setSelectedIds={setSelectedAnalysisIds} onBack={() => setScreen("Связи")} />}
+        {screen === "Построение" && !pointPlot && <PlotWorkspace loadPhotos={loadPhotoPlotLinks} previewPhoto={previewPhotoPlot} loadProfile={loadZoningProfile} exportProfile={saveZoningFigure} key={checkpointEpoch} viewMemory={viewMemory.plot} loadCatalog={loadPlotCatalog} loadData={loadPlotData} inputIds={plotInputIds}
           loadSelection={loadPlotSelection} loadAnalysis={loadPlotAnalysis} loadColorScheme={loadColorScheme} saveColorScheme={saveColorScheme} loadPresets={loadPresets} savePresets={savePresets} onSummary={openSummary}
           loadLayouts={loadPlotLayouts} saveLayout={async (layout) => unwrap(await savePlotSpecification(databasePath, layout))}
           openLayout={restorePlotLayout} onExport={async (svg, options) => {

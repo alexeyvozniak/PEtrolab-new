@@ -4,7 +4,7 @@ import { LINK_TYPES } from "./PointLinks";
 const PAGE_SIZE = 50;
 const emptyFilters = { query: "", sample_id: "", method: "", has_image: "", min_analyses: "" };
 
-export function PointRegistry({ load, samples, revision, focusedId, onOpenPoint, onAddSelection, onPlotAnalyses, busy }) {
+export function PointRegistry({ load, samples, revision, focusedId, onOpenPoint, onAddSelection, onPlotAnalyses, onPlotPoints, busy }) {
   const [draft, setDraft] = useState(emptyFilters);
   const [request, setRequest] = useState({ query: "", offset: 0 });
   const [response, setResponse] = useState(null);
@@ -97,6 +97,9 @@ export function PointRegistry({ load, samples, revision, focusedId, onOpenPoint,
         onClick={() => onAddSelection(analysisIds)}>Добавить анализы отмеченных точек в отбор</button>
       <button type="button" className="outline-button" disabled={busy || !analysisIds.length}
         onClick={() => onPlotAnalyses(analysisIds)}>Построить по отдельным анализам</button>
+      <button type="button" className="outline-button" disabled={busy || !analysisIds.length}
+        onClick={() => onPlotPoints(markedPoints.map(({ analytical_point_id, point_name, sample_name }) =>
+          ({ analytical_point_id, point_name, sample_name })))}>Построить по объединённым точкам</button>
       <button type="button" className="outline-button" disabled={!current || !request.offset}
         onClick={() => page(Math.max(0, request.offset - PAGE_SIZE))}>Предыдущая страница точек</button>
       <button type="button" className="outline-button" disabled={!current?.data?.has_more}

@@ -1663,12 +1663,19 @@ test("AT-26 hands only marked analyses to an existing point and can undo the who
 }, 30000);
 
 test("point registry searches all samples and adds exact links only on request", async () => {
-  await writeFile(first, "Analysis,Method,SiO2 [wt.%]\nA-1,EPMA,39\nA-2,EPMA,41\nB-1,EPMA,43\nB-2,EPMA,45\n");
+  const content = "Analysis,Method,SiO2 [wt.%],MgO [wt.%],FeO [wt.%],CaO [wt.%]\nA-1,EPMA,39,8,12,8\nA-2,EPMA,41,7,14,10\nB-1,EPMA,43,6,13,9\nB-2,EPMA,45,5,15,11\n";
+  await writeFile(first, content);
   const project = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: first });
   expect((await invokePetrolab("import.plan.apply", { ...project, source_path: first, recipe })).error).toBeUndefined();
   const before = (await invokePetrolab("project.analyses.list", project)).result.analyses;
   const sourceIds = Object.fromEntries(before.map(row => [row.identity.Analysis, row.analysis_id]));
+  const formulaAnalysis = before.find(row => row.analysis_id === sourceIds["A-2"]);
+  const input = { ...project, analysis_id: formulaAnalysis.analysis_id, method_id: "formula.pyroxene.6o",
+    measurement_ids: formulaAnalysis.measurement_list.map(({ measurement_id }) => measurement_id) };
+  const reviewed = (await invokePetrolab("formula.review", input)).result;
+  const run = (await invokePetrolab("formula.run", { ...input, input_fingerprint: reviewed.input_fingerprint,
+    method_definition_fingerprint: reviewed.method_definition_fingerprint })).result;
   for (const [sample, prefix] of [["Север", "A"], ["Юг", "B"]]) {
     const point = await invokePetrolab("analytical_point.create", { ...project, sample_name: sample, point_name: "P-01",
       link_type: "same_point", analysis_ids: [sourceIds[prefix + "-1"], sourceIds[prefix + "-2"]] });
@@ -1693,12 +1700,72 @@ test("point registry searches all samples and adds exact links only on request",
   expect(registry.getByText("Отмечено точек 0 · доступных анализов 0")).toBeTruthy();
   await user.click(registry.getByRole("checkbox", { name: "Отметить точку Север · P-01" }));
   expect(registry.getByText("Отмечено точек 1 · доступных анализов 2")).toBeTruthy();
-  await user.click(registry.getByRole("button", { name: "Добавить анализы отмеченных точек в отбор" }));
+  await user.click(registry.getByRole("button", { name: "Построить по объединённым точкам" }));
+  await user.selectOptions(await screen.findByLabelText("Источник оси 1 · Север · P-01"), sourceIds["A-1"]);
+  await user.selectOptions(await screen.findByLabelText("Источник оси 2 · Север · P-01"), sourceIds["A-2"]);
+  await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
+  const chooseOption = async (label, name) => {
+    const select = await screen.findByLabelText(label);
+    await user.selectOptions(select, await within(select).findByRole("option", { name }));
+  };
+  await user.click(screen.getByText("Расчётная ось"));
+  await chooseOption("Компонент 1", /^SiO2 ·/);
+  await chooseOption("Компонент 2", /^MgO ·/);
+  await user.click(await enabledButton("Применить расчётную ось"));
+  expect(screen.getByLabelText("Источник оси 1 · Север · P-01").value).toBe("");
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  await user.selectOptions(screen.getByLabelText("Источник оси 1 · Север · P-01"), sourceIds["A-1"]);
+  await user.click(screen.getByText("Расчётная ось"));
+  await chooseOption("Заменить ось", /^2:/);
+  await chooseOption("Расчёт", "APFU из сохранённых формул");
+  await chooseOption("Метод формулы", /· .* ·/);
+  await chooseOption("Компонент APFU", "apfu.Mg");
+  await user.click(await enabledButton("Выбрать однозначные расчёты"));
+  await user.click(await enabledButton("Применить расчётную ось"));
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe("");
+  await user.selectOptions(screen.getByLabelText("Источник оси 2 · Север · P-01"), sourceIds["A-1"]);
+  await screen.findByText("Для анализа не выбран расчёт формулы");
+  await user.selectOptions(screen.getByLabelText("Источник оси 2 · Север · P-01"), sourceIds["A-2"]);
+  const marker = await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
+  fireEvent.keyDown(marker, { key: "Enter" });
+  expect(marker.getAttribute("aria-pressed")).toBe("true");
+  await user.type(screen.getByLabelText("Название раскладки"), "Точка из двух анализов");
+  await user.click(await enabledButton("Анализы"));
+  expect((await screen.findByRole("checkbox", { name: "Выбрать A-2" })).checked).toBe(true);
+  await user.click(await enabledButton("Построение"));
+  expect((await screen.findByLabelText("Название раскладки")).value).toBe("Точка из двух анализов");
+  expect(screen.getByLabelText("Источник оси 1 · Север · P-01").value).toBe(sourceIds["A-1"]);
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
+  await user.click(await enabledButton("Сохранить раскладку точек"));
+  await screen.findByText("Сохранена раскладка «Точка из двух анализов».");
+  const layoutSelect = screen.getByLabelText("Сохранённая раскладка");
+  await user.selectOptions(layoutSelect, within(layoutSelect).getByRole("option", { name: "Точка из двух анализов" }));
+  await user.click(await enabledButton("Открыть раскладку"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Выбрать точку Север · P-01" })
+    .getAttribute("aria-pressed")).toBe("true"));
+  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  const query = requests.findLast(({ command }) => command === "plot_data.query_points");
+  const { result: projection } = await invokePetrolab(query.command, query.payload);
+  const [point] = projection.points;
+  expect(point.values[0]).toBeCloseTo(39 / 8);
+  expect(point.axis_inputs[0].measurements).toHaveLength(2);
+  expect(point.axis_inputs[1]).toMatchObject({ analysis_id: sourceIds["A-2"], run_id: run.id, field: "apfu.Mg" });
+  const formulaAxis = query.payload.axes[1];
+  const { result: ternary } = await invokePetrolab(query.command, { ...query.payload, kind: "ternary",
+    axes: ["Mg", "Fe2+", "Ca"].map(element => ({ ...formulaAxis, field: `apfu.${element}` })),
+    bindings: [{ ...query.payload.bindings[0], axis_analysis_ids: Array(3).fill(sourceIds["A-2"]) }],
+  });
+  const [ternaryPoint] = ternary.points;
+  const [mg, fe, ca] = ternaryPoint.values;
+  expect(ternaryPoint.v).toBeCloseTo(ca / (mg + fe + ca));
+  expect(ternaryPoint.axis_inputs.map(axis => axis.run_id)).toEqual(Array(3).fill(run.id));
   await user.click(await enabledButton("Анализы"));
   for (const [label, checked] of [["A-1", true], ["A-2", true], ["B-1", false], ["B-2", false]]) {
     expect((await screen.findByRole("checkbox", { name: `Выбрать ${label}` })).checked).toBe(checked);
   }
   expect((await invokePetrolab("project.analyses.list", project)).result.analyses).toEqual(before);
+  expect(await readFile(first, "utf8")).toBe(content);
 }, 30000);
 
 test("point links restore the original removal through its journal entry", async () => {

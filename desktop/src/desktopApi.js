@@ -263,6 +263,9 @@ export const openPlotSpecification = (projectDatabasePath, id) =>
 export const getPlotData = (projectDatabasePath, analysisIds, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization) =>
   invokePetrolab("plot_data.query", { project_database_path: projectDatabasePath, analysis_ids: analysisIds, kind, axes,
     hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds, layers, normalization });
+export const getPointPlotData = (projectDatabasePath, panel, hiddenAnalysisIds, hiddenSourceIds) =>
+  invokePetrolab("plot_data.query_points", { project_database_path: projectDatabasePath, kind: panel.kind,
+    axes: panel.axes, bindings: panel.point_bindings, hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds });
 export const getZoningProfile = (projectDatabasePath, request) =>
   invokePetrolab("photo.profile.query", { project_database_path: projectDatabasePath, ...request });
 export const exportZoningProfile = (projectDatabasePath, request, outputPath) =>

@@ -79,7 +79,7 @@ const FULL_VIEW = { x: 0, y: 0, width: VIEW.width, height: VIEW.height };
 const px = (value) => VIEW.left + value * (VIEW.right - VIEW.left);
 const py = (value) => VIEW.bottom - value * (VIEW.bottom - VIEW.top);
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-const axisKey = (axis) => JSON.stringify([axis.field, axis.unit, axis.measurement_set, axis.method]);
+export const axisKey = (axis) => JSON.stringify([axis.field, axis.unit, axis.measurement_set, axis.method]);
 const isCalculatedAxis = (axis) => Boolean(axis?.calculation || axis?.formula);
 const axisLabel = (axis) => [axis.field, axis.unit, axis.measurement_set, axis.method,
   axis.formula && `версия ${axis.formula.method_version}`].filter(Boolean).join(" · ");
@@ -146,14 +146,20 @@ function insidePolygon(point, vertices) {
   return hit;
 }
 
+export function compatibleTernaryAxes(axes) {
+  const compatible = axes.find((axis) => ["wt.%", "ppm", "ppb"].includes(axis.unit) &&
+    axes.filter((item) => item.unit === axis.unit && item.measurement_set === axis.measurement_set && item.method === axis.method).length >= 3);
+  return compatible ? axes.filter(item => item.unit === compatible.unit &&
+    item.measurement_set === compatible.measurement_set && item.method === compatible.method).slice(0, 3) : [];
+}
+
 function initialPanels(axes) {
   if (axes.length === 0) return [];
   if (axes.length === 1) return [{ id: crypto.randomUUID(), kind: "histogram", axes: [axes[0]] }];
-  const compatible = axes.find((axis) => ["wt.%", "ppm", "ppb"].includes(axis.unit) &&
-    axes.filter((item) => item.unit === axis.unit && item.measurement_set === axis.measurement_set && item.method === axis.method).length >= 3);
+  const ternary = compatibleTernaryAxes(axes);
   const make = (kind, selected) => ({ id: crypto.randomUUID(), kind, axes: selected });
-  return [make("binary", axes.slice(0, 2)), compatible
-    ? make("ternary", axes.filter((item) => item.unit === compatible.unit && item.measurement_set === compatible.measurement_set && item.method === compatible.method).slice(0, 3))
+  return [make("binary", axes.slice(0, 2)), ternary.length
+    ? make("ternary", ternary)
     : make("binary", [axes[1], axes[0]])];
 }
 
@@ -166,7 +172,14 @@ function initialPreviewPanels(axes) {
   return defaults.length === 1 ? [...defaults, { ...defaults[0], id: crypto.randomUUID() }] : defaults;
 }
 
-function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, shape, colorFor, categoryColor, categorySymbol, points, fieldStyles, pointStyle = DEFAULT_POINT_STYLE, rememberedView, rememberView }) {
+const markerId = point => point?.analytical_point_id ?? point?.analysis_id;
+const targetMarkerId = node => node.closest?.("[data-analytical-point-id], [data-analysis-id]")?.dataset;
+const inputMarkerId = node => {
+  const data = targetMarkerId(node);
+  return data?.analyticalPointId ?? data?.analysisId;
+};
+
+export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, shape, colorFor, categoryColor, categorySymbol, points, fieldStyles, pointStyle = DEFAULT_POINT_STYLE, rememberedView, rememberView }) {
   const drag = useRef(null);
   const canvas = useRef(null);
   const hovered = useRef(false);
@@ -292,7 +305,7 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
     }
     if (event.button !== 0 || (event.pointerType === "touch" && !event.isPrimary)) return;
     const point = position(event);
-    drag.current = { origin: point, pointer: event.pointerId, trail: [point], analysisId: event.target.dataset?.analysisId,
+    drag.current = { origin: point, pointer: event.pointerId, trail: [point], markerId: inputMarkerId(event.target),
       barIndex: event.target.dataset?.plotBar, modifier: selectionModifier(event) };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -326,7 +339,7 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
     if (drag.current.pan) { drag.current = null; return; }
     const first = drag.current.origin;
     const trail = drag.current.trail;
-    const pressedAnalysisId = drag.current.analysisId;
+    const pressedMarkerId = drag.current.markerId;
     const pressedBar = bars[drag.current.barIndex];
     const modifier = drag.current.modifier;
     const last = position(event);
@@ -340,7 +353,7 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
         return;
       }
       const hit = visibleMarkers.findLast((point) => Math.hypot(px(point.u) - last.x, py(point.v) - last.y) <= Math.max(7 * view.width / VIEW.width, (isPattern ? 2.5 : 3.5) * pointStyle.size_scale));
-      const id = hit?.analysis_id || pressedAnalysisId;
+      const id = markerId(hit) || pressedMarkerId;
       if (id) onSelect([id], modifier);
       else if (!modifier) onSelect([], "replace");
       return;
@@ -350,11 +363,11 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
     onSelect([...new Set(visibleMarkers.filter((point) => freehand
       ? insidePolygon({ x: px(point.u), y: py(point.v) }, [...trail, last])
       : inside(px(point.u), first.x, last.x) && inside(py(point.v), first.y, last.y))
-      .flatMap((point) => point.analysis_ids || [point.analysis_id]))], modifier);
+      .flatMap((point) => isHistogram ? point.analysis_ids : [markerId(point)]))], modifier);
   };
   const clear = () => { drag.current = null; setRubber(null); };
   const zoomTarget=useMemo(()=>["binary","ternary"].includes(data.kind)?selectionView(
-    markers.filter(point=>selected.has(point.analysis_id)).map(point=>({x:px(point.u),y:py(point.v)})),FULL_VIEW):null,[data.kind,markers,selected]);
+    markers.filter(point=>selected.has(markerId(point))).map(point=>({x:px(point.u),y:py(point.v)})),FULL_VIEW):null,[data.kind,markers,selected]);
   return <>
   {zoomTarget&&<button type="button" className="outline-button" onClick={()=>{clear();setHover(null);setView(zoomTarget);}}>Приблизить выделенные точки</button>}
   {zoomed && <button type="button" className="outline-button plot-reset-zoom" onClick={() => setView(FULL_VIEW)}>Автомасштаб</button>}
@@ -368,7 +381,7 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
         else onSelect([], "replace");
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a" && !event.altKey) {
         event.preventDefault();
-        onSelect([...new Set(visibleMarkers.flatMap(point => point.analysis_ids || [point.analysis_id]))], "replace");
+        onSelect([...new Set(visibleMarkers.flatMap(point => isHistogram ? point.analysis_ids : [markerId(point)]))], "replace");
       } else if (event.key === "Home" && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         setView(FULL_VIEW);
@@ -376,17 +389,17 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
     }}
     onContextMenu={event => {
       if (isHistogram) return;
-      const id = event.target.closest?.("[data-analysis-id]")?.dataset.analysisId;
+      const id = inputMarkerId(event.target);
       if (!id) return;
       event.preventDefault();
       setHover(null);
-      setContextMenu({ id, label: points.find(point => point.analysis_id === id)?.label || "Анализ", x: event.clientX, y: event.clientY });
+      setContextMenu({ id, label: points.find(point => markerId(point) === id)?.label || "Точка", x: event.clientX, y: event.clientY });
     }}
     onDoubleClick={(event) => {
       if (isHistogram || selectionModifier(event)) return;
       const last = position(event);
       const hit = visibleMarkers.findLast(point => Math.hypot(px(point.u) - last.x, py(point.v) - last.y) <= Math.max(7 * view.width / VIEW.width, (isPattern ? 2.5 : 3.5) * pointStyle.size_scale));
-      const id = hit?.analysis_id || event.target.closest?.("[data-analysis-id]")?.dataset.analysisId;
+      const id = markerId(hit) || inputMarkerId(event.target);
       if (id) onOpenAnalysis?.(id);
       else setView(FULL_VIEW);
     }}
@@ -444,21 +457,21 @@ function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, lo
       </g>;
     })}
     {selectedOutline && <path className="plot-halo" d={selectedOutline} />}
-    {!isHistogram && markers.map((point) => <g key={`${point.analysis_id}:${point.element || ""}`}>
-      <PointMarker className="plot-point" data-analysis-id={point.analysis_id} fill={categoryColor ? categoryColor(point.analysis_id) : colorFor(point.source_id)}
+    {!isHistogram && markers.map((point) => <g key={`${markerId(point)}:${point.element || ""}`}>
+      <PointMarker className="plot-point" data-analysis-id={point.analysis_id} data-analytical-point-id={point.analytical_point_id} fill={categoryColor ? categoryColor(point.analysis_id) : colorFor(point.source_id)}
         symbol={categorySymbol ? categorySymbol(point.analysis_id) : pointStyle.symbol || "circle"} x={px(point.u)} y={py(point.v)} r={(isPattern ? 2.5 : 3.5) * pointStyle.size_scale} role="button"
         tabIndex={!zoomed || contains(px(point.u), py(point.v)) ? point.tabIndex ?? 0 : -1}
         aria-hidden={zoomed && !contains(px(point.u), py(point.v)) ? true : undefined}
         opacity={point.opacity * pointStyle.opacity}
-        aria-label={`Выбрать точку ${point.label}`} aria-pressed={selected.has(point.analysis_id)}
+        aria-label={`Выбрать точку ${point.label}`} aria-pressed={selected.has(markerId(point))}
         onMouseEnter={event => showPoint(event, point)} onMouseLeave={() => setHover(null)}
         onFocus={event => showPoint(event, point)} onBlur={() => setHover(null)}
-        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect([point.analysis_id], selectionModifier(event)); } }}>
+        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect([markerId(point)], selectionModifier(event)); } }}>
         <title>{point.title}</title>
       </PointMarker>
     </g>)}
-    {!isHistogram && markers.filter((point) => selected.has(point.analysis_id)).map((point) =>
-      <circle key={`${point.analysis_id}:${point.element || ""}`} className="plot-halo" cx={px(point.u)} cy={py(point.v)} r={(isPattern ? 2.5 : 3.5) * pointStyle.size_scale + 2.5} />)}
+    {!isHistogram && markers.filter((point) => selected.has(markerId(point))).map((point) =>
+      <circle key={`${markerId(point)}:${point.element || ""}`} className="plot-halo" cx={px(point.u)} cy={py(point.v)} r={(isPattern ? 2.5 : 3.5) * pointStyle.size_scale + 2.5} />)}
     {rubber && (rubber.path ? <polygon className="plot-rubber" points={rubber.path} /> : <rect className="plot-rubber" {...rubber} />)}
   </svg>
   <PointTooltip hover={hover} shift={shift} detail={detail?.id === hoveredId ? detail : null} loadAnalysis={loadAnalysis} grain={grain}/>

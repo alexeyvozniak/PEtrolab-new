@@ -23,6 +23,94 @@ from test_media_import import write_png  # noqa: E402
 
 
 class NdjsonServiceTests(unittest.TestCase):
+    def test_analytical_point_projection_binds_each_axis_to_an_exact_analysis(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "project.sqlite"
+            source = Path(directory) / "point-axes.csv"
+            original = ("Analysis,Method,SiO2 [wt.%],MgO [wt.%],Al2O3 [wt.%],Li [ppm]\n"
+                        "A,EPMA,40,8,12,\nB,LA-ICP-MS,,,,24\nC,LA-ICP-MS,,,,<0.5\n"
+                        "D,EPMA,44,9,11,\nE,LA-ICP-MS,,,,50\n").encode()
+            source.write_bytes(original)
+
+            def call(command, **payload):
+                response = handle_request({"protocol_version": PROTOCOL_VERSION, "request_id": str(uuid.uuid4()),
+                    "command": command, "payload": {"project_database_path": str(database), **payload}})
+                self.assertIn("result", response, response)
+                return response["result"]
+
+            recipe = call("import.recipe.suggest", source_path=str(source))["recipe"]
+            call("import.plan.apply", source_path=str(source), recipe=recipe)
+            before = call("project.analyses.list")["analyses"]
+            ids = {row["identity"]["Analysis"]: row["analysis_id"] for row in before}
+            north = call("analytical_point.create", sample_name="Север", point_name="P-01",
+                         analysis_ids=[ids[key] for key in ("A", "B", "C")], link_type="same_point")
+            south = call("analytical_point.create", sample_name="Юг", point_name="P-01",
+                         analysis_ids=[ids[key] for key in ("D", "E")], link_type="same_point")
+            catalog = call("plot_data.catalog")["axes"]
+            axes = [next(axis for axis in catalog if axis["field"] == field and axis["method"] == method)
+                    for field, method in (("SiO2", "EPMA"), ("Li", "LA-ICP-MS"))]
+
+            def binding(point, x, y):
+                return {"analytical_point_id": point["analytical_point_id"],
+                        "axis_analysis_ids": [ids[x], ids[y] if y is not None else None]}
+
+            north_axes = binding(north, "A", "B")
+            south_axes = binding(south, "D", "E")
+            plot = call("plot_data.query_points", kind="binary", axes=axes, bindings=[north_axes, south_axes])
+            self.assertEqual([point["values"] for point in plot["points"]], [[40, 24], [44, 50]])
+            point = plot["points"][0]
+            self.assertEqual((point["u"], point["v"]), (0, 0))
+            self.assertEqual(point["analytical_point_id"], north["analytical_point_id"])
+            self.assertCountEqual(point["analysis_ids"], [ids[key] for key in ("A", "B", "C")])
+            self.assertEqual([axis["analysis_id"] for axis in point["axis_inputs"]], [ids["A"], ids["B"]])
+            self.assertTrue(all(axis["measurements"][0]["measurement_id"] for axis in point["axis_inputs"]))
+            for bound, reason in [(binding(north, "A", None), "unassigned_axis"),
+                                  (binding(north, "A", "E"), "source_unavailable")]:
+                result = call("plot_data.query_points", kind="binary", axes=axes, bindings=[bound])
+                self.assertEqual(result["points"], [])
+                self.assertEqual(result["exclusions"][0]["reason"], reason)
+            censored = call("plot_data.query_points", kind="binary", axes=axes, bindings=[binding(north, "A", "C")])
+            self.assertEqual(censored["points"], [])
+            self.assertEqual(censored["exclusions"][0]["axes"][1]["measurements"][0]["raw_token"], "<0.5")
+            self.assertNotEqual(censored["projection_sha256"], plot["projection_sha256"])
+            hidden = call("plot_data.query_points", kind="binary", axes=axes, bindings=[north_axes],
+                          hidden_analysis_ids=[ids["B"]])
+            self.assertEqual(hidden["exclusions"][0]["reason"], "hidden_input")
+            self.assertEqual(call("plot_data.query_points", kind="binary", axes=axes,
+                                  bindings=[north_axes, south_axes]), plot)
+            ternary_axes = [next(axis for axis in catalog if axis["field"] == field and axis["method"] == "EPMA")
+                            for field in ("SiO2", "MgO", "Al2O3")]
+            ternary = call("plot_data.query_points", kind="ternary", axes=ternary_axes, bindings=[
+                {"analytical_point_id": north["analytical_point_id"], "axis_analysis_ids": [ids["A"]] * 3},
+            ])["points"][0]
+            self.assertAlmostEqual(ternary["u"], 14 / 60)
+            self.assertAlmostEqual(ternary["v"], 12 / 60)
+            panel = {"id": str(uuid.uuid4()), "kind": "binary", "axes": axes,
+                     "point_bindings": [north_axes, south_axes]}
+            saved = call("plot_spec.save", name="Точки и источники осей", panels=[panel], colors={})
+            self.assertEqual(saved["schema_version"], 9)
+            self.assertEqual(saved["input"]["kind"], "analytical_point_snapshot")
+            self.assertEqual(saved["input"]["analytical_point_ids"],
+                             [north["analytical_point_id"], south["analytical_point_id"]])
+            self.assertCountEqual(saved["input"]["analysis_ids"], list(ids.values()))
+            reopened = call("plot_spec.open", id=saved["id"])
+            self.assertEqual(reopened, saved)
+            reopened_axes = [{key: value for key, value in axis.items() if key not in ("scale", "manual_range")}
+                             for axis in reopened["panels"][0]["axes"]]
+            restored = call("plot_data.query_points", kind="binary", axes=reopened_axes,
+                            bindings=reopened["panels"][0]["point_bindings"])
+            self.assertEqual(restored, plot)
+            call("analytical_point.link.set", point_id=north["analytical_point_id"], analysis_id=ids["B"],
+                 link_type=None, actor="QA")
+            self.assertEqual(call("plot_spec.open", id=saved["id"]), saved)
+            changed = call("plot_data.query_points", kind="binary", axes=reopened_axes,
+                           bindings=reopened["panels"][0]["point_bindings"])
+            self.assertEqual(len(changed["points"]), 1)
+            self.assertEqual(changed["exclusions"][0]["reason"], "source_unavailable")
+            self.assertEqual(changed["exclusions"][0]["axes"][1]["analysis_id"], ids["B"])
+            self.assertEqual(call("project.analyses.list")["analyses"], before)
+            self.assertEqual(source.read_bytes(), original)
+
     def test_opt_in_measurement_wire_format_is_lossless(self):
         from petrolab.ndjson_service import compact_workspace_review
         with tempfile.TemporaryDirectory() as directory:
