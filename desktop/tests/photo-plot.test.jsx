@@ -76,6 +76,7 @@ test("profile submits ordered exact IDs and displays a gap without joining acros
   await screen.findByText("10 мкм · нет значения");
   expect(load.mock.calls[0][0].points.map(point=>point.analysis_id)).toEqual(["id-a","id-b","id-c"]);
   expect(load.mock.calls[0][0].reference_px).toBe(5);
+  expect(load.mock.calls[0][0].calibration_points).toEqual([{x_px:1,y_px:1},{x_px:4,y_px:5}]);
   expect(container.querySelectorAll("svg circle")).toHaveLength(2);
   expect(container.querySelectorAll("svg line")).toHaveLength(0);
 });
@@ -83,6 +84,21 @@ const link={media_asset_id:"m",display_name:"BSE",sample_name:"S",point_name:"P"
   spatial_annotation_id:"a",analytical_point_id:"p",x_px:120,y_px:240,link_type:"same_zone"};
 const preview=vi.fn(async()=>({width_px:1000,height_px:800,preview_url:"/test.png",
   annotations:[{...link,geometry_kind:"point"}]}));
+test("opening a saved photo layout restores both ruler marks and recalculates the profile",async()=>{
+  const axis={field:"MgO",unit:"wt.%"};
+  const profile={axis,calibration_points:[{x_px:7,y_px:8},{x_px:10,y_px:12}],
+    points:[{analysis_id:"id1",spatial_annotation_id:"a"},{analysis_id:"id2",spatial_annotation_id:"b"}],
+    reference_px:5,reference_um:10};
+  const loadProfile=vi.fn(async request=>({...request,points:profile.points.map((p,i)=>({...p,value:i+1,distance_um:i*10}))}));
+  render(<PhotoPlot inputIds={["id1","id2"]} loadPhotos={async id=>[{...link,geometry_kind:"point",
+    spatial_annotation_id:id==="id1"?"a":"b",link_type:"same_point",cross_sample_exception:0}]}
+    preview={preview} loadProfile={loadProfile} view={{media_asset_id:"m",panel_ids:["plot"],profile}}
+    setView={()=>{}} panels={[{id:"plot",axes:[axis]}]} focusedIds={[]} setFocusedIds={()=>{}} addToSelection={()=>{}}/>);
+  expect(await screen.findByText("Масштаб 1")).toBeTruthy();
+  expect(screen.getByText("Масштаб 2")).toBeTruthy();
+  expect(await screen.findByText("10 мкм · 2")).toBeTruthy();
+  expect(loadProfile).toHaveBeenCalledWith({media_asset_id:"m",...profile});
+});
 test("annotation exposes every exact ID and contextual link; selection changes only on explicit add",async()=>{
   const add=vi.fn();
   const loadPhotos=vi.fn(async id=>[{...link,link_type:id==="id1"?"same_point":"same_zone"}]);

@@ -5,7 +5,7 @@ from collections import defaultdict
 from contextlib import closing, nullcontext
 from hashlib import sha256
 import json
-from math import fsum, hypot, isfinite
+from math import fsum, hypot, isclose, isfinite
 import re
 from uuid import UUID
 
@@ -631,12 +631,37 @@ def _validate_profile_request(media_id, points, axis, reference_px, reference_um
     return analysis_ids, scale
 
 
-def query_zoning_profile(database_path, media_id, points, axis, reference_px, reference_um, *, transaction=None):
+def _validate_profile_calibration(connection, media_id, reference_px, calibration_points):
+    if calibration_points is None:
+        return
+    error = ImportCommandError("PROFILE_CALIBRATION", "Концы линейки должны находиться на исходном фото и соответствовать длине в пикселях.")
+    if not isinstance(calibration_points, list) or len(calibration_points) != 2:
+        raise error
+    size = connection.execute(
+        "SELECT width_px, height_px FROM media_asset WHERE media_asset_id = ?", (media_id,)
+    ).fetchone()
+    if size is None:
+        raise error
+    for point in calibration_points:
+        if not isinstance(point, dict) or set(point) != {"x_px", "y_px"} or any(
+            type(point[axis]) not in (int, float) or not 0 <= point[axis] < limit
+            for axis, limit in zip(("x_px", "y_px"), size)
+        ):
+            raise error
+    start, end = calibration_points
+    length = hypot(end["x_px"] - start["x_px"], end["y_px"] - start["y_px"])
+    if length == 0 or not isclose(length, reference_px, rel_tol=1e-9):
+        raise error
+
+
+def query_zoning_profile(database_path, media_id, points, axis, reference_px, reference_um, *, transaction=None,
+                         calibration_points=None):
     analysis_ids, scale = _validate_profile_request(media_id, points, axis, reference_px, reference_um)
     ordered = []
     with (closing(open_project(database_path)) if transaction is None else nullcontext(transaction)) as connection:
         if transaction is None:
             connection.execute("BEGIN")
+        _validate_profile_calibration(connection, media_id, reference_px, calibration_points)
         for point in points:
             location = connection.execute("""
                 SELECT a.x_px, a.y_px
@@ -671,8 +696,11 @@ def query_zoning_profile(database_path, media_id, points, axis, reference_px, re
         point.update(distance_um=distance, value=value["values"][0] if value else None,
                      reason=excluded["reason"] if excluded else "unusable_measurement" if not value else None,
                      evidence=value["axis_inputs"] if value else excluded["axes"] if excluded else [])
-    return {"method": "ordered_euclidean_v1", "media_asset_id": media_id, "axis": axis,
-            "reference_px": reference_px, "reference_um": reference_um, "points": ordered}
+    result = {"method": "ordered_euclidean_v1", "media_asset_id": media_id, "axis": axis,
+              "reference_px": reference_px, "reference_um": reference_um, "points": ordered}
+    if calibration_points is not None:
+        result["calibration_points"] = calibration_points
+    return result
 
 
 def _write_visibility_entry(connection, analysis_ids, hidden, session_id, *, reverses_operation_id=None,
@@ -931,6 +959,8 @@ def _insert_plot_specification(connection, name, analysis_ids, saved_panels, pan
         if "profile" in photo_view and not {point["analysis_id"] for point in photo_view["profile"]["points"]} <= scope:
             raise ImportCommandError("PROFILE_POINT_UNAVAILABLE", "Часть точек профиля находится вне входного набора раскладки.")
         spec["schema_version"] = 8 if "profile" in photo_view else 7
+        if "calibration_points" in photo_view.get("profile", {}):
+            spec["schema_version"] = 9
     connection.execute("INSERT INTO plot_specification (id, name, definition_json) VALUES (?, ?, ?)",
                        (spec["id"], name, json.dumps(spec, ensure_ascii=False)))
     return spec
@@ -953,7 +983,12 @@ def open_plot_specification(database_path, spec_id):
         expected_version = plot_schema_version(spec["panels"], spec.get("layers", []), spec.get("category_style"))
         # Photo layouts made by the PR26 preview used version 6 before KDE shipped.
         view = spec.get("photo_view")
-        supported_versions = ({8} if "profile" in view else {6, 7}) if isinstance(view, dict) else {expected_version}
+        supported_versions = {expected_version}
+        if isinstance(view, dict):
+            profile = view.get("profile")
+            supported_versions = {8} if "profile" in view else {6, 7}
+            if isinstance(profile, dict) and "calibration_points" in profile:
+                supported_versions = {9}
         if spec.get("schema_version") not in supported_versions:
             raise ImportCommandError("PLOT_LAYOUT_VERSION_UNSUPPORTED", "Версия раскладки несовместима с этой версией PetroLab.")
         if any(panel["kind"] == "histogram" and panel.get("binning") != _HISTOGRAM_BINNING for panel in spec["panels"]):
@@ -989,12 +1024,17 @@ def _validate_photo_view(connection, view, panels, *, check_profile_links=False)
     result = {"media_asset_id": media_id, "panel_ids": list(ids)}
     if "profile" in view:
         profile = view["profile"]
-        if not isinstance(profile, dict) or set(profile) != {"points", "axis", "reference_px", "reference_um"} or not media_id:
+        if (not isinstance(profile, dict) or set(profile) - {"calibration_points"} !=
+                {"points", "axis", "reference_px", "reference_um"} or not media_id):
             raise ValueError("photo_view.profile")
+        calibration_points = profile.get("calibration_points")
+        if "calibration_points" in profile and calibration_points is None:
+            raise ValueError("photo_view.profile.calibration_points")
         args = (media_id, profile["points"], profile["axis"], profile["reference_px"], profile["reference_um"])
         if check_profile_links:
-            query_zoning_profile(None, *args, transaction=connection)
+            query_zoning_profile(None, *args, transaction=connection, calibration_points=calibration_points)
         else:
             _validate_profile_request(*args)
+            _validate_profile_calibration(connection, media_id, profile["reference_px"], calibration_points)
         result["profile"] = profile
     return result
