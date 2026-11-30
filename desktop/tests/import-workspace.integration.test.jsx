@@ -1784,6 +1784,20 @@ test("point registry searches all samples and adds exact links only on request",
   expect(layoutSvg.querySelector("clipPath, mask, foreignObject, image")).toBeNull();
   const pdf = await readFile(await savePlot(user, undefined, "PDF · векторный"));
   expect(pdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+  await user.click(screen.getAllByRole("button", { name: "Выгрузить панель" })[0]);
+  await user.click(screen.getByRole("checkbox", { name: "Добавить данные CSV" }));
+  await user.type(screen.getByRole("textbox", { name: "Подпись фигуры" }), "Отношение и APFU");
+  await user.click(await enabledButton("Добавить в пакет"));
+  await screen.findByRole("heading", { name: "Состав пакета" });
+  const capture = requests.findLast(({ command }) => command === "publication.capture_plot").payload.capture;
+  expect(capture.panels[0].point_bindings[0].axis_analysis_ids).toEqual([sourceIds["A-1"], sourceIds["A-2"]]);
+  await user.type(screen.getByRole("textbox", { name: "Название пакета" }), "Пакет точек");
+  await user.click(await enabledButton("Проверить пакет"));
+  await screen.findByText("data/01-plot_capture.csv");
+  const prepared = await invokePetrolab("publication.prepare", requests.findLast(({ command }) => command === "publication.prepare").payload);
+  expect(prepared.result.manifest.items[0].analysis_ids).toEqual([sourceIds["A-1"], sourceIds["A-2"]]);
+  await user.click(await enabledButton("Собрать ZIP"));
+  await screen.findByText(/Пакет сохранён: .*petrolab-package.zip/);
   await user.click(await enabledButton("Анализы"));
   for (const [label, checked] of [["A-1", true], ["A-2", true], ["B-1", false], ["B-2", false]]) {
     expect((await screen.findByRole("checkbox", { name: `Выбрать ${label}` })).checked).toBe(checked);

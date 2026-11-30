@@ -112,7 +112,7 @@ function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, updat
   </article>;
 }
 
-export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts, onExport,
+export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts, onExport, onAddPublication,
   selectedIds, setSelectedIds, hiddenAnalysisIds, hiddenSourceIds, onBack }) {
   const [catalog, setCatalog] = useState([]);
   const [points, setPoints] = useState(null);
@@ -170,13 +170,24 @@ export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog,
       setStatus({ error: "Для выгрузки на каждой выбранной панели нужна хотя бы одна построенная точка." });
       return;
     }
-    const { format, name, width, dpi, labels, showLabel, labelPosition } = exportOptions;
+    const { format, name, width, dpi, labels, showLabel, labelPosition, includeCsv, caption } = exportOptions;
     setExportBusy(true);
     setStatus(null);
     try {
       const svg = buildPlotSvg(requested, { showLabel: requested.length > 1 || showLabel,
         alphabet: labels.split("-")[0], uppercase: labels.endsWith("-upper"), labelPosition });
       const base = name.trim().replace(/\.(svg|pdf|png|tiff?)$/i, "") || "PetroLab-linked-points";
+      if (event.nativeEvent.submitter?.value === "package") {
+        await onAddPublication({ name: base, format, svg, width_mm: width, dpi, include_csv: includeCsv,
+          analysis_ids: null, colors: {}, layers: [], hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds,
+          panels: requested.map(({ panelIndex, svg: canvas }) => ({
+            ...panels[panelIndex], projection_sha256: canvas.dataset.plotProjection,
+          })),
+        }, caption);
+        setExportOptions(null);
+        setStatus({ note: "Фигура добавлена в пакет." });
+        return;
+      }
       const file = await onExport(svg, { format, width, dpi, name: `${base}.${format}` });
       if (file) {
         setExportOptions(null);
@@ -215,7 +226,7 @@ export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog,
           update={next => updateDraft(current => ({ ...current,
             panels: current.panels.map(item => item.id === next.id ? next : item) }))} />)}
       </div>
-      {exportOptions && <PlotExport options={exportOptions} panels={panels} pending={exportBusy} submit={submitExport}
+      {exportOptions && <PlotExport options={exportOptions} panels={panels} pending={exportBusy} submit={submitExport} canAddPublication={Boolean(onAddPublication)}
         close={() => setExportOptions(null)} onChange={values => setExportOptions(current => ({ ...current, ...values }))} />}
     </div>
     <button type="button" className="outline-button" disabled={!points || catalog.length < 2 || panels.length >= 32} onClick={() => {

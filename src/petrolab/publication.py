@@ -19,8 +19,8 @@ from .import_apply import open_project
 from .formula_service import list_formula_runs, open_formula_run
 from .import_preview import ImportCommandError
 from .media_display import _annotations, _asset_source, _publish_new_file, export_media_original, export_media_rendered
-from .plot_data import (list_plot_specifications, open_plot_specification, plot_schema_version, query_plot_data,
-                        validate_category_style, validate_point_style)
+from .plot_data import (list_plot_specifications, open_plot_specification, plot_schema_version,
+                        query_analytical_point_plot, query_plot_data, validate_category_style, validate_point_style)
 from .plot_symbols import marker_legend_signature
 from .plot_export import SVG_LIMIT, checked_svg, render_plot
 from .selection_export import selection_xlsx_bytes
@@ -124,6 +124,9 @@ def _plot_capture(database_path, capture):
             or any(not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in capture["colors"].values())):
         raise ValueError("plot_capture")
     root = checked_svg(capture["svg"].encode())
+    panels = capture["panels"]
+    if any(not isinstance(panel, dict) for panel in panels):
+        raise ValueError("plot_capture_panel")
     category_style = capture.get("category_style")
     nodes = list(root)
     if category_style is not None:
@@ -139,20 +142,38 @@ def _plot_capture(database_path, capture):
     snapshots = []
     contributors = {}
     scope = capture["analysis_ids"]
-    for panel, node in zip(capture["panels"], nodes):
-        if not isinstance(panel, dict) or set(panel) - {"normalization", "point_style"} != {"id", "kind", "axes", "projection_sha256"}:
-            raise ValueError("plot_capture_panel")
-        validate_point_style(panel)
-        projection = query_plot_data(database_path, panel["kind"], panel["axes"], scope,
-                                     capture["hidden_analysis_ids"], capture["hidden_source_ids"], capture["layers"],
-                                     normalization=panel.get("normalization"))
+    grouped = any("point_bindings" in panel for panel in panels)
+    masks = capture["hidden_analysis_ids"], capture["hidden_source_ids"]
+    grouped_projections = []
+    if grouped:
+        if (category_style is not None or capture["layers"] != [] or capture["colors"] != {}
+                or any(set(panel) != {"id", "kind", "axes", "projection_sha256", "point_bindings"} for panel in panels)):
+            raise ValueError("plot_capture_point_panels")
+        with closing(open_project(database_path)) as connection:
+            connection.execute("BEGIN")
+            grouped_projections = [query_analytical_point_plot(database_path, panel["kind"], panel["axes"],
+                                    panel["point_bindings"], *masks, transaction=connection) for panel in panels]
+    for index, (panel, node) in enumerate(zip(panels, nodes)):
+        if grouped:
+            projection = grouped_projections[index]
+            ids = list(dict.fromkeys(axis["analysis_id"] for point in projection["points"] for axis in point["axis_inputs"]))
+        else:
+            if set(panel) - {"normalization", "point_style"} != {"id", "kind", "axes", "projection_sha256"}:
+                raise ValueError("plot_capture_panel")
+            validate_point_style(panel)
+            projection = query_plot_data(database_path, panel["kind"], panel["axes"], scope, *masks,
+                                         capture["layers"], normalization=panel.get("normalization"))
+            scope = projection["input_analysis_ids"]
+            ids = [point["analysis_id"] for point in projection["points"]]
         if projection["projection_sha256"] != panel["projection_sha256"]:
             raise ImportCommandError("PUBLICATION_PLOT_CHANGED", "Данные диаграммы изменились. Обновите панели и добавьте фигуру заново.")
-        scope = projection["input_analysis_ids"]
-        ids = [point["analysis_id"] for point in projection["points"]]
+        if grouped and (not ids or sum(child.tag.endswith("}circle") for child in node) != len(projection["points"])):
+            raise ImportCommandError("PUBLICATION_PLOT_CHANGED", "Фигура не совпадает с построенными точками. Добавьте её заново.")
         contributors.update(dict.fromkeys(ids))
         snapshot = {**panel, "svg_group": node.get("id"), "analysis_ids": ids, "points": projection["points"],
-                    "ticks": projection["ticks"], "fields": projection["fields"]}
+                    "ticks": projection["ticks"], "fields": projection.get("fields", [])}
+        if grouped:
+            snapshot.update(input_kind=projection["input_kind"], point_inputs=projection["point_inputs"])
         if "normalization" in projection:
             snapshot['normalization'] = projection['normalization']
         if 'exclusions' in projection:
@@ -162,6 +183,10 @@ def _plot_capture(database_path, capture):
         snapshots.append(snapshot)
     if not contributors:
         raise ImportCommandError("PUBLICATION_EMPTY_PLOT", "В выбранных панелях нет анализов для публикации.")
+    if grouped:
+        if scope is not None and scope != list(contributors):
+            raise ImportCommandError("PUBLICATION_PLOT_CHANGED", "Источники осей изменились. Добавьте фигуру заново.")
+        scope = list(contributors)
     result = {key: value for key, value in capture.items() if key != "svg"}
     result["analysis_ids"] = scope
     result["panels"] = snapshots
@@ -251,6 +276,21 @@ def _plot_values_csv(panels):
     stream = StringIO(newline="")
     writer = csv.writer(stream, lineterminator="\n")
     headers = ["panel", "analysis_id", "field", "unit", "measurement_set", "method", "value"]
+    if all(panel.get("input_kind") == "analytical_point" for panel in panels):
+        writer.writerow([*headers, "analytical_point_id", "status", "measurement_ids", "calculation_run_id"])
+        for panel in panels:
+            for point in [*panel["points"], *panel["exclusions"]]:
+                axes = point.get("axis_inputs", point.get("axes", []))
+                values = point.get("values")
+                for index, axis in enumerate(panel["axes"]):
+                    evidence = axes[index] if index < len(axes) else {}
+                    measurement_ids = evidence.get("input_measurement_ids") or [
+                        reading["measurement_id"] for reading in evidence.get("measurements", [])]
+                    writer.writerow([panel["svg_group"], evidence.get("analysis_id"), axis["field"], axis["unit"],
+                                     axis["measurement_set"], axis["method"], values[index] if values else None,
+                                     point["analytical_point_id"], evidence.get("reason") or point.get("reason") or "plotted",
+                                     json.dumps(measurement_ids), evidence.get("run_id")])
+        return stream.getvalue().encode("utf-8")
     has_patterns = any(isinstance(panel.get("normalization"), dict) for panel in panels)
     writer.writerow(headers + (["normalization_id", "status"] if has_patterns else []))
     for panel in panels:

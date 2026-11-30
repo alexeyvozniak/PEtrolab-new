@@ -17,14 +17,68 @@ from petrolab.desktop_workflow import list_project_analyses, suggest_import_reci
 from petrolab.formula_service import review_formula, run_formula
 from petrolab.import_apply import apply_import_plan
 from petrolab.import_preview import ImportCommandError
+from petrolab.media_import import create_analytical_point
 from petrolab.mineral_formulae import PYROXENE
 from petrolab.ndjson_service import handle_request
-from petrolab.plot_data import open_plot_specification, plot_catalog, query_plot_data, save_plot_specification
+from petrolab.plot_data import open_plot_specification, plot_catalog, query_analytical_point_plot, query_plot_data, save_plot_specification
 from petrolab.publication import capture_publication_plot, export_publication, prepare_publication
+from petrolab.sample_workspace import change_point_link
 from petrolab.work_groups import create_work_group
 
 
 class PublicationPackageTests(unittest.TestCase):
+    def test_grouped_capture_tracks_axis_provenance_and_rechecks_links(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            database, source = root / "project.sqlite", root / "points.csv"
+            original = (b"Analysis,Method,SiO2 [wt.%],Li [ppm]\n"
+                        b"A,EPMA,40,\nB,LA-ICP-MS,,24\nC,LA-ICP-MS,,99\n"
+                        b"D,EPMA,42,\nE,LA-ICP-MS,,<0.5\n")
+            source.write_bytes(original)
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            before = list_project_analyses(database)["analyses"]
+            ids = {row["identity"]["Analysis"]: row["analysis_id"] for row in before}
+            north = create_analytical_point(database, "North", "P1", [ids[key] for key in "ABC"], "same_point")
+            south = create_analytical_point(database, "South", "P1", [ids[key] for key in "DE"], "same_point")
+            catalog = plot_catalog(database)["axes"]
+            axes = [next(axis for axis in catalog if axis["field"] == field and axis["method"] == method)
+                    for field, method in [("SiO2", "EPMA"), ("Li", "LA-ICP-MS")]]
+            bindings = [{"analytical_point_id": point["analytical_point_id"], "axis_analysis_ids": [ids[x], ids[y]]}
+                        for point, x, y in [(north, "A", "B"), (south, "D", "E")]]
+            projection = query_analytical_point_plot(database, "binary", axes, bindings)
+            self.assertEqual([point["values"] for point in projection["points"]], [[40, 24]], projection["exclusions"])
+            capture = {"name": "Point figure", "format": "svg", "width_mm": 90, "dpi": 600, "include_csv": True,
+                       "svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><g id="panel-a"><circle cx="5" cy="5" r="2"/></g></svg>',
+                       "analysis_ids": None, "hidden_analysis_ids": [], "hidden_source_ids": [], "layers": [], "colors": {},
+                       "panels": [{"id": str(uuid4()), "kind": "binary", "axes": axes, "point_bindings": bindings,
+                                   "projection_sha256": projection["projection_sha256"]}]}
+            item = capture_publication_plot(database, capture, "Linked methods")
+            self.assertEqual(item["capture"]["analysis_ids"], [ids["A"], ids["B"]])
+            ready = prepare_publication(database, "Points", [item])
+            self.assertEqual(ready["manifest"]["items"][0]["analysis_ids"], [ids["A"], ids["B"]])
+            output = root / "points.zip"
+            export_publication(database, "Points", [item], ready["fingerprint"], str(output))
+            with ZipFile(output) as archive:
+                saved = json.loads(archive.read("materials/01-plot_capture.json"))
+                self.assertEqual(saved["schema_version"], 9)
+                panel, = saved["panels"]
+                self.assertEqual(panel["point_bindings"], bindings)
+                self.assertEqual(panel["points"], projection["points"])
+                self.assertEqual(panel["exclusions"], projection["exclusions"])
+                rows = list(csv.DictReader(StringIO(archive.read("data/01-plot_capture.csv").decode())))
+                self.assertEqual([row["analysis_id"] for row in rows], [ids[key] for key in "ABDE"])
+                self.assertEqual([row["value"] for row in rows], ["40.0", "24.0", "", ""])
+                self.assertEqual(rows[-1]["status"], "below_detection_limit")
+                self.assertEqual(json.loads(rows[0]["measurement_ids"]), [panel["points"][0]["axis_inputs"][0]["measurements"][0]["measurement_id"]])
+                self.assertEqual(archive.read("figures/01-plot_capture.svg"), capture["svg"].encode())
+            change_point_link(database, north["analytical_point_id"], ids["B"], "QA")
+            with self.assertRaises(ImportCommandError) as stale:
+                export_publication(database, "Points", [item], ready["fingerprint"], str(root / "stale.zip"))
+            self.assertEqual(stale.exception.code, "PUBLICATION_PLOT_CHANGED")
+            self.assertFalse((root / "stale.zip").exists())
+            self.assertEqual(list_project_analyses(database)["analyses"], before)
+            self.assertEqual(source.read_bytes(), original)
+
     def test_ternary_apfu_reopens_exact_formulae_and_reports_stale_runs(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
