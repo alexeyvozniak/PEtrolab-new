@@ -123,6 +123,8 @@ The fixed bottom bar shows:
 - preview action;
 - primary commit action and its blocking reason.
 
+When the service marks the import ready, the header shows that the table or queue is ready even with non-blocking warnings. If the import is blocked, the commit bar explains why and offers a direct transition to the first required issue, preferring the active source, or to the review of matches between sources. Unapplied edits take priority and prevent navigation. The issue inspector distinguishes required decisions from warnings.
+
 The default batch commit is atomic. No included source is partially imported when another included source fails validation or persistence.
 
 ## Drafts
