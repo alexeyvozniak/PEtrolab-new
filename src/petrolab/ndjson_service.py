@@ -442,10 +442,12 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "photo.profile.query": lambda params: {"result": query_zoning_profile(
         _project_database_path(params), params.get("media_asset_id"), params.get("points"),
         params.get("axis"), params.get("reference_px"), params.get("reference_um"),
+        calibration_points=params.get("calibration_points"),
     )},
     "photo.profile.export": lambda params: {"result": export_profile(
         _project_database_path(params), params.get("media_asset_id"), params.get("points"),
         params.get("axis"), params.get("reference_px"), params.get("reference_um"), params.get("output_path"),
+        calibration_points=params.get("calibration_points"),
     )},
     "project.overview": lambda params: {"result": project_overview(_project_database_path(params))},
     "project.work_plan.save": lambda params: {"result": save_work_plan_task(

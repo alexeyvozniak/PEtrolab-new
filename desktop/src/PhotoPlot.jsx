@@ -7,8 +7,10 @@ import "./photoPlot.css";
 export function PhotoPlot({inputIds,loadCatalog,loadPhotos,preview,loadProfile,exportProfile,view,setView,panels,focusedIds,setFocusedIds,addToSelection}) {
   const [links,setLinks]=useState(null),[image,setImage]=useState(null),[error,setError]=useState("");
   const key=JSON.stringify(inputIds);
-  const [scale,setScale]=useState(null);
   const scaleKey=JSON.stringify([key,view.media_asset_id]);
+  const [scale,setScale]=useState(()=>view.profile?.calibration_points
+    ? {key:scaleKey,points:view.profile.calibration_points}
+    : null);
   const calibration=scale?.key===scaleKey ? scale : null;
   const picking=calibration?.points.length<2;
   const pickScalePoint=({x_px,y_px})=>setScale(current=>{

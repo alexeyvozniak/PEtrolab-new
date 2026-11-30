@@ -89,6 +89,7 @@ export function ZoningProfile({mediaId, rows, focusedIds, panels, load, onFocus,
   const referencePixels = calibration ? measuredPixels : Number(pixels);
   const request = {media_asset_id: mediaId, points: route.map(({spatial_annotation_id, analysis_id}) =>
     ({spatial_annotation_id, analysis_id})), axis, reference_px: referencePixels, reference_um: Number(length)};
+  if (second) request.calibration_points = calibration.points;
   const signature = profileSignature(request);
   const current = response?.signature === signature ? response : null;
   useEffect(()=>{
