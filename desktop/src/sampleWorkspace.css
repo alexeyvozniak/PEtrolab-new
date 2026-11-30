@@ -41,3 +41,6 @@
 .point-registry-table tr[data-focused] { background: #e7f0e9; }
 .point-bound-panel { margin-block: 12px; }
 .point-bound-panel .plot-canvas { max-width: 700px; margin-inline: auto; }
+.point-bound-panel .plot-calculated-axis { max-width: 520px; margin-block: 10px; font-size: 14px; }
+.point-bound-panel .plot-calculated-axis > label { margin-block: 6px; }
+.point-bound-panel .plot-calculated-axis > .outline-button { display: block; margin-top: 8px; }

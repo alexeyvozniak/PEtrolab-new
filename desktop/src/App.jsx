@@ -628,7 +628,8 @@ export function App() {
     setHiddenSourceIds((current) => [...current.filter((sourceId) => !sources.has(sourceId)), ...layout.hidden_source_ids]);
     return layout;
   };
-  const loadPointPlotCatalog = useCallback(async ids => unwrap(await getPlotCatalog(databasePath, ids)), [databasePath]);
+  const loadPointPlotCatalog = useCallback(async (ids, includeCategories = false, includeFormula = false) =>
+    unwrap(await getPlotCatalog(databasePath, ids, includeCategories, includeFormula)), [databasePath]);
   const loadPointProjection = useCallback(async panel =>
     unwrap(await getPointPlotData(databasePath, panel, hiddenAnalysisIds, hiddenSourceIds)),
   [databasePath, hiddenAnalysisIds, hiddenSourceIds]);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalculatedAxisEditor } from "./CalculatedAxisEditor";
 import { axisKey, compatibleTernaryAxes, PlotCanvas } from "./PlotWorkspace";
 
 const axisLabel = axis => [axis.field, axis.unit, axis.measurement_set, axis.method].filter(Boolean).join(" · ");
@@ -13,9 +14,14 @@ const reasons = {
   unassigned_axis: "Выберите источник оси", source_unavailable: "Сохранённый источник недоступен",
   hidden_input: "Источник скрыт на графиках", point_unavailable: "Точка недоступна", missing: "Нет измерения",
   duplicate_measurements: "Несколько измерений с одинаковыми полями", below_detection_limit: "Ниже предела обнаружения",
+  formula_run_missing: "Для анализа не выбран расчёт формулы", formula_component_missing: "Компонента нет в формуле",
+  formula_run_stale: "Вход сохранённой формулы изменился", calculation_out_of_range: "Значение вне диапазона",
+  incompatible_iron_form: "Другая форма железа", negative_operand: "Отрицательный операнд",
+  zero_denominator: "Знаменатель равен нулю", negative_component: "Компонент тройной диаграммы отрицательный",
+  zero_component_sum: "Сумма компонентов равна нулю",
 };
 
-function BoundPanel({ panel, points, catalog, loadProjection, update, selectedIds, setSelectedIds }) {
+function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, update, selectedIds, setSelectedIds }) {
   const [response, setResponse] = useState(null);
   const current = response?.panel === panel && response.load === loadProjection ? response : null;
   useEffect(() => {
@@ -48,6 +54,12 @@ function BoundPanel({ panel, points, catalog, loadProjection, update, selectedId
       return [...new Set([...previous, ...incoming])];
     });
   };
+  const updateAxis = (index, axis) => update({ ...panel,
+    axes: panel.axes.map((item, slot) => slot === index ? axis : item),
+    point_bindings: panel.point_bindings.map(binding => ({ ...binding,
+      axis_analysis_ids: binding.axis_analysis_ids.map((id, slot) => slot === index ? null : id),
+    })),
+  });
   const labelFor = (point, index) => [point.sample_name, point.point_name].filter(Boolean).join(" · ") || `Точка ${index + 1}`;
   return <article className="plot-panel point-bound-panel">
     <h3>{panel.axes.map(axis => axis.field).join(" / ")}</h3>
@@ -57,18 +69,19 @@ function BoundPanel({ panel, points, catalog, loadProjection, update, selectedId
         const axes = firstAxes(catalog, kind);
         update({ ...panel, kind, axes, point_bindings: blankBindings(points, axes.length) });
       }}><option value="binary">Бинарная</option><option value="ternary" disabled={!firstAxes(catalog, "ternary").length}>Тройная</option></select></label>
-      {panel.axes.map((axis, index) => <label key={index}>Поле оси {index + 1}
-        <select value={axisKey(axis)} onChange={event => {
+      {panel.axes.map((axis, index) => {
+        const key = axis.calculation || axis.formula ? "" : axisKey(axis);
+        return <label key={index}>Поле оси {index + 1}
+        <select value={key} onChange={event => {
           const field = catalog.find(item => axisKey(item) === event.target.value);
-          if (!field) return;
-          update({ ...panel, axes: panel.axes.map((item, slot) => slot === index ? field : item),
-            point_bindings: panel.point_bindings.map(binding => ({ ...binding,
-              axis_analysis_ids: binding.axis_analysis_ids.map((id, slot) => slot === index ? null : id) })) });
+          if (field) updateAxis(index, field);
         }}>
-          {!catalog.some(item => axisKey(item) === axisKey(axis)) && <option value={axisKey(axis)}>{axisLabel(axis)}</option>}
+          {!catalog.some(item => axisKey(item) === key) && <option value={key}>{axisLabel(axis)}</option>}
           {catalog.map(item => <option key={axisKey(item)} value={axisKey(item)}>{axisLabel(item)}</option>)}
-        </select></label>)}
+        </select></label>;
+      })}
     </div>
+    <CalculatedAxisEditor key={panel.kind} axes={catalog} loadCatalog={loadCatalog} panel={panel} apply={updateAxis} />
     <div className="point-registry-table"><table><thead><tr><th>Аналитическая точка</th>
       {panel.axes.map((axis, index) => <th key={index}>{axisLabel(axis)}</th>)}<th>Результат</th>
     </tr></thead><tbody>{panel.point_bindings.map((binding, row) => {
@@ -101,6 +114,10 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
   selectedIds, setSelectedIds, hiddenAnalysisIds, hiddenSourceIds, onBack }) {
   const [catalog, setCatalog] = useState([]);
   const [points, setPoints] = useState(null);
+  const analysisIds = useMemo(() => [...new Set((points || []).flatMap(point =>
+    point.analyses.filter(item => item.active).map(item => item.analysis_id)))], [points]);
+  const loadCalculationCatalog = useCallback((includeCategories, includeFormula) =>
+    loadCatalog(analysisIds, includeCategories, includeFormula), [analysisIds, loadCatalog]);
   const [panels, setPanels] = useState(() => input.layout?.panels.map(cleanPanel) || []);
   const [name, setName] = useState("");
   const [layouts, setLayouts] = useState([]);
@@ -153,7 +170,7 @@ export function PointPlotWorkspace({ input, loadPoint, loadCatalog, loadProjecti
     {status && <p role={status.error ? "alert" : "status"}>{status.error || status.note}</p>}
     {!points && !status?.error && <p role="status">Загружаю источники осей…</p>}
     {points && !panels.length && <p>Для первой панели нужны два доступных поля.</p>}
-    {points && panels.map(panel => <BoundPanel key={panel.id} panel={panel} points={points} catalog={catalog}
+    {points && panels.map(panel => <BoundPanel key={panel.id} panel={panel} points={points} catalog={catalog} loadCatalog={loadCalculationCatalog}
       loadProjection={loadProjection} selectedIds={selectedIds} setSelectedIds={setSelectedIds}
       update={next => setPanels(items => items.map(item => item.id === next.id ? next : item))} />)}
     <button type="button" className="outline-button" disabled={!points || catalog.length < 2 || panels.length >= 32} onClick={() => {
