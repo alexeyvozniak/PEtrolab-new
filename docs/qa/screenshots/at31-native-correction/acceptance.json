@@ -1,0 +1,16 @@
+{
+  "formula": {
+    "oldRunId": "319fc24d-f9d5-4330-a438-468895f4ee73",
+    "newRunId": "8736746e-1571-43f8-bb4e-9858f1b07ab0",
+    "measurementId": "d5b7df6b-7229-46af-93ec-c239e60ccc28",
+    "staleReasons": [
+      "inputs_changed"
+    ],
+    "oldMgApfu": 1.7613210352439,
+    "newMgApfu": 1.7306796611587485,
+    "oldInputFingerprint": "28a23d21ab29359816e13a34d9df9a494c67911b076d1f89d38c8c7c2213ba7e",
+    "newInputFingerprint": "067c246ee18730e7f7e556cd7932f9550c73432cbd8a410d3ef4f3e02fa1a10b"
+  },
+  "importedMeasurementUnchanged": true,
+  "originalWorkbookSha256": "96baa42aa468528d01a8634056349ae21117db5d471d5536fa15eecfcaf96205"
+}

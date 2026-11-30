@@ -594,10 +594,15 @@ const python = (script, ...args) => execFileSync("python", ["-X", "utf8", "-c", 
 python(`
 import sys
 from openpyxl import Workbook
-for path, label, value in ((sys.argv[1], "Conflict", 4.5), (sys.argv[2], "Writable", 7.5)):
+for path, fields, row in (
+    (sys.argv[1], ["Analysis", "F (wt.%)"], ["Conflict", 4.5]),
+    (sys.argv[2], ["Analysis", "MgO (wt.%)", "SiO2 (wt.%)", "FeO (wt.%)", "TiO2 (wt.%)", "Al2O3 (wt.%)",
+                   "Cr2O3 (wt.%)", "MnO (wt.%)", "NiO (wt.%)", "CaO (wt.%)", "Na2O (wt.%)"],
+     ["Writable", 47.971, 40.536, 10.998, 0.009, 0.019, 0.046, 0.174, 0.292, 0.123, 0.009]),
+):
     book = Workbook()
-    book.active.append(["Analysis", "F (wt.%)"])
-    book.active.append([label, value])
+    book.active.append(fields)
+    book.active.append(row)
     book.save(path)
     book.close()
 `, conflictBook, editableBook);
@@ -616,6 +621,17 @@ print(json.dumps(recipe))
 }
 const editBefore = serviceRequest("project.analyses.list", editProject).analyses;
 const byLabel = Object.fromEntries(editBefore.map((row) => [row.identity.Analysis, row]));
+// Published olivine benchmark (Gündüz and Asan, Table 1, column 1).
+const olivine = byLabel.Writable;
+const magnesium = olivine.measurement_list.find((measurement) => measurement.field === "MgO");
+const olivineInput = { ...editProject, method_id: "formula.olivine.4o", analysis_id: olivine.analysis_id,
+  measurement_ids: olivine.measurement_list.map(({ measurement_id }) => measurement_id) };
+const calculateOlivine = () => {
+  const { input_fingerprint, method_definition_fingerprint } = serviceRequest("formula.review", olivineInput);
+  return serviceRequest("formula.run", { ...olivineInput, input_fingerprint, method_definition_fingerprint });
+};
+const firstOlivine = calculateOlivine();
+assert.ok(Math.abs(firstOlivine.result_manifest.apfu.Mg - 1.761) < 0.001);
 
 async function openEditDrafts(evaluate, label) {
   await until(`analysis ${label}`, () => evaluate((name) => {
@@ -634,12 +650,16 @@ async function openEditDrafts(evaluate, label) {
   }, label));
 }
 
-async function saveDraft(evaluate, nextValue, expectedLine) {
+async function saveDraft(evaluate, nextValue, expectedLine, measurementId) {
   await until("draft input ready", () => evaluate(() => {
     const input = document.querySelector(".analysis-edit-drafts input[name=new_value]");
     return input && !input.disabled;
   }));
-  await evaluate((value) => { document.querySelector(".analysis-edit-drafts input[name=new_value]").value = value; }, nextValue);
+  await evaluate(({ value, id }) => {
+    const form = document.querySelector(".analysis-edit-drafts form");
+    if (id) form.elements.measurement_id.value = id;
+    form.elements.new_value.value = value;
+  }, { value: nextValue, id: measurementId });
   await click(evaluate, "Сохранить черновик");
   await until(expectedLine, () => evaluate((line) => document.body.innerText.includes(line), expectedLine));
 }
@@ -690,7 +710,8 @@ await withWindow(async (evaluate, screenshot) => {
   });
   await screenshot("AT-32-conflict");
   await openEditDrafts(evaluate, "Writable");
-  await saveDraft(evaluate, "8.5", "Было 7.5 → предлагается 8.5 wt.%");
+  await saveDraft(evaluate, "46.5", "Было 47.971 → предлагается 46.5 wt.%", magnesium.measurement_id);
+  assert.equal(serviceRequest("formula.run.open", { ...editProject, run_id: firstOlivine.id }).status, "current");
   await confirmEdit(evaluate);
   await until("confirmed write and backup visible", () => evaluate(() =>
     document.body.innerText.includes("Записано в XLSX") && document.body.innerText.includes("Резервная копия")));
@@ -719,11 +740,24 @@ with open(sys.argv[1], "rb") as stream:
     book = load_workbook(stream, read_only=True)
     print(book.active["B2"].value)
     book.close()
-`, editableBook).trim(), "8.5");
+`, editableBook).trim(), "46.5");
+const staleOlivine = serviceRequest("formula.run.open", { ...editProject, run_id: firstOlivine.id });
+assert.deepEqual(staleOlivine.stale_reasons, ["inputs_changed"]);
+assert.deepEqual(staleOlivine.result_manifest, firstOlivine.result_manifest);
+const secondOlivine = calculateOlivine();
+assert.notEqual(secondOlivine.input_fingerprint, firstOlivine.input_fingerprint);
+assert.ok(Math.abs(secondOlivine.result_manifest.apfu.Mg - 1.73068) < 0.00001);
+assert.equal(serviceRequest("formula.run.open", { ...editProject, run_id: secondOlivine.id }).status, "current");
+assert.deepEqual(serviceRequest("formula.runs.list", { ...editProject, analysis_id: olivine.analysis_id })
+  .map(({ id }) => id), [secondOlivine.id, firstOlivine.id]);
+assert.equal(magnesium.raw_token, "47.971");
 assert.deepEqual(serviceRequest("project.analyses.list", editProject).analyses, editBefore);
+const olivineEvidence = { oldRunId: firstOlivine.id, newRunId: secondOlivine.id, measurementId: magnesium.measurement_id,
+  staleReasons: staleOlivine.stale_reasons, oldMgApfu: firstOlivine.result_manifest.apfu.Mg, newMgApfu: secondOlivine.result_manifest.apfu.Mg,
+  oldInputFingerprint: firstOlivine.input_fingerprint, newInputFingerprint: secondOlivine.input_fingerprint };
 const editDraft = {
   conflict: { draft: blocked.draft, external_file_unchanged: true },
-  confirmed_write: { draft: storedEdit.draft, backup_sha256: sha256(originalEditable), value: 8.5 },
+  confirmed_write: { draft: storedEdit.draft, backup_sha256: sha256(originalEditable), value: 46.5 },
   imported_measurements_unchanged: true,
 };
 
@@ -881,12 +915,13 @@ assert.deepEqual(await readFile(source), finalSource);
 
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)", "AT-03", "AT-06", "AT-07", "AT-09",
-    "AT-17 (zoom, pan and reset)", "AT-32", "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
+    "AT-17 (zoom, pan and reset)", "AT-31 (formula after a confirmed measurement correction)", "AT-32",
+    "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
   workPlanTask, workGroup: before, plotSpecification: layout, plotZoom, journal, editDraft,
-  calculatedLayout, formulaRunId: formulaRun.id, editedAxisEvidence,
+  calculatedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
   workbookImport: { measurements: importMeasurements, sourceSha256: sha256(importedBytes) },
   sourceSha256: sha256(finalSource),
 }, null, 2));
-console.log("Native project, workbook import, selection, plots, restart, AT-17 zoom, AT-32 edit and AT-37 journal checks passed.");
+console.log("Native project, workbook import, selection, plots, restart, AT-17 zoom, AT-31 recalculation, AT-32 edit and AT-37 journal checks passed.");
