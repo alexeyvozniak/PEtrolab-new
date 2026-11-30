@@ -48,7 +48,7 @@
     }
   ],
   "sourceSha256": "0d69c2a8bc861a3774786a9ca1035fa7af9021b7d3e42a7201ce267fac991cb5",
-  "publicationSha256": "83c92078c59afd6e4df2afb667916e513e2e928b9f78625ce0d2514b81154c95",
+  "publicationSha256": "ab8eab965c66d8bbb37cbc683a4f6a345535407620a2573d92e1c183c17b2e2a",
   "publishedAnalysisIds": [
     "ba6eaf2b-f2f5-4a26-9745-36d2fcfe334d",
     "68e42126-5dc1-4cb1-a878-47b61090ff17"
@@ -61,5 +61,7 @@
     "data/measurements.jsonl",
     "README.md"
   ],
-  "staleProjectionRejected": true
+  "staleProjectionRejected": true,
+  "nativePublicationSha256": "83c92078c59afd6e4df2afb667916e513e2e928b9f78625ce0d2514b81154c95",
+  "axisStatusVerifiedOnNativeFixture": true
 }

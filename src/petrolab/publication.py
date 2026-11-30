@@ -277,7 +277,7 @@ def _plot_values_csv(panels):
     writer = csv.writer(stream, lineterminator="\n")
     headers = ["panel", "analysis_id", "field", "unit", "measurement_set", "method", "value"]
     if all(panel.get("input_kind") == "analytical_point" for panel in panels):
-        writer.writerow([*headers, "analytical_point_id", "status", "measurement_ids", "calculation_run_id"])
+        writer.writerow([*headers, "analytical_point_id", "status", "axis_status", "measurement_ids", "calculation_run_id"])
         for panel in panels:
             for point in [*panel["points"], *panel["exclusions"]]:
                 axes = point.get("axis_inputs", point.get("axes", []))
@@ -288,7 +288,8 @@ def _plot_values_csv(panels):
                         reading["measurement_id"] for reading in evidence.get("measurements", [])]
                     writer.writerow([panel["svg_group"], evidence.get("analysis_id"), axis["field"], axis["unit"],
                                      axis["measurement_set"], axis["method"], values[index] if values else None,
-                                     point["analytical_point_id"], evidence.get("reason") or point.get("reason") or "plotted",
+                                     point["analytical_point_id"], point.get("reason") or "plotted",
+                                     (evidence["reason"] or "available") if evidence else "not_evaluated",
                                      json.dumps(measurement_ids), evidence.get("run_id")])
         return stream.getvalue().encode("utf-8")
     has_patterns = any(isinstance(panel.get("normalization"), dict) for panel in panels)
