@@ -421,7 +421,7 @@ export function ImportWorkspace({
             <h1>Импорт таблиц</h1>
             <p>{canSaveImport
               ? workspace?.sources.length > 1 ? "Очередь готова к импорту" : "Таблица готова к импорту"
-              : "Импорт требует проверки"}</p>
+              : "Импорт требует внимания"}</p>
           </div>
         </div>
         <div className="import-workspace-head-actions">
