@@ -558,6 +558,10 @@ export function App() {
   const loadPlotSelection = useCallback(async (analysisIds, offset, limit) =>
     unwrap(await queryProjectAnalyses(databasePath, { analysis_ids: analysisIds, offset, limit })), [databasePath]);
   const loadPlotLayouts = useCallback(async () => unwrap(await listPlotSpecifications(databasePath)), [databasePath]);
+  const savePlotFigure = async (svg, options) => {
+    const destination = await pickPlotExportPath(options.name);
+    return destination ? unwrap(await exportPlot(svg, options, destination)).output_path : null;
+  };
   const loadCheckpoints=async()=>{
     const [snapshots,tables,plots]=await Promise.all([listWorkspaceSnapshots(databasePath),listTableViews(databasePath),listPlotSpecifications(databasePath)]);
     const tableCatalog=unwrap(tables);
@@ -991,16 +995,13 @@ export function App() {
         {screen === "Построение" && pointPlot && <PointPlotWorkspace key={pointPlot.key} input={pointPlot} updateDraft={updatePointPlot}
           loadPoint={loadPointAnalyses} loadCatalog={loadPointPlotCatalog} loadProjection={loadPointProjection}
           saveLayout={async layout => unwrap(await savePlotSpecification(databasePath, layout))}
-          openLayout={restorePlotLayout} loadLayouts={loadPlotLayouts}
+          openLayout={restorePlotLayout} loadLayouts={loadPlotLayouts} onExport={savePlotFigure}
           hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds}
           selectedIds={selectedAnalysisIds} setSelectedIds={setSelectedAnalysisIds} onBack={() => setScreen("Связи")} />}
         {screen === "Построение" && !pointPlot && <PlotWorkspace loadPhotos={loadPhotoPlotLinks} previewPhoto={previewPhotoPlot} loadProfile={loadZoningProfile} exportProfile={saveZoningFigure} key={checkpointEpoch} viewMemory={viewMemory.plot} loadCatalog={loadPlotCatalog} loadData={loadPlotData} inputIds={plotInputIds}
           loadSelection={loadPlotSelection} loadAnalysis={loadPlotAnalysis} loadColorScheme={loadColorScheme} saveColorScheme={saveColorScheme} loadPresets={loadPresets} savePresets={savePresets} onSummary={openSummary}
           loadLayouts={loadPlotLayouts} saveLayout={async (layout) => unwrap(await savePlotSpecification(databasePath, layout))}
-          openLayout={restorePlotLayout} onExport={async (svg, options) => {
-            const destination = await pickPlotExportPath(options.name);
-            return destination ? unwrap(await exportPlot(svg, options, destination)).output_path : null;
-          }}
+          openLayout={restorePlotLayout} onExport={savePlotFigure}
           onAddPublication={(capture, caption) => addPublicationItem(
             () => capturePublicationPlot(databasePath, capture, caption), `${capture.name}.${capture.format}`, capture.format,
           )}

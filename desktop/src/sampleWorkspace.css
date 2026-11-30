@@ -40,6 +40,8 @@
 .point-registry-table small { display: block; min-width: 4em; color: #415348; overflow-wrap: anywhere; }
 .point-registry-table tr[data-focused] { background: #e7f0e9; }
 .point-bound-panel { margin-block: 12px; }
+.point-plot-panels { min-width: 0; }
+.point-plot-panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .point-bound-panel .plot-canvas { max-width: 700px; margin-inline: auto; }
 .point-bound-panel .plot-calculated-axis { max-width: 520px; margin-block: 10px; font-size: 14px; }
 .point-bound-panel .plot-calculated-axis > label { margin-block: 6px; }

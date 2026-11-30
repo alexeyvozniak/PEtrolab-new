@@ -625,7 +625,24 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
   </article>;
 }
 
-function PlotExport({ options, onChange, panels, pending, close, submit, canAddPublication }) {
+export function initialPlotExport(panelId, grid, panels, name = "PetroLab-plot") {
+  const visibleIds = Array.from(grid.children).flatMap((node, index) => {
+    const area = node.getBoundingClientRect();
+    return area.right > 0 && area.left < window.innerWidth && area.bottom > 0 && area.top < window.innerHeight
+      ? [panels[index].id] : [];
+  });
+  return { panelId, visibleIds, scope: panelId ? "panel" : "layout", format: "svg",
+    width: panelId ? 90 : 180, dpi: 600, name, showLabel: true, labels: "latin",
+    labelPosition: "left", includeCsv: false, caption: "" };
+}
+
+export function plotExportPanels(grid, panels, { scope, panelId, visibleIds }) {
+  return Array.from(grid.children, (node, panelIndex) => ({
+    id: panels[panelIndex].id, svg: node.querySelector(".plot-canvas"), panelIndex,
+  })).filter(({ id }) => scope === "layout" || (scope === "panel" ? id === panelId : visibleIds.includes(id)));
+}
+
+export function PlotExport({ options, onChange, panels, pending, close, submit, canAddPublication }) {
   const raster = ["png", "tiff"].includes(options.format);
   const panelIndex = panels.findIndex(({ id }) => id === options.panelId);
   const visibleCount = panels.filter(({ id }) => options.visibleIds.includes(id)).length;
@@ -1061,23 +1078,14 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   const displayedPanels = photoView ? panels.filter(panel => photoView.panel_ids.includes(panel.id)) : panels;
   const openExport = (panelId) => {
     if (!colorReady) return;
-    const visibleIds = Array.from(grid.current.children).flatMap((node, index) => {
-      const area = node.getBoundingClientRect();
-      return area.right > 0 && area.left < window.innerWidth && area.bottom > 0 && area.top < window.innerHeight
-        ? [displayedPanels[index].id] : [];
-    });
     setExportStatus(null);
-    setExportOptions({ panelId, visibleIds, scope: panelId ? "panel" : "layout", format: "svg",
-      width: panelId ? 90 : 180, dpi: 600, name: "PetroLab-plot", showLabel: true, labels: "latin",
-      labelPosition: "left", includeCsv: false, caption: "" });
+    setExportOptions(initialPlotExport(panelId, grid.current, displayedPanels));
   };
   const submitExport = async (event) => {
     event.preventDefault();
     const addToPackage = event.nativeEvent.submitter?.value === "package";
     const { scope, panelId, visibleIds, name, format, labels, caption, includeCsv, ...options } = exportOptions;
-    const requested = Array.from(grid.current.children, (node, panelIndex) => ({
-      id: displayedPanels[panelIndex].id, svg: node.querySelector(".plot-canvas"), panelIndex,
-    })).filter(({ id }) => scope === "layout" || (scope === "panel" ? id === panelId : visibleIds.includes(id)));
+    const requested = plotExportPanels(grid.current, displayedPanels, { scope, panelId, visibleIds });
     if (!requested.length || requested.some(({ svg }) => !svg)) {
       setExportStatus({ error: "Дождитесь загрузки выбранных панелей и проверьте настройки их осей." });
       return;
