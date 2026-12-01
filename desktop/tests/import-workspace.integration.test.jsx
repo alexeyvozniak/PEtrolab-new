@@ -1085,6 +1085,34 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   expect((await readFile(join(folder, "petrolab-package.zip"))).subarray(0, 2).toString()).toBe("PK");
 }, 20000);
 
+test("the import bar opens the first required issue in another file and protects pending edits", async () => {
+  await writeFile(first, "Analysis,SiO2\nA1,38\nA2,39\n");
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("Добавить файл"));
+  await enabledButton("Открыть источник second.csv");
+  await user.click(await enabledButton("К обязательному вопросу"));
+
+  const issue = await enabledButton(/Нужно указать единицу.*Нужно решить.*first.csv/);
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Открыть источник first.csv" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(issue);
+  });
+  const unit = screen.getByRole("combobox", { name: "Единица SiO2" });
+  await user.selectOptions(unit, "wt.%");
+  await screen.findByText("Примените правки перед переключением источника или экрана.");
+  expect(screen.queryByRole("button", { name: "К обязательному вопросу" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Открыть источник second.csv" }).disabled).toBe(true);
+
+  await user.click(await enabledButton(/Применить сопоставление/));
+  await screen.findByText("Очередь готова к импорту");
+  await user.click(await enabledButton("Сохранить импорт в проект"));
+  await screen.findByRole("heading", { name: "Анализы" });
+  expect(requests.filter(({ command }) => command === "import.workspace.commit")).toHaveLength(1);
+  expect(await readFile(first, "utf8")).toBe("Analysis,SiO2\nA1,38\nA2,39\n");
+}, 40000);
+
 test("reviewing a cross-file match allows one save to import both included files", async () => {
   await writeFile(first, "Analysis,SiO2 [wt.%]\nB1,38\nA2,39\n");
   const user = userEvent.setup();
@@ -1093,6 +1121,8 @@ test("reviewing a cross-file match allows one save to import both included files
   await user.click(await enabledButton("Добавить файл"));
   await screen.findByText("Совпадения между источниками");
   expect(screen.getByRole("button", { name: "Импортировать после проверки" }).disabled).toBe(true);
+  await user.click(await enabledButton("К совпадениям"));
+  expect(document.activeElement.textContent).toContain("Совпадения между источниками");
   await user.click(await enabledButton("Проверено: оставить записи из всех источников"));
   await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
   await screen.findByRole("heading", { name: "Анализы" });

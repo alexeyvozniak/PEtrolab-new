@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CaretRight,
   CheckCircle,
@@ -92,6 +92,7 @@ function groupIssues(items) {
   items.forEach((item, index) => {
     const key = issueGroupKey(item);
     const group = groups.get(key) || { key, item, items: [], firstIndex: index };
+    if (item.blocking && !group.item.blocking) group.item = item;
     group.items.push(item);
     groups.set(key, group);
   });
@@ -284,6 +285,9 @@ export function ImportWorkspace({
   const activeBlockId = workspace?.active_block_id || localBlockId;
   const selectBlock = (blockId) => workspace ? onSelectSource(workspace.active_source_id, blockId) : setActiveBlockId(blockId);
   const [selectedIssueKey, setSelectedIssueKey] = useState(focusedIssueKey);
+  const selectedIssueButton = useRef(null);
+  const duplicateComparisonPanel = useRef(null);
+  const [reviewFocus, setReviewFocus] = useState(focusedIssueKey || null);
   const [bulkUnits, setBulkUnits] = useState({});
   const [showResultPreview, setShowResultPreview] = useState(false);
   const [mineralReview, setMineralReview] = useState(Boolean(recipe.global_decisions.mineral_verification_enabled));
@@ -329,18 +333,32 @@ export function ImportWorkspace({
     });
   }, [workspace, cleanClassification, plan.warnings, plan.issues, recipeWarnings]);
 
-  const issueGroups = useMemo(() => groupIssues(issues).sort((left, right) => Number(right.item.source_id === workspace?.active_source_id) - Number(left.item.source_id === workspace?.active_source_id)), [issues, workspace?.active_source_id]);
+  const issueGroups = useMemo(() => groupIssues(issues).sort((left, right) => (
+    Number(Boolean(right.item.blocking)) - Number(Boolean(left.item.blocking))
+    || Number(right.item.source_id === workspace?.active_source_id) - Number(left.item.source_id === workspace?.active_source_id)
+  )), [issues, workspace?.active_source_id]);
   const selectedGroup = issueGroups.find((entry) => entry.key === selectedIssueKey && (!workspace || entry.item.source_id === workspace.active_source_id)) || issueGroups.find((entry) => !workspace || entry.item.source_id === workspace.active_source_id) || null;
   const selectedIssue = selectedGroup?.item || null;
   const activeSection = sections.find((item) => item.block_id === activeBlockId) || sections[0];
   const cleanFast = cleanClassification?.mode === "clean_table_fast" && !detailedReview && !mineralReview;
-  const blockingCount = workspace ? workspace.issues.filter((item) => item.blocking).length + Number(blockDraftDirty) + Number(mappingDraftDirty) : (blockDraftDirty ? 1 : 0)
+  const unappliedEdits = blockDraftDirty || mappingDraftDirty;
+  const workspaceDuplicateReview = Boolean(workspace?.duplicate_comparison && !workspace.duplicate_comparison.reviewed);
+  const nextRequiredIssue = issueGroups.find((entry) => entry.item.blocking);
+  const blockingCount = workspace ? workspace.issues.filter((item) => item.blocking).length + Number(workspaceDuplicateReview) + Number(blockDraftDirty) + Number(mappingDraftDirty) : (blockDraftDirty ? 1 : 0)
     + (plan.issues || []).filter((item) => item.blocking).length
     + (mappingDraftDirty ? 1 : 0)
     + (duplicateReviewRequired ? 1 : 0)
-    + (workspace?.duplicate_comparison && !workspace.duplicate_comparison.reviewed ? 1 : 0)
     + (unresolvedReviewCount > 0 ? 1 : 0)
     + (plannedMeasurementCount === 0 ? 1 : 0);
+
+  useEffect(() => {
+    if (busy || mineralReview || reviewFocus === null) return;
+    const target = reviewFocus === "comparison"
+      ? duplicateComparisonPanel.current
+      : selectedGroup?.key === reviewFocus ? selectedIssueButton.current : null;
+    target?.focus();
+    setReviewFocus(null);
+  }, [busy, mineralReview, reviewFocus, selectedGroup]);
 
   const selectIssue = (entry) => {
     setMineralFocus(null);
@@ -353,8 +371,32 @@ export function ImportWorkspace({
       (entry.item.block_id && section.block_id === entry.item.block_id)
       || (!entry.item.block_id && entry.item.sheet_name && section.sheet_name === entry.item.sheet_name)
     ));
-    if (matching) selectBlock(matching.block_id);
+    if (matching && matching.block_id !== activeBlockId) {
+      if (workspace) onSelectSource(workspace.active_source_id, matching.block_id, entry.key);
+      else selectBlock(matching.block_id);
+    }
   };
+
+  const openRequiredReview = () => {
+    setMineralReview(false);
+    setReviewFocus(nextRequiredIssue?.key ?? "comparison");
+    if (nextRequiredIssue) {
+      selectIssue(nextRequiredIssue);
+      if (cleanFast) onOpenDetailed();
+    }
+  };
+
+  let commitNote = "";
+  if (unappliedEdits) {
+    commitNote = "Примените правки перед переключением источника или экрана.";
+  } else if (!canSaveImport) {
+    if (nextRequiredIssue) commitNote = warningLabel(nextRequiredIssue.item);
+    else if (workspaceDuplicateReview) commitNote = "Проверьте совпадения между источниками.";
+    else if (workspace?.readiness.blocking_reason_codes?.includes("NO_INCLUDED_SOURCES")) commitNote = "Включите хотя бы один файл в очереди.";
+    else commitNote = "Проверьте включённые листы и записи для импорта.";
+  } else if (workspace?.sources.length > 1) {
+    commitNote = "При сохранении будут импортированы все включённые источники. Применённые решения сохраняются в черновике.";
+  }
 
   const selectSheet = (group) => {
     const current = group.sections.find((section) => section.block_id === activeBlockId);
@@ -377,7 +419,9 @@ export function ImportWorkspace({
           <File size={25} weight="duotone" />
           <div>
             <h1>Импорт таблиц</h1>
-            <p>{cleanFast ? "Таблица готова к импорту" : issueGroups.length ? `${workspace?.sources.length > 1 ? 'Очередь' : 'Файл'} требует внимания: ${issueGroups.length} ${issueGroups.length === 1 ? "тип вопроса" : "типов вопросов"}` : "Подробная проверка"}</p>
+            <p>{canSaveImport
+              ? workspace?.sources.length > 1 ? "Очередь готова к импорту" : "Таблица готова к импорту"
+              : "Импорт требует внимания"}</p>
           </div>
         </div>
         <div className="import-workspace-head-actions">
@@ -519,11 +563,12 @@ export function ImportWorkspace({
                   className={`import-issue-row${selectedGroup === entry ? " active" : ""}`}
                   type="button"
                   key={entry.key}
+                  ref={selectedGroup === entry ? selectedIssueButton : null}
                   onClick={() => selectIssue(entry)}
                   disabled={busy || blockDraftDirty || mappingDraftDirty}
                 >
                   <Warning size={16} weight="fill" />
-                  <span><b>{warningLabel(entry.item)}{entry.items.length > 1 ? ` · ${entry.items.length} мест` : ""}</b><small>{workspace?.sources.find((s) => s.source_id === entry.item.source_id)?.original_display_path.split(/[\\/]/).pop()} · {issueDetail(entry.item) || "Открыть контекст источника"}</small></span>
+                  <span><b>{warningLabel(entry.item)}{entry.items.length > 1 ? ` · ${entry.items.length} мест` : ""}</b><small>{entry.item.blocking ? "Нужно решить" : "Предупреждение"} · {workspace?.sources.find((s) => s.source_id === entry.item.source_id)?.original_display_path.split(/[\\/]/).pop()} · {issueDetail(entry.item) || "Открыть контекст источника"}</small></span>
                 </button>
               ))}
             </div>
@@ -583,13 +628,13 @@ export function ImportWorkspace({
               onKeepAll={onKeepAllDuplicates}
             />
           )}
-          {workspace?.duplicate_comparison && (
+          {workspace?.duplicate_comparison && <div ref={duplicateComparisonPanel} tabIndex={-1}>
             <ImportDuplicateReview
               comparison={workspace.duplicate_comparison}
               busy={busy || blockDraftDirty || mappingDraftDirty}
               onKeepAll={onKeepAllWorkspaceDuplicates}
             />
-          )}
+          </div>}
           </>}
         </aside>
       </div>
@@ -606,11 +651,17 @@ export function ImportWorkspace({
           <button className="outline-button" type="button" onClick={() => setShowResultPreview(true)} disabled={busy || !plan.planned_records?.length}>Предпросмотр результата</button>
           <button className="primary-button large" type="button" onClick={onCommit} disabled={busy || !canSaveImport}>
             <CheckCircle size={19} />
-            {cleanFast ? "Импортировать таблицу" : canSaveImport ? "Сохранить импорт в проект" : "Импортировать после проверки"}
+            {!canSaveImport ? "Импортировать после проверки" : cleanFast ? "Импортировать таблицу" : "Сохранить импорт в проект"}
           </button>
         </div>
-        {(blockDraftDirty || mappingDraftDirty || workspace?.sources.length > 1) && <div className="workspace-commit-note" role="status">
-          {blockDraftDirty || mappingDraftDirty ? "Примените правки перед переключением источника или экрана." : "При сохранении будут импортированы все включённые источники. Применённые решения сохраняются в черновике."}
+        {commitNote && <div className="workspace-commit-note">
+          <span role="status">{commitNote}</span>
+          {!canSaveImport && !unappliedEdits && (nextRequiredIssue || workspaceDuplicateReview) && <>
+            {" "}
+            <button className="compact-button" type="button" onClick={openRequiredReview} disabled={busy}>
+              {nextRequiredIssue ? "К обязательному вопросу" : "К совпадениям"}
+            </button>
+          </>}
         </div>}
       </footer>
       {showResultPreview && <ResultPreview plan={plan} sourceName={sourceName} onClose={() => setShowResultPreview(false)} />}
