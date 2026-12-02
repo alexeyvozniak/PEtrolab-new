@@ -1,0 +1,39 @@
+{
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "table_right": 985,
+      "preview_left": 985,
+      "toolbar_controls_right": 988,
+      "scroll_container_right": 989,
+      "covering_table_header": false,
+      "horizontal_range": 350,
+      "projection_count": 2
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "table_right": 1095,
+      "preview_left": 1095,
+      "toolbar_controls_right": 1176,
+      "scroll_container_right": 1177,
+      "covering_table_header": true,
+      "horizontal_range": 235,
+      "projection_count": 2
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "table_right": 1575,
+      "preview_left": 1575,
+      "toolbar_controls_right": 1564,
+      "scroll_container_right": 1565,
+      "covering_table_header": false,
+      "horizontal_range": 0,
+      "projection_count": 2
+    }
+  ],
+  "source_sha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592",
+  "source_unchanged": true
+}
