@@ -37,7 +37,7 @@ import {
   previewProjectMedia, exportMediaOriginal, exportMediaRendered, exportMediaBatch,
   reviewStatistics, runClustering, listCalculationRuns, openCalculationRun, saveCalculatedCluster,
   getPublicationCatalog, pickPublicationFigure, pickPublicationExportPath, preparePublication, exportPublication, capturePublicationPlot,
-  capturePublicationTable, capturePublicationMedia,
+  capturePublicationTable, capturePublicationMedia, previewPublicationFigure,
   getPlotCatalog, getPlotData, getPointPlotData, getZoningProfile, exportZoningProfile, recordPlotVisibility, undoPlotVisibility, getProjectPlotColors, saveProjectPlotColors, getSelectionSummary, getProjectPlotPresets, saveProjectPlotPresets,
   listPlotSpecifications, openPlotSpecification, savePlotSpecification, pickPlotExportPath, exportPlot,
   isPetrolabDesktop,
@@ -81,6 +81,10 @@ function unwrap(response, { includeDetails = true } = {}) {
     throw new Error(`${response.error.message}${details ? ` (${details})` : ""}`);
   }
   return response.result;
+}
+
+async function previewFigureFile(path, sha256) {
+  return unwrap(await previewPublicationFigure(path, sha256));
 }
 
 function fileName(path) {
@@ -988,7 +992,7 @@ export function App() {
           }}
           saveGroup={async (runId, cluster, name, actor) => unwrap(await saveCalculatedCluster(databasePath, runId, cluster, name, actor))} />}
         {screen === "Публикации" && <PublicationWorkspace load={loadPublication} items={publicationItems} setItems={setPublicationItems}
-          name={publicationName} setName={setPublicationName} pickFigure={pickPublicationFigure}
+          name={publicationName} setName={setPublicationName} pickFigure={pickPublicationFigure} previewFigureFile={previewFigureFile}
           settings={publicationSettings} setSettings={setPublicationSettings}
           check={async (name, items, settings) => unwrap(await preparePublication(databasePath, name, items, settings))}
           exportZip={async (name, items, fingerprint, settings) => {

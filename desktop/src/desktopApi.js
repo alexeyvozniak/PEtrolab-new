@@ -178,6 +178,9 @@ export const capturePublicationMedia = (projectDatabasePath, mediaId, options) =
 export const preparePublication = (projectDatabasePath, name, items, { profile, width }) => invokePetrolab("publication.prepare", {
   project_database_path: projectDatabasePath, name, items, profile, width_mm: width,
 });
+export const previewPublicationFigure = (sourcePath, sha256) => invokePetrolab("publication.preview_figure", {
+  source_path: sourcePath, expected_sha256: sha256,
+});
 export const exportPublication = (projectDatabasePath, name, items, fingerprint, outputPath, { profile, width }) => invokePetrolab("publication.export", {
   project_database_path: projectDatabasePath, name, items, expected_fingerprint: fingerprint, output_path: outputPath,
   profile, width_mm: width,

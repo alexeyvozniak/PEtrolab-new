@@ -1,0 +1,22 @@
+{
+  "previewSize": [
+    720,
+    439
+  ],
+  "originalPdfSha256": "720168b94c0e66a84d0ff8f302d5663d32155ccb1d2124d9d1ee5c845990197b",
+  "sourceCsvSha256": "a3606e57258ddc8dd4d1d922fcef478c4d1fe6ceba472564f5e4d67c1800c1e5",
+  "changedPdfSha256": "70cf5ff63fd921913b5d79b222052482fd92a24bd06d36fcfc791ba5fd425bc9",
+  "rejectedZipAbsent": true,
+  "shell": "Tauri debug and real Python service",
+  "picker": "Windows Open and Save dialogs",
+  "viewport": [
+    1440,
+    1000
+  ],
+  "verifiedPdfEntries": [
+    "figures/Figure_01.pdf",
+    "figures/Figure_02.pdf"
+  ],
+  "manifestHashesVerified": true,
+  "checkedZipSha256": "c013f06c9dbc06e3c6215d4ea7e3e44a99fd01e2fa4809f50b676dbb03e38b58"
+}
