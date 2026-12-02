@@ -167,6 +167,8 @@ Commit preconditions:
 
 All database writes occur in one SQLite transaction. Managed artifacts created for the session are removed if persistence fails. A failure leaves no partially imported included source.
 
+If SQLite rejects the commit, the service returns `WORKSPACE_COMMIT_FAILED`. The current queue and its saved draft remain available for retry. The import screen presents the localized failure and clears any prior success message.
+
 A later explicit product decision may add per-source commit, but it must not be silently substituted for atomic batch behaviour.
 
 The commit command takes the workspace ID and expected draft revision. It uses the project attached when the workspace was created and returns one commit ID, per-source results, totals and staging paths for cleanup. Each persisted plan records the shared commit ID. Retracting the last import retracts every still-active batch with that ID in one transaction and preserves the original rows and provenance.

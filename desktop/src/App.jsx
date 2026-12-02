@@ -432,6 +432,7 @@ export function App() {
     if (busy || !canSaveImport || !databasePath || !workspace) return;
     setBusy(true);
     setError("");
+    setSuccess("");
     setActivity("1/3 · Проверяю очередь и сохраняю импорт в проект…");
     try {
       const result = unwrap(await commitImportWorkspace(workspace.workspace_id, workspace.draft_revision));

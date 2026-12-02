@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from sqlite3 import Error as SQLiteError
 import sys
 import uuid
 from collections.abc import Callable, Mapping
@@ -627,7 +628,13 @@ def compact_workspace_review(result):
 
 
 def _workspace_response(operation, params):
-    result = WORKSPACES.command(operation, params)
+    try:
+        result = WORKSPACES.command(operation, params)
+    except SQLiteError as error:
+        if operation != 'commit':
+            raise
+        raise ImportCommandError('WORKSPACE_COMMIT_FAILED',
+                                 'Не удалось сохранить импорт в проект. Черновик сохранён. Проверьте проект и повторите сохранение.') from error
     if params.get("measurement_wire_format") == "columns_v1":
         result = compact_workspace_review(result)
     return {"result": result}

@@ -333,7 +333,8 @@ export function ImportWorkspace({
   const selectedGroup = issueGroups.find((entry) => entry.key === selectedIssueKey && (!workspace || entry.item.source_id === workspace.active_source_id)) || issueGroups.find((entry) => !workspace || entry.item.source_id === workspace.active_source_id) || null;
   const selectedIssue = selectedGroup?.item || null;
   const activeSection = sections.find((item) => item.block_id === activeBlockId) || sections[0];
-  const cleanFast = cleanClassification?.mode === "clean_table_fast" && !detailedReview && !mineralReview;
+  const sourceExcluded = workspace?.sources.find((source) => source.source_id === workspace.active_source_id)?.included === false;
+  const cleanFast = !sourceExcluded && cleanClassification?.mode === "clean_table_fast" && !detailedReview && !mineralReview;
   const blockingCount = workspace ? workspace.issues.filter((item) => item.blocking).length + Number(blockDraftDirty) + Number(mappingDraftDirty) : (blockDraftDirty ? 1 : 0)
     + (plan.issues || []).filter((item) => item.blocking).length
     + (mappingDraftDirty ? 1 : 0)
@@ -482,6 +483,7 @@ export function ImportWorkspace({
                 ? (ids) => setFormulaBatch({ ids, scope: formulaScope }) : undefined }}
               onSemanticDecision={onSemanticDecision}
               recipe={recipe}
+              sourceExcluded={sourceExcluded}
               previews={blockPreviews}
               activeBlockId={activeBlockId}
               focusedIssue={mineralFocus || selectedIssue}

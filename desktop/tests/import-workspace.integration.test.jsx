@@ -1175,6 +1175,8 @@ test("opening PetroLab again restores the queue and the saved skip decision", as
   render(<App />);
   await screen.findByText("Черновик импорта восстановлен.");
   await enabledButton("Включить источник second.csv");
+  expect(await screen.findByText("файл исключён")).toBeTruthy();
+  expect(screen.queryByText("импортируется")).toBeNull();
   await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
   await screen.findByRole("heading", { name: "Анализы" });
   const table = within(await screen.findByRole("table"));
