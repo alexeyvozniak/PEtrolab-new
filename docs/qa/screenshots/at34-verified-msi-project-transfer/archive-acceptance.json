@@ -1,0 +1,95 @@
+{
+  "verifiedWindowsBuild": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "levels": {
+    "project": {
+      "entries": [
+        {
+          "path": "project.sqlite",
+          "sha256": "5e2dd5a02b0d5c85b4f089ab28a0b1e2ebeedd584a604319ca4e0f85d9a5c161",
+          "size": 491520
+        }
+      ],
+      "archiveSha256": "2a171ce7c94e021bc0b318a7e7bd902b525f4882ae42449d8feb46980996f681"
+    },
+    "project_sources": {
+      "entries": [
+        {
+          "path": "project.sqlite",
+          "sha256": "4d783dc16beb0de7af93ba77bd6143175243b6dd5f2fc568ee1cc0a6b8aa9c2a",
+          "size": 491520
+        },
+        {
+          "path": "sources/4a19ff0d-da1f-4682-bd1f-f827c3e813f6.csv",
+          "sha256": "d895b5b64102a3e18021f3a611adac1a59807d1a66c5ea4d8132a7ec6102cf9c",
+          "size": 50
+        },
+        {
+          "path": "sources/a625bbef-8496-4e32-9a10-c743e59e6ce1.csv",
+          "sha256": "6c5d7f545c4d5b784d481cf3cc1c3aa27ac5c42975781c9abc685a7d472d7efc",
+          "size": 48
+        }
+      ],
+      "archiveSha256": "0589878c159e6cf101a160ad6ac06c35dcef318bf42cc7c84700e53b789d86da"
+    },
+    "full": {
+      "entries": [
+        {
+          "path": "project.sqlite",
+          "sha256": "4fdc46a6a6c5f5229a0c149bf04b1b28bf1213c95345f9dbb85a0567fc958df0",
+          "size": 491520
+        },
+        {
+          "path": "sources/4a19ff0d-da1f-4682-bd1f-f827c3e813f6.csv",
+          "sha256": "d895b5b64102a3e18021f3a611adac1a59807d1a66c5ea4d8132a7ec6102cf9c",
+          "size": 50
+        },
+        {
+          "path": "sources/a625bbef-8496-4e32-9a10-c743e59e6ce1.csv",
+          "sha256": "6c5d7f545c4d5b784d481cf3cc1c3aa27ac5c42975781c9abc685a7d472d7efc",
+          "size": 48
+        },
+        {
+          "path": "media/f87b7ab2-adb5-442c-9df8-7acb628dce19.png",
+          "sha256": "c003849ef496026ad9a83975867f62d0a08dca14d47a8cc30ab4913436d6cc0a",
+          "size": 979
+        }
+      ],
+      "archiveSha256": "91c8d937b5a8b9ec7b56f8191ae945988b731be4178df97f95328b47e6d97ee6"
+    }
+  },
+  "originalDirectoryUnavailable": true,
+  "senderFilesUnchanged": true,
+  "checkedTables": {
+    "project_identity": 1,
+    "analysis": 4,
+    "measurement": 8,
+    "source_cell_provenance": 8,
+    "work_group": 1,
+    "sample": 1,
+    "thin_section": 1
+  },
+  "groupId": "c8e9ff38-50ca-400a-aa2b-d26221c2e9e1",
+  "groupAnalysisIds": [
+    "f3067995-5749-46d1-b0ee-c87d14ffc3da",
+    "760a6e22-6f44-4786-951a-c2b651bddc15"
+  ],
+  "openedRestoredDatabaseInNativeApplication": true,
+  "nativeRestoredImageDimensions": [
+    240,
+    160
+  ],
+  "invalidMediaHashRejected": true,
+  "damagedArchiveUnchanged": true,
+  "invalidDestinationAbsent": true,
+  "explicitReplacementPreservedExactBackup": true
+}
