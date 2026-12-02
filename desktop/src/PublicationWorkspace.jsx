@@ -5,7 +5,7 @@ import "./publicationWorkspace.css";
 const KINDS = { work_group: "Рабочие группы", calculation_run: "Кластеризация", formula_run: "Формулы минералов", plot_specification: "Раскладки" };
 const FORMATS = { svg: "SVG", pdf: "PDF", tiff: "TIFF", png: "PNG" };
 
-export function PublicationWorkspace({ load, pickFigure, check, exportZip, items, setItems, name, setName, settings, setSettings }) {
+export function PublicationWorkspace({ load, pickFigure, previewFigureFile, check, exportZip, items, setItems, name, setName, settings, setSettings }) {
   const [catalog, setCatalog] = useState(null);
   const [prepared, setPrepared] = useState(null);
   const [pending, setPending] = useState(false);
@@ -13,11 +13,17 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
   const [linkLayoutId, setLinkLayoutId] = useState("");
   const [figureFormat, setFigureFormat] = useState("pdf");
   const [previewTarget, setPreviewTarget] = useState({ id: "", panel: -1 });
-  const capturedFigures = items.filter((item) => item.kind === "plot_capture");
-  const previewFigure = capturedFigures.find((item) => item.draft_id === previewTarget.id) || capturedFigures[0];
+  const [filePreview, setFilePreview] = useState(null);
+  const figures = items.filter(({ kind }) => ["plot_capture", "svg_figure", "publication_figure"].includes(kind));
+  const previewFigure = figures.find((item) => item.draft_id === previewTarget.id) || figures[0];
   const previewPanel = previewFigure?.draft_id === previewTarget.id ? previewTarget.panel : -1;
   const previewSvg = previewFigure?.capture?.svg;
   const preview = useMemo(() => previewSvg ? plotSvgPreview(previewSvg, previewPanel) : null, [previewSvg, previewPanel]);
+  const sourcePath = previewFigure?.source_path;
+  const manifestFigure = prepared?.manifest.items[items.indexOf(previewFigure)]?.paths.find(path => path.startsWith("figures/"));
+  const sourceSha256 = sourcePath && prepared?.manifest.files.find(file => file.path === manifestFigure)?.sha256;
+  const currentFilePreview = sourcePath && sourceSha256 && filePreview?.path === sourcePath &&
+    filePreview?.sha256 === sourceSha256 ? filePreview : null;
   const lithos = settings.profile === "lithos";
   const selectedFormat = lithos ? figureFormat : "svg";
   useEffect(() => {
@@ -26,6 +32,18 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
       .catch((caught) => { if (active) setStatus({ error: caught.message }); });
     return () => { active = false; };
   }, [load]);
+  useEffect(() => {
+    if (!sourceSha256) return;
+    let active = true;
+    previewFigureFile(sourcePath, sourceSha256).then(result => {
+      if (active && result.source_sha256 === sourceSha256) {
+        setFilePreview({ path: sourcePath, sha256: sourceSha256, url: result.data_url });
+      }
+    }).catch(error => {
+      if (active) setFilePreview({ path: sourcePath, sha256: sourceSha256, error: error.message });
+    });
+    return () => { active = false; };
+  }, [sourcePath, sourceSha256, previewFigureFile]);
   const update = (next) => {
     setItems(next);
     setPrepared(null);
@@ -134,23 +152,31 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
         </li>)}</ol>
         {items.length === 0 && <p>Добавьте рабочую группу, расчёт или раскладку из библиотеки.</p>}
         <button className="primary-button" type="button" disabled={pending || !items.length || !name.trim()}
-          onClick={() => perform(async () => { setPrepared(null); setPrepared(await check(name, payload(), settings)); })}>Проверить пакет</button>
+          onClick={() => perform(async () => {
+            setPrepared(null);
+            setFilePreview(null);
+            setPrepared(await check(name, payload(), settings));
+          })}>Проверить пакет</button>
       </main>
       <aside className="publication-card">
         <h3>Проверка и экспорт</h3>
-        {preview && <section aria-label="Предпросмотр фигуры">
+        {previewFigure && <section aria-label="Предпросмотр фигуры">
           <h4>Предпросмотр фигуры</h4>
-          {capturedFigures.length > 1 && <label>Фигура<select value={previewFigure.draft_id}
+          {figures.length > 1 && <label>Фигура<select value={previewFigure.draft_id}
             onChange={(event) => setPreviewTarget({ id: event.target.value, panel: -1 })}>
-            {capturedFigures.map((figure) => <option key={figure.draft_id} value={figure.draft_id}>{figure.label}</option>)}
+            {figures.map((figure) => <option key={figure.draft_id} value={figure.draft_id}>{figure.label}</option>)}
           </select></label>}
-          {preview.labels.length > 1 && <label>Панель<select value={previewPanel}
+          {preview?.labels.length > 1 && <label>Панель<select value={previewPanel}
             onChange={(event) => setPreviewTarget({ id: previewFigure.draft_id, panel: Number(event.target.value) })}>
             <option value={-1}>Вся фигура</option>
             {preview.labels.map((label, index) => <option key={label} value={index}>Панель {label}</option>)}
           </select></label>}
-          <img className="publication-figure-preview" src={preview.url}
-            alt={previewPanel < 0 ? previewFigure.label : `${previewFigure.label}, панель ${preview.labels[previewPanel]}`} />
+          {preview && <img className="publication-figure-preview" src={preview.url}
+            alt={previewPanel < 0 ? previewFigure.label : `${previewFigure.label}, панель ${preview.labels[previewPanel]}`} />}
+          {sourcePath && (currentFilePreview?.url
+            ? <img className="publication-figure-preview" src={currentFilePreview.url} alt={previewFigure.label} />
+            : currentFilePreview?.error ? <p role="alert">{currentFilePreview.error}</p>
+            : <p role="status">{sourceSha256 ? "Загружаю предпросмотр…" : "Проверьте пакет, чтобы открыть приложенную фигуру."}</p>)}
         </section>}
         {prepared ? <>
           <p>Материалов · {prepared.manifest.items.length}</p>

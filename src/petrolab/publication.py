@@ -1,5 +1,6 @@
 """Local publication snapshots and deterministic ZIP export."""
 
+from base64 import b64encode
 from contextlib import closing
 import csv
 from hashlib import sha256
@@ -11,7 +12,7 @@ import re
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
@@ -31,6 +32,8 @@ from .work_groups import list_work_groups
 _LITHOS_WIDTHS = (90, 180)
 _LITHOS_RASTER_DPI = {"halftone": 300, "combination": 500, "line_art": 1000}
 _LITHOS_FORMATS = {".pdf": "PDF", ".tif": "TIFF", ".tiff": "TIFF", ".png": "PNG"}
+_LITHOS_FILE_LIMIT = 40 * 1024 * 1024
+_PREVIEW_EDGE = 720
 _CAPTURE_FORMATS = {"svg", "pdf", "tiff", "png"}
 
 
@@ -63,18 +66,14 @@ def _read_lithos_figure(path, width_mm, artwork):
     extension = Path(path).suffix.lower() if isinstance(path, str) else ""
     if extension not in _LITHOS_FORMATS:
         raise ImportCommandError("PUBLICATION_FIGURE_FORMAT", "Выберите файл PDF, TIFF или PNG.")
-    try:
-        with Path(path).open("rb") as stream:
-            data = stream.read(40 * 1024 * 1024 + 1)
-    except OSError as error:
-        raise ImportCommandError("PUBLICATION_FIGURE_UNSUPPORTED", "Не удалось прочитать файл фигуры.") from error
+    data = _read_figure_bytes(path, _LITHOS_FILE_LIMIT)
     checks, warnings = _check_lithos_figure(data, extension, width_mm, artwork)
     return data, checks, warnings
 
 
 def _check_lithos_figure(data, extension, width_mm, artwork):
     try:
-        if len(data) > 40 * 1024 * 1024:
+        if len(data) > _LITHOS_FILE_LIMIT:
             raise ImportCommandError("PUBLICATION_FIGURE_TOO_LARGE", "Фигура превышает 40 МиБ.")
         if extension == ".pdf":
             reader = PdfReader(BytesIO(data), strict=True)
@@ -329,13 +328,61 @@ def _derived_values_csv(runs):
 def _read_vector(path):
     if not isinstance(path, str) or not path or Path(path).suffix.lower() != ".svg":
         raise ImportCommandError("PUBLICATION_FIGURE_FORMAT", "Выберите фигуру в SVG.")
-    try:
-        with Path(path).open("rb") as file:
-            data = file.read(SVG_LIMIT + 1)
-    except OSError as error:
-        raise ImportCommandError("PUBLICATION_FIGURE_UNSUPPORTED", "Не удалось прочесть SVG.") from error
+    data = _read_figure_bytes(path, SVG_LIMIT)
     checked_svg(data)
     return data
+
+
+def _read_figure_bytes(path, maximum):
+    try:
+        with Path(path).open("rb") as file:
+            data = file.read(maximum + 1)
+    except OSError as error:
+        raise ImportCommandError("PUBLICATION_FIGURE_UNSUPPORTED", "Не удалось прочитать файл фигуры.") from error
+    if len(data) > maximum:
+        raise ImportCommandError("PUBLICATION_FIGURE_TOO_LARGE", f"Фигура превышает {maximum // (1024 * 1024)} МиБ.")
+    return data
+
+
+def preview_publication_figure(source_path, expected_sha256):
+    extension = Path(source_path).suffix.lower() if isinstance(source_path, str) else ""
+    if extension not in {".svg", *_LITHOS_FORMATS}:
+        raise ImportCommandError("PUBLICATION_FIGURE_FORMAT", "Формат фигуры не поддерживает предпросмотр.")
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", expected_sha256):
+        raise ValueError("publication_figure_sha256")
+    data = _read_figure_bytes(source_path, SVG_LIMIT if extension == ".svg" else _LITHOS_FILE_LIMIT)
+    if sha256(data).hexdigest() != expected_sha256:
+        raise ImportCommandError("PUBLICATION_CHANGED", "Файл фигуры изменился. Проверьте пакет снова.")
+    if extension == ".svg":
+        checked_svg(data)
+        return {"source_sha256": expected_sha256, "data_url": "data:image/svg+xml;base64," + b64encode(data).decode("ascii")}
+
+    from pypdfium2 import PdfDocument, PdfiumError
+
+    target = BytesIO()
+    try:
+        if extension == ".pdf":
+            with PdfDocument(data) as document:
+                if len(document) != 1:
+                    raise ValueError("expected one page")
+                with closing(document[0]) as page:
+                    width, height = page.get_size()
+                    if not all(isfinite(edge) and edge > 0 for edge in (width, height)):
+                        raise ValueError("invalid page dimensions")
+                    with closing(page.render(scale=_PREVIEW_EDGE / max(width, height))) as bitmap:
+                        with bitmap.to_pil() as image:
+                            image.save(target, format="PNG")
+        else:
+            with Image.open(BytesIO(data), formats=[_LITHOS_FORMATS[extension]]) as image:
+                if image.n_frames != 1 or image.width * image.height > 45_000_000:
+                    raise ValueError("unsupported raster size")
+                image.thumbnail((_PREVIEW_EDGE, _PREVIEW_EDGE))
+                with ImageOps.exif_transpose(image) as oriented, oriented.convert("RGBA") as preview:
+                    preview.save(target, format="PNG")
+    except (OSError, ValueError, PdfiumError, Image.DecompressionBombError) as error:
+        raise ImportCommandError("PUBLICATION_FIGURE_PREVIEW", "Не удалось показать файл фигуры.") from error
+    return {"source_sha256": expected_sha256,
+            "data_url": "data:image/png;base64," + b64encode(target.getvalue()).decode("ascii")}
 
 
 def _supplementary_data(database_path, ids):

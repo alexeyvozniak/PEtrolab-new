@@ -1,6 +1,7 @@
 from hashlib import sha256
+from base64 import b64decode
 import csv
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,7 +22,7 @@ from petrolab.media_import import create_analytical_point
 from petrolab.mineral_formulae import PYROXENE
 from petrolab.ndjson_service import handle_request
 from petrolab.plot_data import open_plot_specification, plot_catalog, query_analytical_point_plot, query_plot_data, save_plot_specification
-from petrolab.publication import capture_publication_plot, export_publication, prepare_publication
+from petrolab.publication import capture_publication_plot, export_publication, prepare_publication, preview_publication_figure
 from petrolab.sample_workspace import change_point_link
 from petrolab.work_groups import create_work_group
 
@@ -507,6 +508,16 @@ class PublicationPackageTests(unittest.TestCase):
             self.assertEqual(manifest["items"][0]["figure"]["effective_dpi"], 1016)
             self.assertEqual(manifest["items"][1]["figure"]["page_width_mm"], 90)
             self.assertTrue(any("PNG" in warning for warning in manifest["warnings"]))
+            for figure in (raster, pdf, preview):
+                original_figure = figure.read_bytes()
+                fingerprint = sha256(original_figure).hexdigest()
+                opened = preview_publication_figure(str(figure), fingerprint)
+                self.assertEqual(opened["source_sha256"], fingerprint)
+                scheme, payload = opened["data_url"].split(",", 1)
+                self.assertEqual(scheme, "data:image/png;base64")
+                with Image.open(BytesIO(b64decode(payload))) as thumbnail:
+                    self.assertLessEqual(max(thumbnail.size), 721)
+                self.assertEqual(figure.read_bytes(), original_figure)
             destination = root / "lithos.zip"
             export_publication(database, "Lithos", items, prepared["fingerprint"], str(destination), "lithos", 90)
             with ZipFile(destination) as archive:
@@ -568,6 +579,11 @@ class PublicationPackageTests(unittest.TestCase):
                 self.assertEqual({item["analysis_id"] for item in measurements}, set(ids))
                 self.assertIn("<1", [item["raw_token"] for item in measurements])
             figure.write_text(content.replace(">b<", ">c<"), encoding="utf-8")
+            with self.assertRaises(ImportCommandError) as changed_preview:
+                preview_publication_figure(str(figure), sha256(content.encode()).hexdigest())
+            self.assertEqual(changed_preview.exception.code, "PUBLICATION_CHANGED")
+            matching_preview = preview_publication_figure(str(figure), sha256(figure.read_bytes()).hexdigest())
+            self.assertEqual(b64decode(matching_preview["data_url"].split(",", 1)[1]), figure.read_bytes())
             with self.assertRaises(ImportCommandError) as changed:
                 export_publication(database, "Материалы", items, prepared["fingerprint"], str(root / "changed.zip"))
             self.assertEqual(changed.exception.code, "PUBLICATION_CHANGED")

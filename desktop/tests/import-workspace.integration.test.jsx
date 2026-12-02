@@ -83,6 +83,7 @@ beforeEach(async () => {
     if (command === "pick_media_folder") return mediaFolder;
     if (command === "pick_media_export_path") return join(folder, `copy-${args.name}`);
     if (command === "pick_publication_export_path") return join(folder, "petrolab-package.zip");
+    if (command === "pick_publication_figure") return queue.shift() || null;
     if (command === "pick_analysis_export_path") return join(folder, `selection.${args?.format || "xlsx"}`);
     if (command === "pick_plot_export_path") {
       const destination = join(folder, `diagram-${plotExports.length + 1}-${args.name}`);
@@ -1092,6 +1093,41 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   await screen.findByText(/Пакет сохранён: .*petrolab-package.zip/);
   expect(requests.find(({ command }) => command === "publication.capture_plot").payload.capture.panels).toHaveLength(1);
   expect((await readFile(join(folder, "petrolab-package.zip"))).subarray(0, 2).toString()).toBe("PK");
+}, 20000);
+
+test("publication previews the verified attached PDF without changing the package or source", async () => {
+  const raw = "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\nP1,20,30,50\nP2,10,80,10\n";
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+  await user.click(await enabledButton("Построение"));
+  await screen.findAllByRole("button", { name: "Выбрать точку P1" });
+  await user.click(screen.getByText("Сохранённые раскладки", { exact: true }));
+  await user.type(screen.getByLabelText("Название раскладки"), "Панели для PDF");
+  await user.click(await enabledButton("Сохранить раскладку"));
+  const path = await savePlot(user, 0, "PDF · векторный");
+  const pdf = await readFile(path);
+  queue = [path];
+  await user.click(await enabledButton("Публикации"));
+  await user.selectOptions(await screen.findByLabelText("Профиль журнала"), "lithos");
+  const layout = await screen.findByLabelText("Раскладка фигуры");
+  await user.selectOptions(layout, within(layout).getByRole("option", { name: "Панели для PDF" }));
+  await user.click(await enabledButton("Добавить файл PDF"));
+  await screen.findByText("Проверьте пакет, чтобы открыть приложенную фигуру.");
+  await user.type(screen.getByRole("textbox", { name: "Название пакета" }), "PDF QA");
+  await user.type(screen.getByRole("textbox", { name: "Подпись материала 1" }), "Фигура PDF");
+  await user.click(await enabledButton("Проверить пакет"));
+  const preview = within(await screen.findByRole("region", { name: "Предпросмотр фигуры" }));
+  expect((await preview.findByRole("img", { name: /diagram-.*\.pdf/ })).getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+  expect(requests.filter(({ command }) => command === "publication.preview_figure").length).toBe(1);
+  await user.click(await enabledButton("Собрать ZIP"));
+  await screen.findByText(/Пакет сохранён: .*petrolab-package.zip/);
+  expect(await readFile(path)).toEqual(pdf);
+  expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
 test("reviewing a cross-file match allows one save to import both included files", async () => {

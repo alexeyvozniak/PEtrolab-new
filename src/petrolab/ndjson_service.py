@@ -52,7 +52,7 @@ from .statistics_service import list_calculation_runs, open_calculation_run, rev
 from .formula_service import list_formula_methods, list_formula_runs, open_formula_run, review_formula, run_formula
 from .publication import (
     capture_publication_media, capture_publication_plot, capture_publication_table, export_publication,
-    prepare_publication, publication_catalog,
+    prepare_publication, preview_publication_figure, publication_catalog,
 )
 from .project_archive import check_project_archive_export, export_project_archive, inspect_project_archive, restore_project_archive
 from .workspace_snapshots import (
@@ -377,6 +377,9 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "publication.prepare": lambda params: {"result": prepare_publication(
         _project_database_path(params), params.get("name"), params.get("items"),
         params.get("profile", "neutral"), params.get("width_mm"),
+    )},
+    "publication.preview_figure": lambda params: {"result": preview_publication_figure(
+        params.get("source_path"), params.get("expected_sha256"),
     )},
     "publication.export": lambda params: {"result": export_publication(
         _project_database_path(params), params.get("name"), params.get("items"),

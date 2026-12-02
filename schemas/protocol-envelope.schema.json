@@ -32,6 +32,7 @@
         "statistics.run.open",
         "publication.catalog",
         "publication.prepare",
+        "publication.preview_figure",
         "publication.export",
         "project.archive.export",
         "project.archive.check_export",
