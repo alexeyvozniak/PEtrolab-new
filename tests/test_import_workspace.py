@@ -125,8 +125,12 @@ class ImportWorkspaceTests(unittest.TestCase):
                 WHEN NEW.display_name = 'second.csv'
                 BEGIN SELECT RAISE(ABORT, 'second source failed'); END
             """)
-        with self.assertRaisesRegex(sqlite3.IntegrityError, 'second source failed'):
-            self.call('commit')
+        with patch('petrolab.ndjson_service.WORKSPACES', self.store):
+            failed = handle_request({'protocol_version': '1.0', 'request_id': str(uuid.uuid4()),
+                'command': 'import.workspace.commit', 'payload': {'workspace_id': workspace_id,
+                'expected_revision': self.current['session']['draft_revision']}})
+        self.assertEqual(failed['error']['code'], 'WORKSPACE_COMMIT_FAILED')
+        self.assertIn('Черновик сохранён', failed['error']['message'])
         self.assertIn(workspace_id, self.store.sessions)
         with closing(sqlite3.connect(database)) as connection:
             for table in ('source_file', 'analysis', 'measurement', 'import_batch', 'sample'):

@@ -259,7 +259,7 @@ function RawPreview({ preview, state, loading, error, onNavigate, focusIssue, se
   );
 }
 
-function BlockCard({ section, index, preview, value, busy, onChange, focusIssue, semanticTools, annotations, onSemanticDecision }) {
+function BlockCard({ section, index, preview, value, busy, sourceExcluded, onChange, focusIssue, semanticTools, annotations, onSemanticDecision }) {
   const transposed = value.orientation === "columns_are_analyses";
   const context = section.unit_context;
   const invalid = invalidState(value);
@@ -360,7 +360,7 @@ function BlockCard({ section, index, preview, value, busy, onChange, focusIssue,
           </div>
         </div>
         <div className="block-confidence">
-          {value.enabled ? <><CheckCircle size={17} weight="fill" /> импортируется</> : "пропущена"}
+          {sourceExcluded ? "файл исключён" : value.enabled ? <><CheckCircle size={17} weight="fill" /> импортируется</> : "пропущена"}
         </div>
       </div>
 
@@ -408,7 +408,7 @@ function BlockCard({ section, index, preview, value, busy, onChange, focusIssue,
   );
 }
 
-export function ImportBlockReview({ recipe, previews = {}, activeBlockId = null, busy, onApply, onDirtyChange, focusedIssue = null, semanticTools, onSemanticDecision }) {
+export function ImportBlockReview({ recipe, previews = {}, activeBlockId = null, busy, sourceExcluded = false, onApply, onDirtyChange, focusedIssue = null, semanticTools, onSemanticDecision }) {
   const [draft, setDraft] = useState(() => Object.fromEntries(recipe.sections.map((section) => [section.block_id, stateFor(section)])));
   const timers = useRef(new Map());
 
@@ -468,7 +468,7 @@ export function ImportBlockReview({ recipe, previews = {}, activeBlockId = null,
           <b>Исходная таблица</b>
           <span>Сначала смотри на Excel. Настройки структуры спрятаны ниже таблицы и нужны только если автоматическое распознавание ошиблось.</span>
         </div>
-        <span>Включено: <b>{enabledCount}</b> из {recipe.sections.length}</span>
+        <span>Включено: <b>{sourceExcluded ? 0 : enabledCount}</b> из {recipe.sections.length}</span>
       </div>
       <div className="block-card-list">
         {visibleSections.map((section) => (
@@ -480,6 +480,7 @@ export function ImportBlockReview({ recipe, previews = {}, activeBlockId = null,
             index={recipe.sections.findIndex((item) => item.block_id === section.block_id)}
             preview={previews[section.block_id]}
             value={draft[section.block_id] || stateFor(section)}
+            sourceExcluded={sourceExcluded}
             busy={busy}
             focusIssue={focusedIssue && (
               (focusedIssue.block_id && focusedIssue.block_id === section.block_id)

@@ -1,0 +1,106 @@
+{
+  "rolledBack": {
+    "counts": {
+      "source_file": 0,
+      "analysis": 0,
+      "measurement": 0,
+      "import_batch": 0,
+      "source_cell_provenance": 0
+    },
+    "integrity": "ok",
+    "foreign_keys": [],
+    "commits": [],
+    "rows": []
+  },
+  "committed": {
+    "counts": {
+      "source_file": 2,
+      "analysis": 4,
+      "measurement": 8,
+      "import_batch": 2,
+      "source_cell_provenance": 8
+    },
+    "integrity": "ok",
+    "foreign_keys": [],
+    "commits": [
+      "de24a0f1-c858-4f11-b79a-235dc16495ab",
+      "de24a0f1-c858-4f11-b79a-235dc16495ab"
+    ],
+    "rows": [
+      [
+        "queue-a.csv",
+        2,
+        "FeO",
+        "wt.%",
+        "<DL",
+        "below_detection_limit"
+      ],
+      [
+        "queue-a.csv",
+        2,
+        "SiO2",
+        "wt.%",
+        "41",
+        "numeric"
+      ],
+      [
+        "queue-a.csv",
+        3,
+        "FeO",
+        "wt.%",
+        "5",
+        "numeric"
+      ],
+      [
+        "queue-a.csv",
+        3,
+        "SiO2",
+        "wt.%",
+        "42",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        2,
+        "FeO",
+        "wt.%",
+        "6",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        2,
+        "SiO2",
+        "wt.%",
+        "45",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        3,
+        "FeO",
+        "wt.%",
+        "7",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        3,
+        "SiO2",
+        "wt.%",
+        "46",
+        "numeric"
+      ]
+    ]
+  },
+  "restoredSkipDecision": true,
+  "sourcesVerified": [
+    "d895b5b64102a3e18021f3a611adac1a59807d1a66c5ea4d8132a7ec6102cf9c",
+    "6c5d7f545c4d5b784d481cf3cc1c3aa27ac5c42975781c9abc685a7d472d7efc"
+  ],
+  "application": "Windows Tauri development build with Python service",
+  "excludedFileShowsZeroIncludedTables": true,
+  "localizedFailureShownWithoutPreviousSuccess": true,
+  "managedCopiesAfterFailure": 0,
+  "reopenedAnalysisCount": 4
+}
