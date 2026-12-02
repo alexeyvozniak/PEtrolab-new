@@ -1,0 +1,65 @@
+{
+  "service_sha256": "ddbe5013c197e0a3eefe8e963172e30c775a296b568c4d8549f269d9f24f545c",
+  "source_figure_sha256": "ff33e303a270ba1e39b304d2ffdbe029b8c124852f6295ef6cc929463b5c6890",
+  "fixture_csv_sha256": "105bfa0b7724a049b20c359f41e0e7fe2af487844a442c2070f90d6b46dc4436",
+  "formats": {
+    "pdf": {
+      "format": "PDF",
+      "number": 1,
+      "page_width_mm": 180.0,
+      "target_width_mm": 180,
+      "file": "figures/Figure_01.pdf",
+      "sha256": "af920de1a6eb526f060df2da95ba82cb7508479dca2b51d19d54f8deef3d2332",
+      "editable_labels": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "embedded_fonts": 1
+    },
+    "png": {
+      "artwork": "combination",
+      "effective_dpi": 600.0,
+      "format": "PNG",
+      "height_px": 2589,
+      "minimum_dpi": 500,
+      "number": 2,
+      "target_width_mm": 180,
+      "width_px": 4252,
+      "file": "figures/Figure_02.png",
+      "sha256": "99a80fdb268294ae2781bc0c839ebe9af7712b180ab74255626e839e42a1fb94",
+      "file_dpi": 600
+    },
+    "tiff": {
+      "artwork": "line_art",
+      "effective_dpi": 1000.05,
+      "format": "TIFF",
+      "height_px": 4314,
+      "minimum_dpi": 1000,
+      "number": 3,
+      "target_width_mm": 180,
+      "width_px": 7087,
+      "file": "figures/Figure_03.tiff",
+      "sha256": "03f7669a84ab938c5b03c5b97b24fe8a82e7080da9656cc4c887b360132d603a",
+      "file_dpi": 1000
+    },
+    "svg": {
+      "sha256": "ff33e303a270ba1e39b304d2ffdbe029b8c124852f6295ef6cc929463b5c6890",
+      "panel_groups": [
+        "panel-a",
+        "panel-b",
+        "panel-c",
+        "panel-d"
+      ]
+    }
+  },
+  "archive_sha256": "109adb044853f9ab96aebbfdc259513463c1b66604163a6f8bea2776010f5369",
+  "archive_files": 11,
+  "unchanged_analyses": true,
+  "unchanged_csv": true,
+  "identical_repeat_zip": true,
+  "censored_raw_token": "<0.5",
+  "line_art_600_dpi_rejected": true,
+  "linked_fixture_analysis_count": 2
+}
