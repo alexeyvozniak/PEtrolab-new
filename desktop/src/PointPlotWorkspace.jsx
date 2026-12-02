@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalculatedAxisEditor } from "./CalculatedAxisEditor";
-import { axisKey, compatibleTernaryAxes, PlotCanvas } from "./PlotWorkspace";
+import { axisKey, compatibleTernaryAxes, initialPlotExport, PlotCanvas, PlotExport, plotExportPanels } from "./PlotWorkspace";
+import { buildPlotSvg } from "./plotSvg";
 
 const axisLabel = axis => [axis.field, axis.unit, axis.measurement_set, axis.method].filter(Boolean).join(" · ");
 const firstAxes = (catalog, kind) => kind === "binary" ? catalog.slice(0, 2) : compatibleTernaryAxes(catalog);
@@ -18,7 +19,7 @@ const reasons = {
   zero_component_sum: "Сумма компонентов равна нулю",
 };
 
-function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, update, selectedIds, setSelectedIds }) {
+function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, update, selectedIds, setSelectedIds, openExport, exportBusy }) {
   const [response, setResponse] = useState(null);
   const current = response?.panel === panel && response.load === loadProjection ? response : null;
   useEffect(() => {
@@ -59,7 +60,11 @@ function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, updat
   });
   const labelFor = (point, index) => [point.sample_name, point.point_name].filter(Boolean).join(" · ") || `Точка ${index + 1}`;
   return <article className="plot-panel point-bound-panel">
-    <h3>{panel.axes.map(axis => axis.field).join(" / ")}</h3>
+    <header className="point-plot-panel-header">
+      <h3>{panel.axes.map(axis => axis.field).join(" / ")}</h3>
+      <button type="button" className="outline-button" disabled={exportBusy || !markers.length}
+        onClick={() => openExport(panel.id)}>Выгрузить панель</button>
+    </header>
     <div className="point-registry-filters">
       <label>Тип диаграммы<select value={panel.kind} onChange={event => {
         const kind = event.target.value;
@@ -107,7 +112,7 @@ function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, updat
   </article>;
 }
 
-export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts,
+export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog, loadProjection, saveLayout, openLayout, loadLayouts, onExport, onAddPublication,
   selectedIds, setSelectedIds, hiddenAnalysisIds, hiddenSourceIds, onBack }) {
   const [catalog, setCatalog] = useState([]);
   const [points, setPoints] = useState(null);
@@ -120,6 +125,9 @@ export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog,
   const [layoutId, setLayoutId] = useState("");
   const [status, setStatus] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [exportOptions, setExportOptions] = useState(null);
+  const [exportBusy, setExportBusy] = useState(false);
+  const grid = useRef(null);
   useEffect(() => {
     let active = true;
     Promise.all(inputPoints.map(async point => ({ ...point, analyses: await loadPoint(point.analytical_point_id) })))
@@ -150,6 +158,44 @@ export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog,
     } catch (error) { setStatus({ error: error.message }); }
     finally { setSaving(false); }
   };
+  const openExport = panelId => {
+    setStatus(null);
+    setExportOptions(initialPlotExport(panelId, grid.current, panels, "PetroLab-linked-points"));
+  };
+  const submitExport = async event => {
+    event.preventDefault();
+    if (exportBusy) return;
+    const requested = plotExportPanels(grid.current, panels, exportOptions);
+    if (!requested.length || requested.some(({ svg }) => !svg)) {
+      setStatus({ error: "Для выгрузки на каждой выбранной панели нужна хотя бы одна построенная точка." });
+      return;
+    }
+    const { format, name, width, dpi, labels, showLabel, labelPosition, includeCsv, caption } = exportOptions;
+    setExportBusy(true);
+    setStatus(null);
+    try {
+      const svg = buildPlotSvg(requested, { showLabel: requested.length > 1 || showLabel,
+        alphabet: labels.split("-")[0], uppercase: labels.endsWith("-upper"), labelPosition });
+      const base = name.trim().replace(/\.(svg|pdf|png|tiff?)$/i, "") || "PetroLab-linked-points";
+      if (event.nativeEvent.submitter?.value === "package") {
+        await onAddPublication({ name: base, format, svg, width_mm: width, dpi, include_csv: includeCsv,
+          analysis_ids: null, colors: {}, layers: [], hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds,
+          panels: requested.map(({ panelIndex, svg: canvas }) => ({
+            ...panels[panelIndex], projection_sha256: canvas.dataset.plotProjection,
+          })),
+        }, caption);
+        setExportOptions(null);
+        setStatus({ note: "Фигура добавлена в пакет." });
+        return;
+      }
+      const file = await onExport(svg, { format, width, dpi, name: `${base}.${format}` });
+      if (file) {
+        setExportOptions(null);
+        setStatus({ note: `Сохранено: ${file}` });
+      }
+    } catch (error) { setStatus({ error: error.message }); }
+    finally { setExportBusy(false); }
+  };
   return <section className="sample-workspace">
     <button type="button" className="outline-button" onClick={onBack}>Назад к связям</button>
     <h2>Одна точка — одно наблюдение</h2>
@@ -166,14 +212,23 @@ export function PointPlotWorkspace({ input, updateDraft, loadPoint, loadCatalog,
       </select></label>
       <button type="button" className="outline-button" disabled={!layoutId} onClick={() =>
         openLayout(layoutId).catch(error => setStatus({error: error.message}))}>Открыть раскладку</button>
+      <button type="button" className="outline-button" disabled={exportBusy || !points || !panels.length}
+        onClick={() => openExport(null)}>Выгрузить раскладку</button>
     </form>
     {status && <p role={status.error ? "alert" : "status"}>{status.error || status.note}</p>}
     {!points && !status?.error && <p role="status">Загружаю источники осей…</p>}
     {points && !panels.length && <p>Для первой панели нужны два доступных поля.</p>}
-    {points && panels.map(panel => <BoundPanel key={panel.id} panel={panel} points={points} catalog={catalog} loadCatalog={loadCalculationCatalog}
-      loadProjection={loadProjection} selectedIds={selectedIds} setSelectedIds={setSelectedIds}
-      update={next => updateDraft(current => ({ ...current,
-        panels: current.panels.map(item => item.id === next.id ? next : item) }))} />)}
+    <div className={exportOptions ? "plot-content-export" : undefined}>
+      <div ref={grid} className="point-plot-panels">
+        {points && panels.map(panel => <BoundPanel key={panel.id} panel={panel} points={points} catalog={catalog}
+          loadCatalog={loadCalculationCatalog} loadProjection={loadProjection} selectedIds={selectedIds} setSelectedIds={setSelectedIds}
+          openExport={openExport} exportBusy={exportBusy}
+          update={next => updateDraft(current => ({ ...current,
+            panels: current.panels.map(item => item.id === next.id ? next : item) }))} />)}
+      </div>
+      {exportOptions && <PlotExport options={exportOptions} panels={panels} pending={exportBusy} submit={submitExport} canAddPublication={Boolean(onAddPublication)}
+        close={() => setExportOptions(null)} onChange={values => setExportOptions(current => ({ ...current, ...values }))} />}
+    </div>
     <button type="button" className="outline-button" disabled={!points || catalog.length < 2 || panels.length >= 32} onClick={() => {
       const axes = firstAxes(catalog, "binary");
       const panel = { id: crypto.randomUUID(), kind: "binary", axes, point_bindings: blankBindings(points, 2) };

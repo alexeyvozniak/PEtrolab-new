@@ -1,0 +1,67 @@
+{
+  "analyticPointId": "20b55a9e-8a8f-4a94-92fa-63e7fe145bbc",
+  "layoutId": "c03d3797-ed2d-4931-bacf-d57bc1ddff18",
+  "values": [
+    5,
+    0.5451203392465209
+  ],
+  "axisInputs": [
+    {
+      "field": "SiO2 / MgO",
+      "analysis_id": "ba6eaf2b-f2f5-4a26-9745-36d2fcfe334d",
+      "reason": null,
+      "measurements": [
+        {
+          "measurement_id": "79afff7c-3fc1-4b1a-9008-47e942395a34",
+          "raw_token": "40",
+          "unit": "wt.%",
+          "value_status": "numeric",
+          "reported_fe_form": null
+        },
+        {
+          "measurement_id": "fcb92a5b-9036-4062-820f-9759f479b720",
+          "raw_token": "8",
+          "unit": "wt.%",
+          "value_status": "numeric",
+          "reported_fe_form": null
+        }
+      ]
+    },
+    {
+      "field": "apfu.Mg",
+      "reason": null,
+      "run_id": "585b4063-848d-4099-ae2e-76dc1072743a",
+      "method_id": "formula.pyroxene.6o",
+      "method_version": "1.0.0",
+      "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+      "input_fingerprint": "1a819df33b8e74fcb625586472d28dcc644265ba4b80eb5a0760b2825c5c36de",
+      "input_measurement_ids": [
+        "3a0ece70-fc1a-4d5a-bf63-48c1ed8e08e5",
+        "63a12dd3-9dd4-4aa2-bc9d-535bed19f483",
+        "8551bd7d-f112-4739-82d7-50782040531e",
+        "85826ef5-1f8a-4994-8bb8-616294a06bac"
+      ],
+      "oxygen_basis": 6,
+      "cation_basis": null,
+      "derived_value_id": "abb69da2-90cc-4af0-98bd-baa93301d2e1",
+      "analysis_id": "68e42126-5dc1-4cb1-a878-47b61090ff17"
+    }
+  ],
+  "sourceSha256": "0d69c2a8bc861a3774786a9ca1035fa7af9021b7d3e42a7201ce267fac991cb5",
+  "publicationSha256": "ab8eab965c66d8bbb37cbc683a4f6a345535407620a2573d92e1c183c17b2e2a",
+  "publishedAnalysisIds": [
+    "ba6eaf2b-f2f5-4a26-9745-36d2fcfe334d",
+    "68e42126-5dc1-4cb1-a878-47b61090ff17"
+  ],
+  "filesVerified": [
+    "materials/01-plot_capture.json",
+    "figures/01-plot_capture.svg",
+    "data/01-plot_capture.csv",
+    "data/analyses.jsonl",
+    "data/measurements.jsonl",
+    "README.md"
+  ],
+  "staleProjectionRejected": true,
+  "nativePublicationSha256": "83c92078c59afd6e4df2afb667916e513e2e928b9f78625ce0d2514b81154c95",
+  "axisStatusVerifiedOnNativeFixture": true
+}
