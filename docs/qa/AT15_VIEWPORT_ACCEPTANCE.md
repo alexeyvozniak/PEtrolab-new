@@ -8,6 +8,12 @@
 
 С эталоном сверены границы таблицы и правой области диаграмм. В текущем окне ширина областей зависит от боковой навигации PetroLab. [Эталон](../design/reference/screens/analyses-approved-v1.png) · [До исправления](screenshots/at15-analyses-boundary/AT-15-1440x900-before.png) · [1280×800](screenshots/at15-analyses-boundary/AT-15-1280x800-analyses.png) · [1440×900](screenshots/at15-analyses-boundary/AT-15-1440x900-analyses.png) · [1920×1080](screenshots/at15-analyses-boundary/AT-15-1920x1080-analyses.png) · [Замеры до](screenshots/at15-analyses-boundary/before.json) · [Замеры после](screenshots/at15-analyses-boundary/acceptance.json)
 
+## Масштаб отрисовки и клавиатура
+
+В Windows WebView проверены параметры 1536×864 при 1,25× и 1280×720 при 1,50×. Оба снимка имеют размер 1920×1080 пикселей. Команды и область прокрутки остаются внутри центральной колонки. Два предпросмотра диаграмм видны справа. Это эмуляция масштаба отрисовки. Проверка системного DPI и переноса окна между мониторами остаётся открытой. [125%](screenshots/at15-render-scale/AT-15-render-scale-125.png) · [150%](screenshots/at15-render-scale/AT-15-render-scale-150.png)
+
+При 150% пробел отметил A0000001. Ctrl+F перевёл фокус в поиск. Фильтр по A0000002 скрыл отмеченную строку. Esc в поиске восстановил строку с прежним отбором. Стрелка вниз открыла A0000002 в инспекторе и сохранила A0000001 в отборе. Ctrl+K открыл быстрые команды с фокусом в поиске, Esc закрыл диалог. Исходная книга осталась побайтово прежней. [Фильтр](screenshots/at15-render-scale/AT-16-keyboard-filter.png) · [Быстрые команды](screenshots/at15-render-scale/AT-15-keyboard-commands.png) · [Замеры](screenshots/at15-render-scale/scaled-acceptance.json)
+
 ## Предыдущие замеры
 
 Проверены «Обзор», «Анализы», «Поиск» и «Построение» в локальной нативной сборке Windows с KDE. Проект содержал семь синтетических анализов, два типа диаграмм и один источник CSV. Размеры заданы для области WebView при масштабе 1×. У нативного окна задан минимум 1180×800. Размер 390×844 проверен эмуляцией WebView. Исходный CSV совпал побайтово.

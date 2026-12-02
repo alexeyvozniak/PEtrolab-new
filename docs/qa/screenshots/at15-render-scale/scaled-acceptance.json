@@ -1,0 +1,35 @@
+{
+  "viewports": [
+    {
+      "width": 1536,
+      "height": 864,
+      "dpr": 1.25,
+      "table_right": 1191,
+      "preview_left": 1191,
+      "preview_right": 1521,
+      "toolbar_right": 1180,
+      "scroll_right": 1181,
+      "projections": 2
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1.5,
+      "table_right": 985,
+      "preview_left": 985,
+      "preview_right": 1265,
+      "toolbar_right": 974,
+      "scroll_right": 975,
+      "projections": 2
+    }
+  ],
+  "input_paths": [
+    "Space selects A0000001",
+    "Ctrl+F focuses search",
+    "Escape clears query and preserves selection",
+    "ArrowDown opens A0000002",
+    "Ctrl+K and Escape open and close command palette"
+  ],
+  "source_sha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592",
+  "source_unchanged": true
+}

@@ -482,7 +482,7 @@ test("AT-08 excludes only the focused source from both plots and restores it fro
   render(<App />);
   await user.click(await enabledButton("Поиск"));
   const focus = async (label) => user.click(await screen.findByRole("cell", { name: label, exact: true }));
-  const point = (label) => screen.queryAllByRole("button", { name: `Выбрать точку ${label}` });
+  const points = (label) => screen.queryAllByRole("button", { name: `Выбрать точку ${label}` });
   const plotAll = async () => {
     await user.click(screen.getByText("Отметки", { exact: true }));
     await user.click(await enabledButton("Выбрать весь результат · 2"));
@@ -494,8 +494,8 @@ test("AT-08 excludes only the focused source from both plots and restores it fro
   await user.click(await enabledButton("Исключить источник из графиков"));
   await screen.findByText(/Найдено анализов: 2\. Отмечено: 1\. В отборе: 1/);
   await plotAll();
-  await waitFor(() => expect(point("P2")).toHaveLength(2));
-  expect(point("P1")).toHaveLength(0);
+  await waitFor(() => expect(points("P2").length).toBe(2));
+  expect(points("P1").length).toBe(0);
   expect(requests.filter(({ command }) => command === "plot_data.query")
     .every(({ payload }) => payload.hidden_source_ids.length === 1 && payload.hidden_source_ids[0] === excluded.source_id)).toBe(true);
   expect(screen.getByText("Выбранные анализы · 1")).toBeTruthy();
@@ -508,9 +508,11 @@ test("AT-08 excludes only the focused source from both plots and restores it fro
   await focus("P1");
   await user.click(await enabledButton("Вернуть источник на графики"));
   await plotAll();
-  await waitFor(() => expect(point("P1")).toHaveLength(2));
-  expect(point("P2")).toHaveLength(2);
-  expect(point("P1").every((node) => node.getAttribute("aria-pressed") === "true")).toBe(true);
+  await waitFor(() => {
+    expect(points("P1").length).toBe(2);
+    expect(points("P2").length).toBe(2);
+    expect(points("P1").every((node) => node.getAttribute("aria-pressed") === "true")).toBe(true);
+  });
   // The dock remains expanded when returning to the same plot workspace.
   expect(screen.getByRole("button", { name: "Свернуть таблицу" }).getAttribute("aria-expanded")).toBe("true");
   expect(within(await screen.findByRole("table", { name: "Таблица выбранных анализов" })).getByText("Не скрыт")).toBeTruthy();
