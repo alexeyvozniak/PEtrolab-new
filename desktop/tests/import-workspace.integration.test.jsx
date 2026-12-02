@@ -1050,6 +1050,15 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   const svg = new DOMParser().parseFromString(await readFile(await savePlot(user), "utf8"), "image/svg+xml");
   expect(svg.querySelectorAll("polygon")).toHaveLength(2);
   expect([...svg.querySelectorAll("polygon")].every(p=>p.getAttribute("fill")==="none" && p.getAttribute("stroke")==="#123456" && p.getAttribute("stroke-width")==="2")).toBe(true);
+  expect(svg.querySelector("text")).not.toBeNull();
+  await user.click(await enabledButton("Выгрузить раскладку"));
+  await user.click(await enabledButton("Сохранить SVG с текстом в кривых"));
+  await screen.findByText(/Сохранено: .*?-curves\.svg/);
+  const outlined = new DOMParser().parseFromString(await readFile(plotExports.at(-1), "utf8"), "image/svg+xml");
+  expect(outlined.querySelector("text, clipPath, mask, foreignObject, image")).toBeNull();
+  expect([...outlined.querySelectorAll("g[id^='panel-']")].map(group => group.id)).toEqual(["panel-a", "panel-b"]);
+  expect(outlined.querySelectorAll("polygon")).toHaveLength(2);
+  expect(outlined.querySelector("path[transform*='matrix(']")).not.toBeNull();
   await user.selectOptions(layer.getByLabelText("Оформление облака"),"fill");
   expect([...container.querySelectorAll(".plot-field")].every(p=>p.getAttribute("stroke")==="none")).toBe(true);
   await user.selectOptions(layer.getByLabelText("Оформление облака"),"both");

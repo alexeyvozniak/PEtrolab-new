@@ -123,8 +123,8 @@ export const pickImportFile = () => desktopInvoke("pick_import_file");
 export const openExternalUrl = (url) => desktopInvoke("open_external_url", { url });
 export const pickAnalysisExportPath = (format = "xlsx") => desktopInvoke("pick_analysis_export_path", { format });
 export const pickPlotExportPath = (name) => desktopInvoke("pick_plot_export_path", { name });
-export const exportPlot = (svg, { format, width, dpi }, outputPath) => invokePetrolab("plot.export", {
-  svg, format, width_mm: width, dpi, output_path: outputPath,
+export const exportPlot = (svg, { format, width, dpi, outlineText = false }, outputPath) => invokePetrolab("plot.export", {
+  svg, format, width_mm: width, dpi, output_path: outputPath, ...(outlineText ? { outline_text: true } : {}),
 });
 export const exportAnalysisSelection = (projectDatabasePath, analysisIds, outputPath, format = "xlsx") =>
   invokePetrolab(format === "csv" ? "analysis.selection.export_csv" : "analysis.selection.export_xlsx", {

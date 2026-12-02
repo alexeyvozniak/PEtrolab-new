@@ -1,0 +1,28 @@
+{
+  "app_version": "Версия 23.1.0.389",
+  "files": [
+    {
+      "name": "petrolab-four-panels.svg",
+      "top_level": 4,
+      "counts": {
+        "3": 30,
+        "7": 8,
+        "6": 31,
+        "2": 12
+      },
+      "power_clips": 0,
+      "sha256": "ff33e303a270ba1e39b304d2ffdbe029b8c124852f6295ef6cc929463b5c6890"
+    },
+    {
+      "name": "petrolab-four-panels-curves.svg",
+      "top_level": 4,
+      "counts": {
+        "3": 61,
+        "7": 8,
+        "2": 12
+      },
+      "power_clips": 0,
+      "sha256": "7824fdb1856e91e8023469fa06b6dc3e7aad4da9fab5fbdc9cf670ae1a6751f0"
+    }
+  ]
+}

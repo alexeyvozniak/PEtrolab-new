@@ -702,6 +702,8 @@ export function PlotExport({ options, onChange, panels, pending, close, submit, 
       <button type="submit" className="primary-button" disabled={pending || !options.name.trim() || count === 0}>
         {pending ? "Подготавливаю…" : "Сохранить графики"}
       </button>
+      {options.format === "svg" && <button type="submit" value="outline" className="outline-button"
+        disabled={pending || !options.name.trim() || count === 0}>Сохранить SVG с текстом в кривых</button>}
       {canAddPublication && <button type="submit" value="package" className="outline-button"
         disabled={pending || !options.name.trim() || count === 0}>Добавить в пакет</button>}
     </div>
@@ -1083,7 +1085,8 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   };
   const submitExport = async (event) => {
     event.preventDefault();
-    const addToPackage = event.nativeEvent.submitter?.value === "package";
+    const action = event.nativeEvent.submitter?.value;
+    const addToPackage = action === "package";
     const { scope, panelId, visibleIds, name, format, labels, caption, includeCsv, ...options } = exportOptions;
     const requested = plotExportPanels(grid.current, displayedPanels, { scope, panelId, visibleIds });
     if (!requested.length || requested.some(({ svg }) => !svg)) {
@@ -1115,7 +1118,9 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
         setExportOptions(null);
         return;
       }
-      const file = await onExport(svg, { ...options, format, name: `${base || "PetroLab-plot"}.${format}` });
+      const outlineText = format === "svg" && action === "outline";
+      const file = await onExport(svg, { ...options, format, outlineText,
+        name: `${base || "PetroLab-plot"}${outlineText ? "-curves" : ""}.${format}` });
       if (file) {
         setExportStatus({ notice: `Сохранено: ${file}` });
         setExportOptions(null);

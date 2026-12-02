@@ -1,0 +1,10 @@
+{
+  "service_sha256": "9c6d945095fe8a94d4ebb412ee14e468d6b3a1d721aa2efa0cbb0742107298bf",
+  "source_svg_sha256": "ff33e303a270ba1e39b304d2ffdbe029b8c124852f6295ef6cc929463b5c6890",
+  "curves_svg_sha256": "7824fdb1856e91e8023469fa06b6dc3e7aad4da9fab5fbdc9cf670ae1a6751f0",
+  "groups": 4,
+  "unchanged_editable_svg": true,
+  "matches_reference_curves": true,
+  "unavailable_glyph_rejected": true,
+  "source_unchanged": true
+}

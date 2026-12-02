@@ -6,6 +6,7 @@ from io import BytesIO
 from math import ceil, isfinite
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from unicodedata import bidirectional, combining, normalize
 from xml.etree import ElementTree
 
 from .import_preview import ImportCommandError
@@ -21,6 +22,7 @@ _SVG_ATTRIBUTES = {
 }
 _EXTENSIONS = {"svg": {".svg"}, "pdf": {".pdf"}, "png": {".png"}, "tiff": {".tif", ".tiff"}}
 _FONT = "PetroLabSans"
+_FONT_FILE = Path(__file__).with_name("assets") / "DejaVuSans.ttf"
 
 
 def checked_svg(data):
@@ -53,7 +55,7 @@ def _render_pdf(root, size):
     from reportlab.pdfgen.canvas import Canvas
     from svglib.svglib import register_font, svg2rlg
 
-    _, registered = register_font(_FONT, str(Path(__file__).with_name("assets") / "DejaVuSans.ttf"))
+    _, registered = register_font(_FONT, str(_FONT_FILE))
     if not registered:
         raise RuntimeError("Missing plot export font")
     for label in root.iter(_SVG + "text"):
@@ -70,6 +72,72 @@ def _render_pdf(root, size):
     return target.getvalue()
 
 
+def _outline_svg_text(root):
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+
+    def unsupported():
+        return ImportCommandError("PLOT_EXPORT_OUTLINE_TEXT",
+                                  "В подписи есть символы или настройки, которые нельзя перевести в кривые. Сохраните SVG с текстом.")
+
+    with TTFont(_FONT_FILE) as font:
+        glyphs = font.getGlyphSet()
+        cmap = font.getBestCmap()
+        kerning = font["kern"].kernTables[0].kernTable
+        em = font["head"].unitsPerEm
+        for parent in (root, *root.findall(_SVG + "g")):
+            children = []
+            for label in parent:
+                if label.tag != _SVG + "text":
+                    children.append(label)
+                    continue
+                text = normalize("NFC", label.text or "")
+                anchor = label.get("text-anchor", "start")
+                if (anchor not in {"start", "middle", "end"} or
+                        any(ord(char) not in cmap or combining(char) or bidirectional(char) in {"R", "AL", "AN"}
+                            for char in text)):
+                    raise unsupported()
+                try:
+                    x = float(label.get("x", 0))
+                    y = float(label.get("y", 0))
+                    size = float(label.get("font-size", 16))
+                except ValueError as error:
+                    raise unsupported() from error
+                if not all(map(isfinite, (x, y, size))) or size <= 0:
+                    raise unsupported()
+                advance = 0
+                pen = SVGPathPen(glyphs)
+                previous = None
+                for char in text:
+                    name = cmap[ord(char)]
+                    advance += kerning.get((previous, name), 0)
+                    glyphs[name].draw(TransformPen(pen, (1, 0, 0, 1, advance, 0)))
+                    advance += glyphs[name].width
+                    previous = name
+                scale = size / em
+                x -= {"start": 0, "middle": .5, "end": 1}[anchor] * advance * scale
+                if not isfinite(x):
+                    raise unsupported()
+                transform = f"matrix({scale:.12g} 0 0 {-scale:.12g} {x:.12g} {y:.12g})"
+                attributes = {key: value for key, value in label.attrib.items()
+                              if key not in {"font-family", "font-size", "text-anchor", "transform", "x", "y"}}
+                path = ElementTree.Element(_SVG + "path", {**attributes, "d": pen.getCommands(),
+                    "transform": f'{label.get("transform", "")} {transform}'.strip()})
+                if path.get("d"):
+                    if parent is root:
+                        group = ElementTree.Element(_SVG + "g")
+                        group.append(path)
+                        children.append(group)
+                    else:
+                        children.append(path)
+            parent[:] = children
+    ElementTree.register_namespace("", _SVG[1:-1])
+    data = ElementTree.tostring(root, encoding="utf-8")
+    checked_svg(data)
+    return data
+
+
 def _render_raster(pdf, target, format_name, dpi):
     from pypdfium2 import PdfDocument
 
@@ -80,11 +148,15 @@ def _render_raster(pdf, target, format_name, dpi):
                 image.save(target, format=format_name.upper(), dpi=(dpi, dpi), **options)
 
 
-def _write_plot(target, svg, format_name, width_mm, dpi):
+def _write_plot(target, svg, format_name, width_mm, dpi, outline_text=False):
     if not isinstance(svg, str) or not isinstance(format_name, str) or format_name not in _EXTENSIONS:
         raise ValueError("plot_export")
     data = svg.encode("utf-8")
     root = checked_svg(data)
+    if type(outline_text) is not bool or (outline_text and format_name != "svg"):
+        raise ValueError("outline_text")
+    if outline_text:
+        data = _outline_svg_text(root)
     raster = format_name in {"tiff", "png"}
     if format_name != "svg":
         if width_mm not in (90, 180) or (raster and dpi not in (300, 500, 600, 1000)):
@@ -112,7 +184,7 @@ def render_plot(svg, format_name, width_mm=None, dpi=None):
     return target.getvalue()
 
 
-def export_plot(svg, format_name, output_path, width_mm=None, dpi=None):
+def export_plot(svg, format_name, output_path, width_mm=None, dpi=None, outline_text=False):
     if not isinstance(format_name, str) or format_name not in _EXTENSIONS:
         raise ValueError("plot_export")
     if not isinstance(output_path, str) or Path(output_path).suffix.lower() not in _EXTENSIONS[format_name]:
@@ -124,7 +196,7 @@ def export_plot(svg, format_name, output_path, width_mm=None, dpi=None):
             raise FileExistsError(destination)
         with NamedTemporaryFile(dir=destination.parent, suffix=".plot.tmp", delete=False) as stream:
             temporary = Path(stream.name)
-            _write_plot(stream, svg, format_name, width_mm, dpi)
+            _write_plot(stream, svg, format_name, width_mm, dpi, outline_text)
         digest = sha256()
         with temporary.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):

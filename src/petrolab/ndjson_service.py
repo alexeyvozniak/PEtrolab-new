@@ -373,6 +373,7 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     )},
     "plot.export": lambda params: {"result": export_plot(
         params.get("svg"), params.get("format"), params.get("output_path"), params.get("width_mm"), params.get("dpi"),
+        params.get("outline_text", False),
     )},
     "publication.prepare": lambda params: {"result": prepare_publication(
         _project_database_path(params), params.get("name"), params.get("items"),
