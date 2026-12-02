@@ -40,6 +40,8 @@
 
 Formula benchmark проверяет oxygen/cation basis, сумму катионов, Fe2+/Fe3+ policy, site allocation, end-members, QC flags и отсутствие ложного species name. Абсолютная и относительная tolerance задаются по каждому output, а не одной глобальной константой.
 
+Для отдельной модели титанистых гранатов подготовлены [контрольный состав MCO4 и проверка области применимости на образце Ice River](TITANIAN_GARNET_BENCHMARK.md).
+
 ## 3. Mineral Recognition
 
 Benchmark-набор разделяется на:
