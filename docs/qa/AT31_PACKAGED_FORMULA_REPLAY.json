@@ -1,0 +1,30 @@
+{
+  "serviceSha256": "ddbe5013c197e0a3eefe8e963172e30c775a296b568c4d8549f269d9f24f545c",
+  "fixture": "Gunduz and Asan, Table 1, column 1",
+  "originalXlsxSha256": "4d749aec08e648cbd6ddfbab1b19de7fff5e96d4083d7e6108517071459c9c71",
+  "correctedXlsxSha256": "d2f3c4dea761b02c9373b0d4b7603089b33a70b9a462368ebb07728059fd3c5a",
+  "analysisId": "9557e58d-c458-48c8-ba09-535f4cbe9ab8",
+  "measurementId": "4a4e254e-784f-4c7f-aefc-ed25feef52b9",
+  "sourceCell": "H2",
+  "originalImportedToken": "47.971",
+  "acceptedCorrection": 46.5,
+  "staleReasonsAfterRestart": [
+    "inputs_changed"
+  ],
+  "oldResultRetained": true,
+  "recordsUnchanged": true,
+  "runs": [
+    {
+      "id": "cdb16565-86b4-43ba-8a75-dd203eb50ecf",
+      "methodVersion": "1.0.0",
+      "inputFingerprint": "496f1f5019bb2b544d197cb4a3730dda29fde7474ade6fd08bd5341ab42113b7",
+      "MgApfu": 1.7613210352439
+    },
+    {
+      "id": "d533f4e3-baf0-48ab-8d7c-6f1f3f8ef645",
+      "methodVersion": "1.0.0",
+      "inputFingerprint": "f2b313faa7c86458c977749361d786f44bf7d040af16de30edbd9b0954304b64",
+      "MgApfu": 1.7306796611587485
+    }
+  ]
+}
