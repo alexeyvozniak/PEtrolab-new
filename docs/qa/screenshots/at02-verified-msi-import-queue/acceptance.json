@@ -1,0 +1,115 @@
+{
+  "rolledBack": {
+    "counts": {
+      "source_file": 0,
+      "analysis": 0,
+      "measurement": 0,
+      "import_batch": 0,
+      "source_cell_provenance": 0
+    },
+    "integrity": "ok",
+    "foreign_keys": [],
+    "commits": [],
+    "rows": []
+  },
+  "committed": {
+    "counts": {
+      "source_file": 2,
+      "analysis": 4,
+      "measurement": 8,
+      "import_batch": 2,
+      "source_cell_provenance": 8
+    },
+    "integrity": "ok",
+    "foreign_keys": [],
+    "commits": [
+      "e1495294-1753-42bd-b817-43b52fbedd5c",
+      "e1495294-1753-42bd-b817-43b52fbedd5c"
+    ],
+    "rows": [
+      [
+        "queue-a.csv",
+        2,
+        "FeO",
+        "wt.%",
+        "<DL",
+        "below_detection_limit"
+      ],
+      [
+        "queue-a.csv",
+        2,
+        "SiO2",
+        "wt.%",
+        "41",
+        "numeric"
+      ],
+      [
+        "queue-a.csv",
+        3,
+        "FeO",
+        "wt.%",
+        "5",
+        "numeric"
+      ],
+      [
+        "queue-a.csv",
+        3,
+        "SiO2",
+        "wt.%",
+        "42",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        2,
+        "FeO",
+        "wt.%",
+        "6",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        2,
+        "SiO2",
+        "wt.%",
+        "45",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        3,
+        "FeO",
+        "wt.%",
+        "7",
+        "numeric"
+      ],
+      [
+        "queue-b.csv",
+        3,
+        "SiO2",
+        "wt.%",
+        "46",
+        "numeric"
+      ]
+    ]
+  },
+  "restoredSkipDecision": true,
+  "sourcesVerified": [
+    "d895b5b64102a3e18021f3a611adac1a59807d1a66c5ea4d8132a7ec6102cf9c",
+    "6c5d7f545c4d5b784d481cf3cc1c3aa27ac5c42975781c9abc685a7d472d7efc"
+  ],
+  "verifiedWindowsBuild": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "testFault": "SQLite test trigger rejects insertion of queue-b.csv",
+  "managedCopiesAfterFailure": 0,
+  "reopenedAnalysisCount": 4
+}

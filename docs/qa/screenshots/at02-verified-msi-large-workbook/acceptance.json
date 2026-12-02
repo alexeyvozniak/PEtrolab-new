@@ -1,0 +1,62 @@
+{
+  "first_sheet_ready_after_detail_click_ms": 2,
+  "initial_open": {
+    "from_open_click_ms": 8268,
+    "from_file_selection_ms": 7689
+  },
+  "switches": [
+    {
+      "name": "Analyses 02",
+      "first_analysis": "A0002501",
+      "elapsed_ms": 980
+    },
+    {
+      "name": "Analyses 03",
+      "first_analysis": "A0005001",
+      "elapsed_ms": 967
+    },
+    {
+      "name": "Analyses 04",
+      "first_analysis": "A0007501",
+      "elapsed_ms": 964
+    }
+  ],
+  "commit": {
+    "timer_samples": 436,
+    "max_timer_gap_ms": 628,
+    "median_gap_ms": 50,
+    "labels": [
+      "1/3 · Проверяю очередь и сохраняю импорт в проект…",
+      "3/3 · Обновляю список анализов…"
+    ],
+    "visible_rows": 500,
+    "elapsed_ms": 22409
+  },
+  "persisted": {
+    "sheets": {
+      "Analyses 01": 2500,
+      "Analyses 02": 2500,
+      "Analyses 03": 2500,
+      "Analyses 04": 2500
+    },
+    "c": 4,
+    "status": "ok"
+  },
+  "source_sha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592",
+  "source_unchanged": true,
+  "reopened_after_exit": true,
+  "verified_windows_build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "source_cells_verified": 120000,
+  "foreign_keys_ok": true,
+  "application_launch": "Administrative extraction of the verified MSI, packaged scientific service"
+}
