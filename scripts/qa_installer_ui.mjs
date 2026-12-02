@@ -266,6 +266,57 @@ async function checkPlotZoom(evaluate, screenshot, command) {
   await screenshot("AT-17-reset-panels");
   return { full, zoomed, panned, selected };
 }
+async function checkGroupedPlot(evaluate, screenshot, point, ids) {
+  const label = `${point.sample_name} · ${point.point_name}`;
+  const name = "AT-20 источники осей точки";
+  const choose = (caption, value) => until(`${caption}: ${value}`, () => evaluate(({ caption, value }) => {
+    const select = [...document.querySelectorAll("select")].find((item) => item.getAttribute("aria-label") === caption
+      || [...(item.closest("label")?.childNodes || [])].filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent).join("").trim() === caption);
+    const option = [...(select?.options || [])].find((item) => item.value === value || item.textContent === value
+      || item.textContent.startsWith(`${value} ·`));
+    if (!option || select.disabled) return false;
+    select.value = option.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }, { caption, value }));
+  const sources = () => until("both assigned sources and marker", () => evaluate(({ label, pointId, ids }) => {
+    const selects = [...document.querySelectorAll(".point-bound-panel tbody select")];
+    const assigned = [1, 2].map((axis) => selects.find((item) => item.getAttribute("aria-label") === `Источник оси ${axis} · ${label}`)?.value);
+    const marker = document.querySelector(`[data-analytical-point-id="${pointId}"] title`);
+    return assigned.every((id, index) => id === ids[index]) && marker?.textContent.endsWith(" · 23 / 25");
+  }, { label, pointId: point.analytical_point_id, ids }));
+
+  await click(evaluate, "Связи");
+  await until("mark the named analytical point", () => evaluate((label) => {
+    const input = [...document.querySelectorAll(".point-registry input[type=checkbox]")]
+      .find((item) => item.getAttribute("aria-label") === `Отметить точку ${label}`);
+    if (!input) return false;
+    if (!input.checked) input.click();
+    return true;
+  }, label));
+  await click(evaluate, "Построить по объединённым точкам");
+  await choose("Поле оси 1", "SiO2");
+  await choose("Поле оси 2", "MgO");
+  await choose(`Источник оси 1 · ${label}`, ids[0]);
+  await choose(`Источник оси 2 · ${label}`, ids[1]);
+  await sources();
+  await click(evaluate, "Анализы");
+  await click(evaluate, "Построение");
+  await sources();
+  await evaluate((name) => {
+    const input = document.querySelector(".sample-workspace form input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, name);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, name);
+  await click(evaluate, "Сохранить раскладку точек");
+  await choose("Сохранённая раскладка", name);
+  await click(evaluate, "Открыть раскладку");
+  await sources();
+  await screenshot("AT-20-linked-axis-sources");
+  return name;
+}
+
 if (upgradeStatePath) {
   const { data, historical_project: historical } = JSON.parse(await readFile(upgradeStatePath, "utf8"));
   if (historical) {
@@ -908,18 +959,26 @@ const editedAxisEvidence = await withWindow(async (evaluate, screenshot) => {
   await click(evaluate, "Применить расчётную ось");
   const apfuIds = await projectedIds("apfu.Si", 1);
   assert.deepEqual(apfuIds, [boundAnalysis.analysis_id]);
-  return { ratioIds, ratioForP1, apfuIds, formulaRunId: formulaRun.id };
+  const groupedName = await checkGroupedPlot(evaluate, screenshot, point, expectedIds.slice(0, 2));
+  return { ratioIds, ratioForP1, apfuIds, formulaRunId: formulaRun.id, groupedName };
 });
 assert.deepEqual(serviceRequest("plot_spec.open", { id: calculatedLayout.id }), calculatedLayout);
+const groupedRecord = serviceRequest("plot_spec.list").find(({ name }) => name === editedAxisEvidence.groupedName);
+assert.ok(groupedRecord);
+const groupedLayout = serviceRequest("plot_spec.open", { id: groupedRecord.id });
+assert.equal(groupedLayout.input.kind, "analytical_point_snapshot");
+assert.deepEqual(groupedLayout.panels[0].point_bindings, [{ analytical_point_id: point.analytical_point_id,
+  axis_analysis_ids: expectedIds.slice(0, 2) }]);
+assert.deepEqual(serviceRequest("project.analyses.list").analyses, analyses);
 assert.deepEqual(await readFile(source), finalSource);
 
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)", "AT-03", "AT-06", "AT-07", "AT-09",
-    "AT-17 (zoom, pan and reset)", "AT-31 (formula after a confirmed measurement correction)", "AT-32",
+    "AT-17 (zoom, pan and reset)", "AT-20 (linked axis sources and layout)", "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
   workPlanTask, workGroup: before, plotSpecification: layout, plotZoom, journal, editDraft,
-  calculatedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
+  calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
   workbookImport: { measurements: importMeasurements, sourceSha256: sha256(importedBytes) },
   sourceSha256: sha256(finalSource),
