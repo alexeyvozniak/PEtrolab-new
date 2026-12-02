@@ -279,6 +279,11 @@ test("Windows release gate installs and launches the packaged application", asyn
   assert.match(nativeSmoke, /\{ projectPath: null \}/);
   assert.match(nativeSmoke, /AT-14-upgrade-saved-plots/);
   assert.match(workflow, /historical_upgrade:/);
+  assert.match(workflow, /GITHUB_EVENT_NAME -eq "push" -and \$env:GITHUB_REF -eq "refs\/heads\/main"/);
+  assert.match(workflow, /\$historical = \[version\]\$current -gt \[version\]\$previous/);
+  assert.match(workflow, /baseline: .*fromJSON\(needs\.build\.outputs\.upgrade_baselines\)/);
+  assert.match(workflow, /UPGRADE_BASELINES: .*needs\.build\.outputs\.upgrade_baselines/);
+  assert.match(workflow, /upgrade_baselines = ConvertFrom-Json -InputObject \$env:UPGRADE_BASELINES -NoEnumerate/);
   assert.match(workflow, /Rebuild historical 0\.1\.6 MSI from its source/);
   assert.match(smoke, /\$HistoricalBaseline\) \{ "seed-historical" \}/);
   assert.match(nativeSmoke, /AT-13-installed-historical-upgrade/);
@@ -302,7 +307,7 @@ test("Windows release gate installs and launches the packaged application", asyn
 test("Windows release steps stop after a failed tool command", async () => {
   const workflow = await read("../.github/workflows/windows-test-build.yml");
   const steps = workflow.split(/^      - name: /m);
-  for (const name of ["Enable Rust stable", "Validate Python contracts and import core", "Build Windows scientific service",
+  for (const name of ["Choose upgrade baselines", "Enable Rust stable", "Validate Python contracts and import core", "Build Windows scientific service",
     "Build and test frontend", "Prepare baseline build dependencies", "Build baseline MSI for upgrade rehearsal"]) {
     const step = steps.find((item) => item.startsWith(`${name}\n`) || item.startsWith(`${name}\r\n`));
     assert.match(step, /run: \|\r?\n\s*\$PSNativeCommandUseErrorActionPreference = \$true/, name);
@@ -312,8 +317,10 @@ test("Windows release steps stop after a failed tool command", async () => {
 test("Tauri config keeps the approved desktop minimum window size and version alignment", async () => {
   const config = JSON.parse(await read("src-tauri/tauri.conf.json"));
   const cargo = await read("src-tauri/Cargo.toml");
-  assert.equal(config.version, "0.1.7");
-  assert.match(cargo, /version = "0\.1\.7"/);
+  const lock = await read("src-tauri/Cargo.lock");
+  assert.match(config.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(cargo.match(/^\[package\]\r?\n[^\[]*?^version = "([^"]+)"/m)?.[1], config.version);
+  assert.equal(lock.match(/^name = "petrolab-desktop"\r?\nversion = "([^"]+)"/m)?.[1], config.version);
   assert.equal(config.app.windows[0].width, 1440);
   assert.equal(config.app.windows[0].height, 1024);
   assert.equal(config.app.windows[0].minWidth, 1180);

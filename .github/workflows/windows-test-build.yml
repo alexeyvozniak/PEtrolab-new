@@ -15,11 +15,35 @@ on:
 jobs:
   build:
     runs-on: windows-2022
+    outputs:
+      upgrade_baselines: ${{ steps.upgrade-baselines.outputs.baselines }}
     env:
       PYTHONUTF8: "1"
       PYTHONPATH: ${{ github.workspace }}\\src
     steps:
       - uses: actions/checkout@v4
+      - name: Choose upgrade baselines
+        id: upgrade-baselines
+        shell: pwsh
+        env:
+          MANUAL_HISTORICAL: ${{ inputs.historical_upgrade }}
+          BEFORE_COMMIT: ${{ github.event.before }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $historical = $env:MANUAL_HISTORICAL -eq "true"
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/main") {
+            $current = (Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+            if ($env:BEFORE_COMMIT -match '^0{40}$') {
+              $historical = $true
+            } else {
+              if ($env:BEFORE_COMMIT -notmatch '^[0-9a-f]{40}$') { throw "Missing previous main commit." }
+              git fetch --no-tags --depth=1 origin $env:BEFORE_COMMIT
+              $previous = (git show "${env:BEFORE_COMMIT}:desktop/src-tauri/tauri.conf.json" | ConvertFrom-Json).version
+              $historical = [version]$current -gt [version]$previous
+            }
+          }
+          $baselines = if ($historical) { '["rehearsal","historical"]' } else { '["rehearsal"]' }
+          "baselines=$baselines" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -129,7 +153,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        baseline: ${{ fromJSON(inputs.historical_upgrade && '["rehearsal","historical"]' || '["rehearsal"]') }}
+        baseline: ${{ fromJSON(needs.build.outputs.upgrade_baselines) }}
     env:
       PYTHONUTF8: "1"
       PYTHONPATH: ${{ github.workspace }}\\src
@@ -235,7 +259,7 @@ jobs:
       - name: Record installer checksum and build identity
         shell: pwsh
         env:
-          UPGRADE_BASELINES: ${{ inputs.historical_upgrade && 'rehearsal,historical' || 'rehearsal' }}
+          UPGRADE_BASELINES: ${{ needs.build.outputs.upgrade_baselines }}
         run: |
           $candidate = Join-Path $env:RUNNER_TEMP "petrolab-candidate"
           $msi = @(Get-ChildItem -LiteralPath $candidate -Recurse -File -Filter "PetroLab_*_x64_en-US.msi")
@@ -254,7 +278,7 @@ jobs:
             attempt = $env:GITHUB_RUN_ATTEMPT
             installer = $msi[0].Name
             sha256 = $checksum
-            upgrade_baselines = @($env:UPGRADE_BASELINES -split ',')
+            upgrade_baselines = ConvertFrom-Json -InputObject $env:UPGRADE_BASELINES -NoEnumerate
           } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package.FullName "build-info.json") -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
