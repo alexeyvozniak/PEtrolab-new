@@ -1743,8 +1743,10 @@ test("point registry searches all samples and adds exact links only on request",
   expect((await screen.findByRole("checkbox", { name: "Выбрать A-2" })).checked).toBe(true);
   await user.click(await enabledButton("Построение"));
   expect((await screen.findByLabelText("Название раскладки")).value).toBe("Точка из двух анализов");
-  expect(screen.getByLabelText("Источник оси 1 · Север · P-01").value).toBe(sourceIds["A-1"]);
-  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  await waitFor(() => {
+    expect(screen.getByLabelText("Источник оси 1 · Север · P-01").value).toBe(sourceIds["A-1"]);
+    expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  });
   await screen.findByRole("button", { name: "Выбрать точку Север · P-01" });
   await user.click(await enabledButton("Сохранить раскладку точек"));
   await screen.findByText("Сохранена раскладка «Точка из двух анализов».");
@@ -2262,6 +2264,37 @@ test("pyroxene Droop review exposes the iron assumption and preserves reported F
   expect(analysis.measurement_list.filter(({ reported_fe_form }) => reported_fe_form)).toMatchObject([
     { field: "FeOt", reported_fe_form: "FeOt", raw_token: "6.10", source_cell: "E2" },
   ]);
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);
+
+test("Titanian garnet shows modelled positions and preserves split iron on import", async () => {
+  const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),ZrO2 (wt.%),Al2O3 (wt.%),Fe2O3 (wt.%),FeO (wt.%),MnO (wt.%),MgO (wt.%),CaO (wt.%),Na2O (wt.%)\n"
+    + "MCO4,26.16,16.52,1.31,1.60,17.07,3.44,0.48,1.21,31.54,0.09\n";
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("2 · Проверить минералы"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const formula = within(await screen.findByRole("form", { name: "Предпросмотр формулы" }));
+  await user.selectOptions(formula.getByRole("combobox"), "formula.garnet.12o.grew_mco4");
+  await user.click(formula.getByRole("button", { name: "Рассчитать", exact: true }));
+  await formula.findByText("Распределение по модели, APFU");
+  expect(formula.getByText("Y.Ti").nextElementSibling.textContent).toMatch(/^1,068/);
+  expect(formula.getByText("Z.Fe3+").nextElementSibling.textContent).toMatch(/^0,587/);
+  await user.click(formula.getByRole("button", { name: "Принять расчёт" }));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const [run] = (await invokePetrolab("formula.runs.list", database)).result;
+  const saved = (await invokePetrolab("formula.run.open", { ...database, run_id: run.id })).result;
+  expect(saved).toMatchObject({ status: "current", method_id: "formula.garnet.12o.grew_mco4" });
+  expect(saved.result_manifest.site_occupancy_apfu["Z.Fe3+"]).toBeCloseTo(0.588, 3);
+  const [analysis] = (await invokePetrolab("project.analyses.list", database)).result.analyses;
+  expect(analysis.measurements.FeO).toMatchObject({ raw_token: "3.44", reported_fe_form: "FeO" });
+  expect(analysis.measurements.Fe2O3).toMatchObject({ raw_token: "17.07", reported_fe_form: "Fe2O3" });
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 

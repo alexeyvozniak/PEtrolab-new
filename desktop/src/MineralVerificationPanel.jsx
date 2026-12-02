@@ -14,6 +14,9 @@ const diagnosticLabels = {
   nepheline_cavity: 'Недостаточно измерений для Qxs', nepheline_stoichiometry: 'Проверьте стехиометрию нефелина',
   apatite_OH_estimate: 'Для оценки OH нужны F и Cl', apatite_X_site: 'Сумма F и Cl превышает вместимость X-позиции',
   titanite_OH_estimate: 'Проверьте вход для оценки OH', mica_tetrahedral_site: 'Проверьте состав тетраэдрической позиции',
+  titanian_garnet_X: 'Сумма катионов позиции X вне области модели',
+  titanian_garnet_Y: 'Сумма катионов позиции Y вне области модели',
+  titanian_garnet_Z: 'Сумма катионов позиции Z вне области модели',
   mica_OH_upper_bound: 'Для оценки верхней границы OH нужны F и Cl', mica_W_site: 'Сумма F и Cl превышает вместимость W-позиции',
 };
 const number = new Intl.NumberFormat('ru', { maximumSignificantDigits: 6 });
@@ -72,6 +75,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
   }
   const series = !batch && result && [
     ['APFU', result.preview.apfu],
+    ['Распределение по модели, APFU', result.preview.site_occupancy_apfu],
     ['Молярные доли, %', result.preview.end_member_mol_percent ?? result.preview.divalent_component_mol_percent],
     ['Индексы', result.preview.indices],
     ['Оценка анионов, APFU', result.preview.estimated_anions_apfu],

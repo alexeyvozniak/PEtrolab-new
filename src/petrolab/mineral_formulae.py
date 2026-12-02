@@ -138,6 +138,26 @@ GARNET = _definition(
     positive_groups=(("MgO", "FeO", "MnO", "CaO"), ("Al2O3", "Fe2O3", "Cr2O3")),
     indices={"Mg#": list(_MG_NUMBER)},
 )
+TITANIAN_GARNET = {
+    **_definition(
+        "formula.garnet.12o.grew_mco4", "Титанистый гранат на 12 O (модель Grew, MCO4)", 12,
+        ["SiO2", "TiO2", "CaO", "FeO", "Fe2O3"], "ZrO2 Al2O3 MnO MgO Na2O", [7.98, 8.02],
+        ["https://www.eas.ualberta.ca/eml/files/Garnet_nomenclature_2013_formatted.pdf#page=46",
+         "https://www.msaweb.org/MSA/AmMin/TOC/Articles_Free/1995/Locock_p27-38_95.pdf#page=9"],
+        "Grew et al. (2013), appendix Tables 5–6, MCO4, Magnet Cove",
+        {"garnet_sites": {
+            "capacities": {"X": 3, "Y": 2, "Z": 3},
+            "fixed_cations": {"X": ["Ca", "Na", "Mn"], "Y": ["Ti", "Zr", "Mg"], "Z": ["Si", "Al"]},
+            "split_order": [["Fe3+", "Z", "Y"], ["Fe2+", "Y", "X"]],
+            "site_tolerance_apfu": 0.02,
+            "basis": "Grew appendix example 2: Fe3+ completes Z then enters Y; Fe2+ completes Y then enters X.",
+        }},
+    ),
+    "explicit_zero_allowed": ["FeO", "Fe2O3"],
+    "iron_policy": "Нужны отдельно указанные FeO и Fe₂O₃. Допустим явно записанный ноль. Суммарное железо не делится по валентностям.",
+    "oh_basis": "Модель предполагает Ti⁴⁺, кислород без OH и модельные позиции X, Y, Z.",
+    "missing_policy": "Optional oxides absent from the source are outside normalization; censored components are rejected.",
+}
 NEPHELINE = _definition(
     "formula.nepheline.32o", "Нефелин по Henderson на 32 атома кислорода", 32,
     ["SiO2", "Al2O3", "Na2O"], "K2O CaO TiO2 FeO Fe2O3 MgO MnO Cr2O3", [21.3, 24],
@@ -371,15 +391,46 @@ def _nepheline_result(result, rules):
             "indices": indices, "end_member_mol_percent": fractions}
 
 
+def _titanian_garnet_sites(result, rules):
+    apfu = result["apfu"]
+    capacities = rules["capacities"]
+    tolerance = rules["site_tolerance_apfu"]
+    sites = {site: {cation: apfu[cation] for cation in cations if cation in apfu}
+             for site, cations in rules["fixed_cations"].items()}
+    for cation, first, second in rules["split_order"]:
+        remaining_capacity = capacities[first] - math.fsum(sites[first].values())
+        sites[first][cation] = min(apfu[cation], max(remaining_capacity, 0))
+        sites[second][cation] = apfu[cation] - sites[first][cation]
+    sums = {site: math.fsum(cations.values()) for site, cations in sites.items()}
+    for site, total in sums.items():
+        target = capacities[site]
+        if abs(total - target) > tolerance:
+            result["warnings"].append({"kind": "outside_model_check", "field": f"titanian_garnet_{site}",
+                                       "value": total, "range": [target - tolerance, target + tolerance]})
+    if not any(warning["kind"] == "outside_model_check" for warning in result["warnings"]):
+        result["site_sum_apfu"] = sums
+        result["site_occupancy_apfu"] = {f"{site}.{cation}": value for site, cations in sites.items()
+                                         for cation, value in cations.items()}
+    return result
+
+
 def calculate_mineral_formula(values, method):
+    garnet_sites = method["end_member_rules"].get("garnet_sites")
+    if garnet_sites and {"FeOt", "Fe2O3t"} & values.keys():
+        raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
     if "FeOt" in values and {"FeO", "Fe2O3"} & values.keys():
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Выберите либо суммарное железо, либо раздельно заданные формы.")
     required = set(method["required_components"])
-    if not required <= values.keys() or values.keys() - method["components"].keys():
+    unsupported = values.keys() - method["components"].keys()
+    if garnet_sites and unsupported:
+        raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
+                                 "Вне модели титанистого граната: " + ", ".join(sorted(unsupported)) + ".")
+    if not required <= values.keys() or unsupported:
         raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
                                  "Обязательные оксиды: " + ", ".join(method["required_components"]) + ".")
+    positive_required = required - set(method.get("explicit_zero_allowed", ()))
     if (any(type(value) not in (int, float) or not 0 <= value <= 100 for value in values.values())
-            or any(values[oxide] <= 0 for oxide in required)):
+            or any(values[oxide] <= 0 for oxide in positive_required)):
         raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
                                  "Нужны массовые доли от 0 до 100 wt.% и положительные значения обязательных оксидов.")
     for alternatives in method["positive_groups"]:
@@ -387,6 +438,8 @@ def calculate_mineral_formula(values, method):
             raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
                                      "Нужен хотя бы один положительный компонент: " + ", ".join(alternatives) + ".")
     result = normalize_oxide_formula(values, method)
+    if garnet_sites:
+        return _titanian_garnet_sites(result, garnet_sites)
     if "droop_ideal_cations" in method and not _partition_iron_by_droop(result, method):
         return result
     apfu = result["apfu"]
