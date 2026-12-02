@@ -68,6 +68,20 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
   return <section className="publication-workspace">
     <h2>Публикации</h2>
     {status && <p role={status.error ? "alert" : "status"}>{status.error || status.notice}</p>}
+    <section className="publication-card publication-profile" aria-label="Настройки пакета">
+      <div className="publication-profile-controls">
+        <label>Профиль журнала<select value={settings.profile} disabled={pending}
+          onChange={(event) => changeSettings({ profile: event.target.value })}>
+          <option value="neutral" disabled={items.some(({ kind }) => kind === "publication_figure")}>Без профиля</option>
+          <option value="lithos">Lithos</option>
+        </select></label>
+        {lithos && <label>Ширина фигур<select value={settings.width} disabled={pending}
+          onChange={(event) => changeSettings({ width: Number(event.target.value) })}>
+          <option value={90}>90 мм</option><option value={180}>180 мм</option>
+        </select></label>}
+      </div>
+      {lithos && <p>Для подачи используйте PDF со встроенными шрифтами или TIFF. SVG подходит для редактирования, PNG — для просмотра.</p>}
+    </section>
     <div className="publication-grid">
       <aside className="publication-card">
         <h3>Библиотека материалов</h3>
@@ -100,15 +114,6 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
         <label>Название пакета<input value={name} maxLength={120} disabled={pending} onChange={(event) => {
           setName(event.target.value); setPrepared(null); setStatus(null);
         }} /></label>
-        <label>Профиль журнала<select value={settings.profile} disabled={pending}
-          onChange={(event) => changeSettings({ profile: event.target.value })}>
-          <option value="neutral" disabled={items.some(({ kind }) => kind === "publication_figure")}>Без профиля</option>
-          <option value="lithos">Lithos</option>
-        </select></label>
-        {lithos && <label>Ширина фигур<select value={settings.width} disabled={pending}
-          onChange={(event) => changeSettings({ width: Number(event.target.value) })}>
-          <option value={90}>90 мм</option><option value={180}>180 мм</option>
-        </select></label>}
         <ol className="publication-items">{items.map((item, index) => <li key={item.draft_id}>
           <b>{item.label}</b>
           {lithos && ["tiff", "png"].includes(item.format) && <label>Тип изображения<select value={item.artwork || "line_art"} disabled={pending}
@@ -147,7 +152,6 @@ export function PublicationWorkspace({ load, pickFigure, check, exportZip, items
           <img className="publication-figure-preview" src={preview.url}
             alt={previewPanel < 0 ? previewFigure.label : `${previewFigure.label}, панель ${preview.labels[previewPanel]}`} />
         </section>}
-        {lithos && <p>PDF со встроенными шрифтами или TIFF. SVG для редактирования, PNG для просмотра.</p>}
         {prepared ? <>
           <p>Материалов · {prepared.manifest.items.length}</p>
           <p>Анализов · {prepared.manifest.analysis_count}</p>

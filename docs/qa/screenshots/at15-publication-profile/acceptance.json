@@ -1,0 +1,134 @@
+{
+  "views": [
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "pageWidth": 980,
+      "clientWidth": 375,
+      "headerBottom": 225,
+      "controlTops": [
+        153,
+        153
+      ],
+      "columns": [
+        {
+          "left": 225,
+          "top": 235,
+          "right": 420.875
+        },
+        {
+          "left": 430.875,
+          "top": 235,
+          "right": 754.109375
+        },
+        {
+          "left": 764.109375,
+          "top": 235,
+          "right": 960
+        }
+      ],
+      "widthValue": "90",
+      "caption": "Оксиды двух анализов"
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "pageWidth": 1265,
+      "clientWidth": 1265,
+      "headerBottom": 217,
+      "controlTops": [
+        145,
+        145
+      ],
+      "columns": [
+        {
+          "left": 225,
+          "top": 227,
+          "right": 498.96875
+        },
+        {
+          "left": 508.96875,
+          "top": 227,
+          "right": 961.015625
+        },
+        {
+          "left": 971.015625,
+          "top": 227,
+          "right": 1244.984375
+        }
+      ],
+      "widthValue": "90",
+      "caption": "Оксиды двух анализов"
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "pageWidth": 1440,
+      "clientWidth": 1440,
+      "headerBottom": 217,
+      "controlTops": [
+        145,
+        145
+      ],
+      "columns": [
+        {
+          "left": 258,
+          "top": 227,
+          "right": 570.875
+        },
+        {
+          "left": 580.875,
+          "top": 227,
+          "right": 1097.109375
+        },
+        {
+          "left": 1107.109375,
+          "top": 227,
+          "right": 1420
+        }
+      ],
+      "widthValue": "90",
+      "caption": "Оксиды двух анализов"
+    },
+    {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "pageWidth": 1920,
+      "clientWidth": 1920,
+      "headerBottom": 217,
+      "controlTops": [
+        145,
+        145
+      ],
+      "columns": [
+        {
+          "left": 258,
+          "top": 227,
+          "right": 702.375
+        },
+        {
+          "left": 712.375,
+          "top": 227,
+          "right": 1445.609375
+        },
+        {
+          "left": 1455.609375,
+          "top": 227,
+          "right": 1899.984375
+        }
+      ],
+      "widthValue": "90",
+      "caption": "Оксиды двух анализов"
+    }
+  ],
+  "preparedInvalidatedAt180mm": true,
+  "sourceSha256": "18d36483cda205236da525a98a427d9ab362db4d595cae4db09c864df36ffddb"
+}
