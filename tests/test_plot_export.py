@@ -2,6 +2,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from xml.etree import ElementTree
 
 from PIL import Image
 from pypdf import PdfReader
@@ -21,6 +22,33 @@ PLOT = """<svg xmlns="http://www.w3.org/2000/svg" width="460" height="280" viewB
 
 
 class PlotExportTests(unittest.TestCase):
+    def test_outlined_svg_keeps_panels_and_writes_a_separate_vector_copy(self):
+        source = PLOT.replace('<text x="10"', '<text text-anchor="end" transform="rotate(-90 10 17)" x="10"')
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            editable, outlined = path / "panel.svg", path / "panel-curves.svg"
+            export_plot(source, "svg", str(editable))
+            result = export_plot(source, "svg", str(outlined), outline_text=True)
+            self.assertEqual(editable.read_text(encoding="utf-8"), source)
+            self.assertEqual(result["sha256"], sha256(outlined.read_bytes()).hexdigest())
+            svg = ElementTree.parse(outlined).getroot()
+            ns = "{http://www.w3.org/2000/svg}"
+            group, = svg
+            self.assertEqual(group.get("id"), "panel-b")
+            self.assertEqual([node.tag for node in group], [ns+"path", ns+"path", ns+"polygon", ns+"circle"])
+            self.assertTrue(group[0].get("transform").startswith("rotate(-90 10 17) matrix("))
+            self.assertGreater(group[0].get("d").count("M"), 3)
+            self.assertEqual(group[1].get("d"), "M 45 20 V 250 H 425")
+            self.assertEqual(group[-1].get("fill"), "#103080")
+
+    def test_outlining_rejects_an_unsupported_character_without_creating_a_file(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "panel-curves.svg"
+            with self.assertRaises(ImportCommandError) as rejected:
+                export_plot(PLOT.replace("Б SiO₂", "\U0001FAE8"), "svg", str(path), outline_text=True)
+            self.assertEqual(rejected.exception.code, "PLOT_EXPORT_OUTLINE_TEXT")
+            self.assertEqual(list(path.parent.iterdir()), [])
+
     def test_compound_field_keeps_its_hole_in_svg_and_raster(self):
         figure = """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
 <g id="panel-a"><path d="M 10,10 90,10 90,90 10,90 Z M 30,30 70,30 70,70 30,70 Z"
