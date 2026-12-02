@@ -74,10 +74,10 @@ const navigation = [
   [Columns, "Публикации", true],
 ];
 
-function unwrap(response) {
+function unwrap(response, { includeDetails = true } = {}) {
   if (!response) throw new Error("PetroLab не получил ответ от научного сервиса.");
   if (response.error) {
-    const details = response.error.details ? Object.values(response.error.details).filter(Boolean).join(", ") : "";
+    const details = includeDetails && response.error.details ? Object.values(response.error.details).filter(Boolean).join(", ") : "";
     throw new Error(`${response.error.message}${details ? ` (${details})` : ""}`);
   }
   return response.result;
@@ -1037,7 +1037,8 @@ export function App() {
                 onVerifyMinerals={() => decide({ kind: 'verify_minerals' })}
                 onAcceptMineral={(decision) => decide({ ...decision, kind: 'accept_mineral' })}
                 onListFormulaMethods={async () => unwrap(await listFormulaMethods())}
-                onPreviewFormula={async (previewId, methodId) => unwrap(await previewImportFormula(workspace, previewId, methodId))}
+                onPreviewFormula={async (previewId, methodId) =>
+                  unwrap(await previewImportFormula(workspace, previewId, methodId), { includeDetails: false })}
                 onAcceptFormula={(decision) => decide({ ...decision, kind: decision.preview_ids ? 'accept_formula_batch' : 'accept_formula' })}
                 onClearFormula={(previewId) => decide({ kind: 'clear_formula', preview_id: previewId })}
                 onSelectSource={selectWorkspaceSource}

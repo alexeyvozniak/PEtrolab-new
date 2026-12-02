@@ -5,17 +5,71 @@ import unittest
 from uuid import uuid4
 
 from petrolab.desktop_workflow import list_project_analyses, suggest_import_recipe
+from petrolab.formula_service import review_import_formula
 from petrolab.import_apply import apply_import_plan
-from petrolab.import_preview import ImportCommandError
+from petrolab.import_preview import ImportCommandError, value_status
 from petrolab.mineral_formulae import (
     AMPHIBOLE, APATITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
-    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANITE, ZIRCON,
+    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
+    TITANITE, ZIRCON,
     calculate_mineral_formula,
 )
 from petrolab.ndjson_service import handle_request
 
 
+_MCO4 = dict(SiO2=26.16, TiO2=16.52, ZrO2=1.31, Al2O3=1.60, Fe2O3=17.07,
+             FeO=3.44, MnO=0.48, MgO=1.21, CaO=31.54, Na2O=0.09)
+
+
 class MineralFormulaTests(unittest.TestCase):
+    def test_titanian_garnet_grew_appendix_matches_published_site_allocation(self):
+        result = calculate_mineral_formula(_MCO4, TITANIAN_GARNET)
+        expected = {"X.Ca": 2.907, "X.Mn": 0.035, "X.Na": 0.015, "X.Fe2+": 0.043,
+                    "Y.Ti": 1.069, "Y.Zr": 0.055, "Y.Fe3+": 0.517, "Y.Mg": 0.155, "Y.Fe2+": 0.204,
+                    "Z.Si": 2.250, "Z.Al": 0.162, "Z.Fe3+": 0.588}
+        occupancy = result["site_occupancy_apfu"]
+        self.assertEqual(occupancy.keys(), expected.keys())
+        for field, apfu in expected.items():
+            self.assertAlmostEqual(occupancy[field], apfu, delta=0.001)
+        for site, capacity in {"X": 3, "Y": 2, "Z": 3}.items():
+            self.assertAlmostEqual(result["site_sum_apfu"][site], capacity, delta=0.001)
+        for cation, apfu in result["apfu"].items():
+            assigned = sum(amount for field, amount in occupancy.items() if field.split(".")[1] == cation)
+            self.assertAlmostEqual(apfu, assigned)
+        self.assertEqual(result["warnings"], [])
+        self.assertNotIn("end_member_mol_percent", result)
+
+    def test_titanian_garnet_requires_reported_iron_and_withholds_unbalanced_sites(self):
+        for values, code in (
+            ({**_MCO4, "FeOt": 20}, "FORMULA_UNRESOLVED_IRON"),
+            ({**_MCO4, "FeO": "<0.01"}, "FORMULA_INVALID_MEASUREMENT"),
+            ({key: value for key, value in _MCO4.items() if key != "FeO"}, "FORMULA_UNSUPPORTED_COMPONENTS"),
+            ({**_MCO4, "H2O": 0.2}, "FORMULA_UNSUPPORTED_COMPONENTS"),
+        ):
+            with self.subTest(values=values), self.assertRaises(ImportCommandError) as error:
+                calculate_mineral_formula(values, TITANIAN_GARNET)
+            self.assertEqual(error.exception.code, code)
+        result = calculate_mineral_formula({**_MCO4, "FeO": 0}, TITANIAN_GARNET)
+        self.assertEqual(result["apfu"]["Fe2+"], 0)
+        self.assertNotIn("site_occupancy_apfu", result)
+        self.assertTrue(any(item["field"].startswith("titanian_garnet_") for item in result["warnings"]))
+
+    def test_titanian_garnet_import_does_not_discard_water_or_censored_oxide(self):
+        for field, raw, expected in (("H2O", "0.2", "FORMULA_UNSUPPORTED_COMPONENTS"),
+                                     ("FeO", "<DL>", "FORMULA_UNSUPPORTED_COMPONENTS"),
+                                     ("ZrO2", "<0.01", "FORMULA_INVALID_MEASUREMENT")):
+            row = {**_MCO4, field: raw}
+            measurements = [
+                {"field": oxide, "unit": "wt.%", "raw_token": str(value), "value_status": value_status(str(value)),
+                 "qualifier": None, "method": "EPMA", "measurement_set": "main", "source_cell": f"{number}:2",
+                 "reported_fe_form": oxide if oxide in {"FeO", "Fe2O3"} else None}
+                for number, (oxide, value) in enumerate(row.items(), 1)
+            ]
+            with self.subTest(field=field), self.assertRaises(ImportCommandError) as error:
+                review_import_formula({"preview_id": "MCO4", "measurements": measurements}, TITANIAN_GARNET["method_id"])
+            self.assertEqual(error.exception.code, expected)
+            self.assertIn(field, error.exception.message)
+
     def test_published_feldspar_and_zircon_apfu(self):
         # Kim et al. (2019), Table 1, grain 1, crystalline plagioclase.
         feldspar = calculate_mineral_formula(
@@ -293,7 +347,8 @@ class MineralFormulaTests(unittest.TestCase):
                 output = csv.writer(stream)
                 output.writerow(["Analysis", "SiO2 (wt.%)", "Al2O3 (wt.%)", "CaO (wt.%)", "Na2O (wt.%)",
                                  "K2O (wt.%)", "MgO (wt.%)", "FeO (wt.%)", "ZrO2 (wt.%)", "HfO2 (wt.%)",
-                                 "TiO2 (wt.%)", "FeOt (wt.%)", "MnO (wt.%)", "P2O5 (wt.%)", "F (wt.%)", "Cl (wt.%)"])
+                                 "TiO2 (wt.%)", "FeOt (wt.%)", "MnO (wt.%)", "P2O5 (wt.%)", "F (wt.%)", "Cl (wt.%)",
+                                 "Fe2O3 (wt.%)"])
                 output.writerow(["F1", 44.82, 34.55, 18.63, 0.67, 0.05, "", "", "", ""])
                 output.writerow(["P1", 50, 8.39, 14.79, 0.20, 0.02, 19, 5.78, "", ""])
                 output.writerow(["Z1", 32.67, "", "", "", "", "", "", 65.74, "<0.01"])
@@ -309,6 +364,9 @@ class MineralFormulaTests(unittest.TestCase):
                 output.writerow(["M1", 38.25, 18.54, "", 0.65, 8.02, 14.38, 15.46, "", "", 1.54, "", 0])
                 output.writerow(["AM1", 52.10, 2.83, 0.16, 0.44, 0, 17.52, 24.13, "", "", 0.16, "", 0.50])
                 output.writerow(["PX1", 56.21, 10.56, 12.13, 7.64, 0.04, 7.33, "", "", "", 0, 6.10, 0.01])
+                output.writerow(["MCO4", *(_MCO4.get(oxide, "") for oxide in
+                    ("SiO2", "Al2O3", "CaO", "Na2O", "K2O", "MgO", "FeO", "ZrO2", "HfO2", "TiO2",
+                     "FeOt", "MnO", "P2O5", "F", "Cl", "Fe2O3"))])
             original = source.read_bytes()
             apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
             baseline = list_project_analyses(database)["analyses"]
@@ -328,6 +386,7 @@ class MineralFormulaTests(unittest.TestCase):
                 ("C1", CARBONATE_1CAT, {"CaO", "MgO"}, "cation_fraction.Ca", "1"),
                 ("C1", CARBONATE_2CAT, {"CaO", "MgO", "FeOt"}, "apfu.Fe_total", "APFU"),
                 ("G1", GARNET, {"SiO2", "Al2O3", "CaO", "MgO", "FeO", "MnO"}, "end_member_mol_percent.Sps", "mol.%"),
+                ("MCO4", TITANIAN_GARNET, set(_MCO4), "site_occupancy_apfu.Z.Fe3+", "APFU"),
                 ("N1", NEPHELINE, {"SiO2", "Al2O3", "CaO", "Na2O", "K2O"}, "charge_per_formula.delta_Al_cc", "e/f.u."),
                 ("AP1", APATITE, {"CaO", "P2O5", "F", "Cl"}, "estimated_anions_apfu.OH", "APFU"),
                 ("T1", TITANITE, {"CaO", "SiO2", "TiO2"}, "site_sum_apfu.T_plus_M", "APFU"),

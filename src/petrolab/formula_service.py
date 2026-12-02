@@ -3,12 +3,14 @@
 from contextlib import closing
 import json
 
+from .analyte_dictionary import COMPONENTS
 from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError, value_status
 from .mineral_formulae import (
     AMPHIBOLE, APATITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
-    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANITE, ZIRCON,
+    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
+    TITANITE, ZIRCON,
     calculate_mineral_formula,
 )
 from .olivine_formula import OLIVINE, calculate_olivine
@@ -19,10 +21,12 @@ from .statistics_service import _fingerprint
 _OXIDE_METHODS = {method["method_id"]: method for method in (
     FELDSPAR, PYROXENE, SPINEL, ILMENITE, ZIRCON, PEROVSKITE, CARBONATE_1CAT, CARBONATE_2CAT, GARNET, NEPHELINE,
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
+    TITANIAN_GARNET,
 )}
+_FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
 _DERIVED_UNITS = {
     "apfu": "APFU", "divalent_component_mol_percent": "mol.%", "end_member_mol_percent": "mol.%",
-    "quadrilateral_apfu": "APFU", "site_sum_apfu": "APFU", "charge_per_formula": "e/f.u.",
+    "quadrilateral_apfu": "APFU", "site_sum_apfu": "APFU", "site_occupancy_apfu": "APFU", "charge_per_formula": "e/f.u.",
     "anion_balance_apfu": "APFU", "estimated_anions_apfu": "APFU", "iron_partition_apfu": "APFU",
     "droop_diagnostics_apfu": "APFU",
     "indices": "1", "cation_fraction": "1",
@@ -78,6 +82,23 @@ def review_import_formula(record, method_id):
     fingerprint = _fingerprint({"preview_id": record["preview_id"], "method": method,
                                 "measurements": record["measurements"]})
     try:
+        if method["method_id"] == TITANIAN_GARNET["method_id"]:
+            for row in excluded:
+                field = row["field"]
+                if (field not in _FORMULA_COMPOSITION_FIELDS or row["unit"] != method["input_unit"]
+                        or (contexts and (row["method"], row["measurement_set"]) not in contexts)
+                        or row["value_status"] == "missing" or _measurement_numeric_value(row) == 0):
+                    continue
+                if field in {"FeOt", "Fe2O3t"} and row["reason"] == "unsupported_component":
+                    raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                             "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
+                if row["reason"] == "unsupported_component":
+                    raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
+                                             f"{field}: компонент вне модели титанистого граната.",
+                                             {"unsupported_components": [field]})
+                if field not in method["required_components"] and row["reason"] == "non_quantitative":
+                    raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
+                                             f"{field}: требуется определённое числовое измерение.")
         result = _calculate(values, method)
     except ImportCommandError as error:
         missing = [field for field in method["required_components"] if field not in values]
@@ -85,8 +106,14 @@ def review_import_formula(record, method_id):
             raise
         unusable = [{key: row[key] for key in ("field", "source_cell", "raw_token", "value_status", "reason")}
                     for row in excluded if row["field"] in missing]
-        raise ImportCommandError(error.code, error.message, {**error.details, "missing_components": missing,
-                                                            "unusable_components": unusable}) from error
+        message = error.message
+        if (method["method_id"] == TITANIAN_GARNET["method_id"]
+                and error.code == "FORMULA_UNSUPPORTED_COMPONENTS" and not error.details):
+            below_detection = {row["field"] for row in unusable if row["value_status"] == "below_detection_limit"}
+            inputs_needed = [f"{field} (ниже предела обнаружения)" if field in below_detection else field for field in missing]
+            message = "Нет пригодного измерения: " + ", ".join(inputs_needed) + "."
+        raise ImportCommandError(error.code, message, {**error.details, "missing_components": missing,
+                                                      "unusable_components": unusable}) from error
     return {"preview_id": record["preview_id"], "method_definition": method, "measurements": inputs,
             "excluded_measurements": excluded, "preview": result,
             "confirmation_fingerprint": fingerprint}
