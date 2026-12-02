@@ -11,32 +11,52 @@ import time
 from pathlib import Path
 
 from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
 from petrolab.import_workspace import ImportWorkspaceStore
 
 
 OXIDES = ("SiO2", "TiO2", "Al2O3", "FeO", "MnO", "MgO", "CaO", "Na2O", "K2O", "Cr2O3", "NiO", "P2O5")
 
 
-def rows(count):
+def rows(count, start=0, censored_first=False):
     yield ["Analysis", *[f"{oxide} [wt.%]" for oxide in OXIDES]]
-    for index in range(count):
-        yield [f"A{index + 1:07}", *[f"{(index + col) % 50 + 1}.{col:02}" for col in range(len(OXIDES))]]
+    for index in range(start, start + count):
+        values = [f"{(index + col) % 50 + 1}.{col:02}" for col in range(len(OXIDES))]
+        if censored_first and index == start:
+            values[OXIDES.index("FeO")] = "<DL>"
+        yield [f"A{index + 1:07}", *values]
 
 
-def fixture(directory, count, fmt):
+def fixture(directory, count, fmt, sheet_counts):
     directory.mkdir(parents=True, exist_ok=True)
-    source = directory / f"synthetic-{count}.{fmt}"
+    suffix = f"-{len(sheet_counts)}sheets" if len(sheet_counts) > 1 else ""
+    source = directory / f"synthetic-{count}{suffix}.{fmt}"
     if not source.exists():
         if fmt == "csv":
             with source.open("w", encoding="utf-8", newline="") as stream:
                 csv.writer(stream).writerows(rows(count))
         else:
             book = Workbook(write_only=True)
-            sheet = book.create_sheet("Analyses")
-            for row in rows(count):
-                sheet.append(row)
+            start = 0
+            for name, sheet_count in sheet_counts.items():
+                sheet = book.create_sheet(name)
+                for row in rows(sheet_count, start, censored_first=len(sheet_counts) > 1):
+                    sheet.append(row)
+                start += sheet_count
             book.save(source)
     return source
+
+
+def expected_source_cells(sheet_counts):
+    start = 0
+    for sheet_name, count in sheet_counts.items():
+        analyses = rows(count, start, censored_first=True)
+        headers = next(analyses)
+        for row_number, analysis in enumerate(analyses, start=2):
+            for column_index, (header, raw) in enumerate(zip(headers[1:], analysis[1:], strict=True), start=1):
+                cell = f"{get_column_letter(column_index + 1)}{row_number}"
+                yield sheet_name, row_number, column_index, cell, header, raw
+        start += count
 
 
 def timed(operation):
@@ -45,7 +65,7 @@ def timed(operation):
     return value, round(time.perf_counter() - start, 6)
 
 
-def benchmark(source, count):
+def benchmark(source, count, sheet_counts):
     before = hashlib.sha256(source.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as folder:
         database = Path(folder) / "project.sqlite"
@@ -58,14 +78,24 @@ def benchmark(source, count):
             raise RuntimeError(f"Fixture not ready: {readiness}")
         params = {"workspace_id": session["workspace_id"], "source_id": session["active_source_id"],
                   "expected_revision": session["draft_revision"]}
-        sheet = session["sources"][0]["sheets"][0]["physical_sheet_name"]
+        sheets = session["sources"][0]["sheets"]
+        if len(sheet_counts) > 1:
+            assert {sheet["physical_sheet_name"] for sheet in sheets if sheet["included"]} == sheet_counts.keys()
+            assert readiness["planned_analysis_count"] == count
         _, get = timed(lambda: store.command("get", params))
         times = []
-        for start_row in (2, max(2, count // 2), max(2, count - 25), 2, 3):
-            window, duration = timed(lambda: store.command("preview_window", {
-                **params, "sheet_name": sheet, "start_row": start_row, "row_count": 30}))
-            assert window["rows"], window
-            times.append(duration)
+        first_analysis = 1
+        for sheet in sheets:
+            name = sheet["physical_sheet_name"]
+            sheet_count = sheet_counts.get(name, count)
+            for start_row in (2, max(2, sheet_count // 2), max(2, sheet_count - 25), 2, min(3, sheet_count + 1)):
+                window, duration = timed(lambda: store.command("preview_window", {
+                    **params, "sheet_name": name, "start_row": start_row, "row_count": 30}))
+                first = window["rows"][0]
+                assert first["row_number"] == start_row
+                assert first["values"][0] == f"A{first_analysis + start_row - 2:07}"
+                times.append(duration)
+            first_analysis += sheet_count
         payload_bytes = len(json.dumps(current, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         try:
             from petrolab.ndjson_service import compact_workspace_review
@@ -76,17 +106,22 @@ def benchmark(source, count):
             compact_payload_bytes = len(json.dumps(packed, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
             del packed
         reference = {"source_id": session["active_source_id"], "plan_fingerprint": session["plans"][0]["plan_fingerprint"]}
-        activated, activate = timed(lambda: store.command("apply_decision", {**params,
-            "decision": {"kind": "activate", "block_id": session["active_block_id"]},
-            "known_active_plan": reference}))
-        activation_payload = len(json.dumps(activated, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
-        if "plan_reference" in activated["active"]:
-            assert activated["active"]["plan_reference"] == reference
-            assert "plan" not in activated["active"]
-        else:
-            assert activated["active"]["plan"] == current["active"]["plan"]
-        assert activated["session"]["readiness"] == readiness
-        params["expected_revision"] = activated["session"]["draft_revision"]
+        activation_times, activation_sizes = [], []
+        block_ids = ([sheet["blocks"][0]["block_id"] for sheet in sheets] if len(sheet_counts) > 1
+                     else [session["active_block_id"]])
+        for block_id in block_ids:
+            activated, duration = timed(lambda: store.command("apply_decision", {**params,
+                "decision": {"kind": "activate", "block_id": block_id}, "known_active_plan": reference}))
+            activation_times.append(duration)
+            activation_sizes.append(len(json.dumps(activated, ensure_ascii=False, separators=(",", ":")).encode("utf-8")))
+            if "plan_reference" in activated["active"]:
+                assert activated["active"]["plan_reference"] == reference
+                assert "plan" not in activated["active"]
+            else:
+                assert activated["active"]["plan"] == current["active"]["plan"]
+            assert activated["session"]["readiness"] == readiness
+            assert activated["session"]["active_block_id"] == block_id
+            params["expected_revision"] = activated["session"]["draft_revision"]
         del current, activated
         saved, commit = timed(lambda: store.command("commit", params))
         assert saved["analysis_count"] == count, saved["analysis_count"]
@@ -96,6 +131,19 @@ def benchmark(source, count):
         try:
             assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             assert connection.execute("PRAGMA foreign_key_check").fetchone() is None
+            if len(sheet_counts) > 1:
+                assert dict(connection.execute("SELECT sheet_name, COUNT(*) FROM analysis GROUP BY sheet_name")) == sheet_counts
+                cells = connection.execute("""SELECT a.sheet_name, p.source_row_number, p.source_column_index, p.source_cell,
+                          p.source_header, p.raw_token
+                    FROM source_cell_provenance p JOIN analysis a USING (analysis_id)
+                    ORDER BY a.sheet_name, p.source_row_number, p.source_column_index""")
+                for actual, expected in zip(cells, expected_source_cells(sheet_counts), strict=True):
+                    assert actual == expected, (actual, expected)
+                censored = connection.execute("""SELECT a.sheet_name, m.source_row_number, m.canonical_field,
+                          m.raw_token, m.value_status, m.reported_fe_form
+                    FROM measurement m JOIN analysis a USING (analysis_id)
+                    WHERE m.value_status = 'below_detection_limit' ORDER BY a.sheet_name""").fetchall()
+                assert censored == [(name, 2, "FeO", "<DL>", "below_detection_limit", "FeO") for name in sorted(sheet_counts)]
             observed = hashlib.sha256()
             for row in connection.execute("""SELECT a.sheet_name, m.source_row_number, m.physical_source_column_index,
                 m.canonical_field, m.unit, m.raw_token, m.value_status, m.reported_fe_form, m.fe_handling
@@ -124,11 +172,12 @@ def benchmark(source, count):
                 assert connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == saved["measurement_count"]
         finally:
             connection.close()
-        return {"rows": count, "format": source.suffix[1:], "source_sha256": before,
+        return {"rows": count, "format": source.suffix[1:], "sheets": len(sheet_counts), "source_sha256": before,
                 "provenance_sha256": provenance.hexdigest(),
                 "measurement_sha256": observed.hexdigest(), "measurements": saved["measurement_count"],
                 "create_s": create, "get_s": get, "preview_samples_s": times,
-                "preview_median_s": statistics.median(times), "activate_s": activate, "activate_payload_bytes": activation_payload, "commit_s": commit,
+                "preview_median_s": statistics.median(times), "activate_s": statistics.median(activation_times),
+                "activate_payload_bytes": max(activation_sizes), "commit_s": commit,
                 "review_payload_bytes": payload_bytes, "compact_review_payload_bytes": compact_payload_bytes}
 
 
@@ -137,12 +186,19 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--rows", type=int, nargs="+", default=[1000, 10000])
     parser.add_argument("--formats", choices=["csv", "xlsx"], nargs="+", default=["csv", "xlsx"])
+    parser.add_argument("--xlsx-sheets", type=int, default=1)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.xlsx_sheets < 1 or min(args.rows) < (args.xlsx_sheets if "xlsx" in args.formats else 1):
+        parser.error("each workbook must contain at least one analysis per sheet")
     results = []
     for fmt in args.formats:
         for count in args.rows:
-            result = benchmark(fixture(args.fixtures, count, fmt), count)
+            sheet_total = args.xlsx_sheets if fmt == "xlsx" else 1
+            per_sheet, extra = divmod(count, sheet_total)
+            sheet_counts = {"Analyses" if sheet_total == 1 else f"Analyses {index + 1:02}": per_sheet + (index < extra)
+                            for index in range(sheet_total)}
+            result = benchmark(fixture(args.fixtures, count, fmt, sheet_counts), count, sheet_counts)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
