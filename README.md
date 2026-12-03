@@ -79,7 +79,7 @@ $env:PETROLAB_PROJECT_DATABASE = ($result | ConvertFrom-Json).project_database_p
 .\petrolab-desktop.exe
 ```
 
-Обычный запуск из меню «Пуск» открывает текущую базу по умолчанию в `%APPDATA%\org.petrolab.desktop\petrolab-v2.sqlite`. Для восстановленного проекта повторно запускайте PetroLab с путём к его базе, как в примере выше.
+Обычный запуск из меню «Пуск» открывает базу по умолчанию в `%APPDATA%\org.petrolab.desktop\petrolab-v2.sqlite`. Из пустого «Обзора» можно нажать **Открыть существующий проект** и выбрать восстановленный файл .sqlite. Проект откроется в отдельном окне. Из заполненного проекта доступен запуск через PowerShell, как в примере выше.
 
 ## Проверочная сборка Windows
 

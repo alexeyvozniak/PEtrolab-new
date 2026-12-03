@@ -454,7 +454,9 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         params.get("axis"), params.get("reference_px"), params.get("reference_um"), params.get("output_path"),
         calibration_points=params.get("calibration_points"),
     )},
-    "project.overview": lambda params: {"result": project_overview(_project_database_path(params))},
+    "project.overview": lambda params: {"result": project_overview(
+        _project_database_path(params), existing_only=params.get("existing_only") is True,
+    )},
     "project.work_plan.save": lambda params: {"result": save_work_plan_task(
         _project_database_path(params), params.get("task_id"), params.get("title"), params.get("completed"),
         params.get("expected_revision"),

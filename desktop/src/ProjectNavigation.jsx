@@ -9,7 +9,7 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" }) : "";
 }
 
-export function ProjectOverview({ load, project, workspace, selectionCount, busy, canImport, onImport, onResume, onSource, onGroup, onSaveTask }) {
+export function ProjectOverview({ load, project, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [editingTasks, setEditingTasks] = useState(false);
@@ -58,7 +58,12 @@ export function ProjectOverview({ load, project, workspace, selectionCount, busy
       </article>}
       {project.total === 0 && !workspace && <>
         <p>Импортируйте таблицу, чтобы начать работу с анализами.</p>
-        <button className="primary-button" onClick={onImport} disabled={busy || !canImport}>Выбрать файл</button>
+        <div className="overview-empty-actions">
+          <button className="primary-button" onClick={onImport} disabled={busy || !canImport}>Выбрать файл</button>
+          <button className="outline-button" type="button" onClick={onOpenProject} disabled={busy || !canImport}>
+            Открыть существующий проект
+          </button>
+        </div>
       </>}
       {events.map((event) => <article className="overview-event" key={event.key}>
         {event.kind === "import" ? <FileArrowUp size={21} /> : <SquaresFour size={21} />}

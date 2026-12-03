@@ -142,6 +142,42 @@ fn pick_import_file() -> Option<String> {
 }
 
 #[tauri::command]
+async fn pick_existing_project() -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .set_title("Открыть существующий проект PetroLab")
+            .add_filter("Проект PetroLab", &["sqlite"])
+            .pick_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|error| format!("Не удалось открыть диалог выбора проекта. {error}"))
+}
+
+#[tauri::command]
+fn open_project_window(app: AppHandle, path: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    if !path.is_absolute() || !path.is_file() {
+        return Err("Выбранный файл проекта недоступен.".to_owned());
+    }
+    let selected = fs::canonicalize(&path)
+        .map_err(|error| format!("Не удалось прочитать путь проекта. {error}"))?;
+    if fs::canonicalize(project_database_path(app)?).is_ok_and(|current| current == selected) {
+        return Err("Этот проект уже открыт в текущем окне.".to_owned());
+    }
+    let executable = env::current_exe()
+        .map_err(|error| format!("Не удалось найти PetroLab. {error}"))?;
+    Command::new(executable)
+        .env("PETROLAB_PROJECT_DATABASE", path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("Не удалось открыть окно проекта. {error}"))?;
+    Ok(())
+}
+
+#[tauri::command]
 fn pick_analysis_export_path(format: Option<String>) -> Option<String> {
     if format.as_deref() == Some("csv") {
         pick_named_export_path("PetroLab-selection.csv", "CSV")
@@ -349,6 +385,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             petrolab_command,
             pick_import_file,
+            pick_existing_project,
+            open_project_window,
             pick_analysis_export_path,
             pick_media_files,
             pick_media_folder,

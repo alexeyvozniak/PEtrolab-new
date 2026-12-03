@@ -27,7 +27,7 @@ import {
   listEditDrafts, saveEditDraft, checkEditDraft, commitEditDraft,
   pickAnalysisExportPath, exportAnalysisSelection,
   clearImportStaging,
-  getProjectDatabasePath,
+  getProjectDatabasePath, pickExistingProject, openProjectWindow,
   getProjectOverview, getProjectAnalysis, queryProjectAnalyses, queryProjectAnalysisIds, saveProjectWorkPlanTask,
   listProjectSamples, listProjectPoints, getProjectSample, saveSampleContext, addSampleNote,
   createSamplePoint, listPointAnalyses, listAnalysisPhotos, setPointAnalysisLink, undoPointAnalysisLink, createManualPointAnalysis,
@@ -355,6 +355,24 @@ export function App() {
     setDetailedReview(false);
     setBlockDraftDirty(false);
     setMappingDraftDirty(false);
+  };
+
+  const openExistingProject = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const path = await pickExistingProject();
+      if (!path) return;
+      unwrap(await getProjectOverview(path, true));
+      await openProjectWindow(path);
+      setSuccess("Проект открывается в отдельном окне.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const chooseFile = async () => {
@@ -897,7 +915,7 @@ export function App() {
         {screen === "Обзор" && <ProjectOverview load={loadOverview} project={project} workspace={workspace}
           onSaveTask={async (task) => unwrap(await saveProjectWorkPlanTask(databasePath, task))}
           selectionCount={selectedAnalysisIds.length} busy={busy} canImport={desktopRuntimeAvailable} onImport={startNewImport}
-          onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
+          onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
         {screen === "Поиск" && <ProjectSearch seed={searchSeed} queryProject={queryProject} onOpenAnalysis={openSearchAnalysis}
           onEditAnalysis={(id) => openSearchAnalysis(id, true)}
           onOpenSample={openSearchSample}

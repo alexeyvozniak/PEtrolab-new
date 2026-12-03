@@ -340,6 +340,37 @@ test("AT-01 overview keeps an edited and completed plan task after restarting", 
   expect((await invokePetrolab("project.overview", database)).result.work_plan).toEqual(plan);
 }, 20000);
 
+test("AT-01 empty overview validates the selected project before requesting a separate window", async () => {
+  const projectPath = join(folder, "restored.sqlite");
+  const unusable = join(folder, "empty.sqlite");
+  await writeFile(unusable, "");
+  const initialized = await invokePetrolab("project.overview", { project_database_path: projectPath });
+  expect(initialized.result.project_id).toBeTruthy();
+  const picks = [null, unusable, projectPath];
+  const opened = [];
+  const invoke = bridge.invoke;
+  bridge.invoke = async (command, args) => {
+    if (command === "pick_existing_project") return picks.shift();
+    if (command === "open_project_window") { opened.push(args.path); return; }
+    return invoke(command, args);
+  };
+  const user = userEvent.setup();
+  render(<App />);
+  const action = "Открыть существующий проект";
+  await user.click(await enabledButton(action));
+  expect(opened).toEqual([]);
+  await user.click(await enabledButton(action));
+  await screen.findByText("В выбранном файле нет проекта PetroLab.");
+  expect(await readFile(unusable, "utf8")).toBe("");
+  expect(opened).toEqual([]);
+  await user.click(await enabledButton(action));
+  await screen.findByText("Проект открывается в отдельном окне.");
+  expect(opened).toEqual([projectPath]);
+  expect(requests.findLast(({ command }) => command === "project.overview").payload)
+    .toMatchObject({ project_database_path: projectPath, existing_only: true });
+  expect(screen.getByText("Импортируйте таблицу, чтобы начать работу с анализами.")).toBeTruthy();
+}, 20000);
+
 test("overview opens a project source and global search opens an exact analysis without clearing selection", async () => {
   await writeFile(second, "Analysis,Sample,Mineral,SiO2 [wt.%],Publication authors,Publication year,Publication title,DOI\n"
     + "B1,Sample A,apatite,40,Иванов,2021,Северный массив,10.1234/apatite\nB2,Sample B,olivine,41,Петров,2022,Южный массив,10.1234/other\n");

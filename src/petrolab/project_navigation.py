@@ -131,8 +131,8 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
         return {"analyses": analyses, "total": total, "offset": offset, "has_more": offset + len(analyses) < total}
 
 
-def project_overview(database_path):
-    with closing(open_project(database_path)) as connection:
+def project_overview(database_path, *, existing_only=False):
+    with closing(open_project(database_path, existing_only=existing_only)) as connection:
         connection.execute("BEGIN")
         identity = connection.execute("SELECT project_id FROM project_identity WHERE singleton = 1").fetchone()[0]
         imports = connection.execute("""

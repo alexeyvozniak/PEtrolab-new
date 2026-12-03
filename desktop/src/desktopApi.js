@@ -120,6 +120,8 @@ export async function invokePetrolab(command, payload) {
 }
 
 export const pickImportFile = () => desktopInvoke("pick_import_file");
+export const pickExistingProject = () => desktopInvoke("pick_existing_project");
+export const openProjectWindow = (path) => desktopInvoke("open_project_window", { path });
 export const openExternalUrl = (url) => desktopInvoke("open_external_url", { url });
 export const pickAnalysisExportPath = (format = "xlsx") => desktopInvoke("pick_analysis_export_path", { format });
 export const pickPlotExportPath = (name) => desktopInvoke("pick_plot_export_path", { name });
@@ -133,8 +135,10 @@ export const exportAnalysisSelection = (projectDatabasePath, analysisIds, output
 export const stageImportFile = (sourcePath) => desktopInvoke("stage_import_file", { sourcePath });
 export const clearImportStaging = (stagedPath) => desktopInvoke("clear_import_staging", { stagedPath });
 export const getProjectDatabasePath = () => desktopInvoke("project_database_path");
-export const getProjectOverview = (projectDatabasePath) =>
-  invokePetrolab("project.overview", { project_database_path: projectDatabasePath });
+export const getProjectOverview = (projectDatabasePath, existingOnly = false) =>
+  invokePetrolab("project.overview", {
+    project_database_path: projectDatabasePath, ...(existingOnly ? { existing_only: true } : {}),
+  });
 export const saveProjectWorkPlanTask = (projectDatabasePath, { id, title, completed, revision }) =>
   invokePetrolab("project.work_plan.save", { project_database_path: projectDatabasePath,
     task_id: id ?? null, title, completed, expected_revision: revision });
