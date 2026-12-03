@@ -31,6 +31,11 @@ _COMPONENTS = {
     "La2O3": _component("La", 138.91, 2, 3),
     "Ce2O3": _component("Ce", 140.12, 2, 3),
     "Nd2O3": _component("Nd", 144.24, 2, 3),
+    **{f"{symbol}2O3": _component(symbol, atomic_weight, 2, 3) for symbol, atomic_weight in (
+        ("Pr", 140.91), ("Sm", 150.36), ("Eu", 151.96), ("Gd", 157.25), ("Tb", 158.93),
+        ("Dy", 162.50), ("Ho", 164.93), ("Er", 167.26), ("Tm", 168.93), ("Yb", 173.05),
+        ("Lu", 174.97),
+    )},
     "FeOt": _component("Fe_total", 55.845, 1, 1),
     "F": {**_component("F", 18.998, 1, 0), "kind": "anion"},
     "Cl": {**_component("Cl", 35.45, 1, 0), "kind": "anion"},
@@ -110,6 +115,54 @@ PEROVSKITE = _definition(
                       "B": ["Ti", "Nb", "Fe3+", "Al", "Cr", "Zr"]},
      "basis": "PetroLab v1 provisional sums over selected components; no site assignment or classification"},
 )
+
+
+_REE_OXIDES = "La2O3 Ce2O3 Pr2O3 Nd2O3 Sm2O3 Eu2O3 Gd2O3 Tb2O3 Dy2O3 Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 Y2O3"
+_PHOSPHATE_REFERENCE = "https://doi.org/10.3390/min11020127"
+
+
+def _ree_phosphate(method_id, name, table):
+    return _definition(
+        method_id, name, 4, ["P2O5"],
+        _REE_OXIDES + " SiO2 ThO2 UO2 PbO CaO", [1.85, 2.15],
+        [_PHOSPHATE_REFERENCE], f"Podlesí, Table {table}; first column and stoichiometric end-member",
+        positive_groups=(tuple(_REE_OXIDES.split()),),
+    )
+
+
+MONAZITE = _ree_phosphate("formula.monazite.4o", "Монацит на 4 атома кислорода", 2)
+XENOTIME = _ree_phosphate("formula.xenotime.4o", "Ксенотим на 4 атома кислорода", 3)
+BADDELEYITE = _definition(
+    "formula.baddeleyite.2o", "Бадделеит на 2 атома кислорода", 2, ["ZrO2"],
+    "HfO2 TiO2 SiO2 ThO2 UO2 Y2O3 Nb2O5 Ta2O5", [0.95, 1.05],
+    ["https://www.sciencedirect.com/science/article/abs/pii/S0022311599000665"],
+    "Independent stoichiometric ZrO2 and Zr–Hf dioxide standards",
+)
+BARITE = _definition(
+    "formula.barite.4o", "Барит на 4 атома кислорода", 4, ["BaO", "SO3"],
+    "SrO CaO PbO ZnO FeO Fe2O3 SiO2", [1.85, 2.15],
+    ["https://doi.org/10.1515/geoca-2017-0010"], "Jirásek et al. (2017), Table 2, first column",
+)
+ANALCIME = {
+    **_definition(
+        "formula.analcime.6o", "Аналцим на 6 атомов кислорода (без воды)", 6,
+        ["SiO2", "Al2O3", "Na2O"], "K2O CaO BaO SrO FeO Fe2O3 MgO", [3.4, 4.3],
+        ["https://www.nmt.edu/academics/ees/theses/theses_1936-2014/2008t_dimeo_m.pdf#page=72"],
+        "DiMeo (2008), Table 3, RDS-10-26, reported cations divided by 16",
+    ),
+    "applicability_checks": {"cation_sum_apfu": [3.4, 4.3]},
+    "oh_basis": "Only dry-basis cation normalization; structural water is not calculated.",
+}
+EPIDOTE = {
+    **_definition(
+        "formula.epidote.12_5oeq", "Эпидот на 12,5 кислородных эквивалента", 12.5,
+        ["SiO2", "Al2O3", "CaO"], "FeO Fe2O3 MnO MgO TiO2 SrO Cr2O3", [7.6, 8.4],
+        ["https://doi.org/10.1127/0935-1221/2006/0018-0551"],
+        "Independent stoichiometric epidote and clinozoisite; O12(OH) implies 12.5 dry oxygen equivalents",
+    ),
+    "reject_unresolved_iron": True,
+    "oh_basis": "Assumes the clinozoisite subgroup O12(OH) basis; OH is not estimated. Not an allanite or dollaseite model.",
+}
 
 
 def _carbonate_definition(basis, name):
@@ -416,6 +469,8 @@ def _titanian_garnet_sites(result, rules):
 
 def calculate_mineral_formula(values, method):
     garnet_sites = method["end_member_rules"].get("garnet_sites")
+    if method.get("reject_unresolved_iron") and {"FeOt", "Fe2O3t"} & values.keys():
+        raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для эпидота укажите форму железа; суммарное Fe не делится по валентностям.")
     if garnet_sites and {"FeOt", "Fe2O3t"} & values.keys():
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
     if "FeOt" in values and {"FeO", "Fe2O3"} & values.keys():

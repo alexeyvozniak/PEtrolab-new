@@ -8,11 +8,12 @@ from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError, value_status
 from .mineral_formulae import (
-    AMPHIBOLE, APATITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
+    AMPHIBOLE, ANALCIME, APATITE, BADDELEYITE, BARITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
     MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
-    TITANITE, ZIRCON,
+    EPIDOTE, MONAZITE, TITANITE, XENOTIME, ZIRCON,
     calculate_mineral_formula,
 )
+from .li_pcr import LI_PCR_METHODS, calculate_li_pcr
 from .olivine_formula import OLIVINE, calculate_olivine
 from .plot_data import _selection
 from .statistics_service import _fingerprint
@@ -21,14 +22,14 @@ from .statistics_service import _fingerprint
 _OXIDE_METHODS = {method["method_id"]: method for method in (
     FELDSPAR, PYROXENE, SPINEL, ILMENITE, ZIRCON, PEROVSKITE, CARBONATE_1CAT, CARBONATE_2CAT, GARNET, NEPHELINE,
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
-    TITANIAN_GARNET,
+    TITANIAN_GARNET, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS,
 )}
 _FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
 _DERIVED_UNITS = {
     "apfu": "APFU", "divalent_component_mol_percent": "mol.%", "end_member_mol_percent": "mol.%",
     "quadrilateral_apfu": "APFU", "site_sum_apfu": "APFU", "site_occupancy_apfu": "APFU", "charge_per_formula": "e/f.u.",
     "anion_balance_apfu": "APFU", "estimated_anions_apfu": "APFU", "iron_partition_apfu": "APFU",
-    "droop_diagnostics_apfu": "APFU",
+    "droop_diagnostics_apfu": "APFU", "estimated_oxides_wt_pct": "wt.%",
     "indices": "1", "cation_fraction": "1",
 }
 
@@ -48,6 +49,8 @@ def _method(method_id):
 def _calculate(values, method):
     if method["method_id"] == OLIVINE["method_id"]:
         return calculate_olivine(values, method)
+    if "pcr_model" in method:
+        return calculate_li_pcr(values, method)
     return calculate_mineral_formula(values, method)
 
 
@@ -79,6 +82,15 @@ def review_import_formula(record, method_id):
         inputs.append({**measurement, "effective_value": value})
     if len(contexts) > 1:
         raise ImportCommandError("FORMULA_MIXED_INPUT", "Для пересчёта нужен один аналитический метод и набор.")
+    if method.get("reject_unresolved_iron") and any(
+        item["reason"] in {"incompatible_iron_form", "unsupported_component", "non_quantitative"}
+        and item["field"] in {"FeO", "Fe2O3", "FeOt", "Fe2O3t"}
+        and item["unit"] == method["input_unit"]
+        and item["value_status"] != "missing"
+        for item in excluded
+    ):
+        raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                 "Для эпидота нужна однозначно заданная количественная форма железа.")
     fingerprint = _fingerprint({"preview_id": record["preview_id"], "method": method,
                                 "measurements": record["measurements"]})
     try:
