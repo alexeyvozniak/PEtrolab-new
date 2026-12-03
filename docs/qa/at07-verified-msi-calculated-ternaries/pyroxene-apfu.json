@@ -1,0 +1,320 @@
+{
+  "artifact": {
+    "headSha": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "workflowRunId": 46914537416,
+    "workflowArtifactId": 15627936373,
+    "msiSha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857"
+  },
+  "publicationTable": "https://academic.oup.com/view-large/392420083",
+  "publishedWoEnFs": {
+    "E17-016 Opx": [
+      2.45,
+      86.76,
+      10.79
+    ],
+    "E16-085 Cpx": [
+      32.34,
+      57.79,
+      9.87
+    ]
+  },
+  "included": {
+    "E17-016 Opx": {
+      "analysis_id": "e1ec5446-7b6a-492c-ac37-da11f4b63d3e",
+      "label": "E17-016 Opx",
+      "source_id": "6b2ecb71-7fb1-4c74-bc23-9a0560b2f536",
+      "source_name": "pyroxene.xlsx",
+      "axis_inputs": [
+        {
+          "field": "apfu.Mg",
+          "reason": null,
+          "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+          "input_measurement_ids": [
+            "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+            "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+            "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+            "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+            "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+            "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+            "a177c7f3-7421-4817-be9b-00845e435436",
+            "a2de1380-dc69-4c32-8601-6328462c0cd9",
+            "f77d110a-6e06-4bd5-a312-691a747cc559"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "541acd1f-c328-478a-ae71-a665a5df67c4"
+        },
+        {
+          "field": "apfu.Fe2+",
+          "reason": null,
+          "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+          "input_measurement_ids": [
+            "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+            "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+            "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+            "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+            "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+            "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+            "a177c7f3-7421-4817-be9b-00845e435436",
+            "a2de1380-dc69-4c32-8601-6328462c0cd9",
+            "f77d110a-6e06-4bd5-a312-691a747cc559"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "178a1f91-457b-41ee-80eb-6dfbca5e1488"
+        },
+        {
+          "field": "apfu.Ca",
+          "reason": null,
+          "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+          "input_measurement_ids": [
+            "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+            "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+            "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+            "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+            "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+            "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+            "a177c7f3-7421-4817-be9b-00845e435436",
+            "a2de1380-dc69-4c32-8601-6328462c0cd9",
+            "f77d110a-6e06-4bd5-a312-691a747cc559"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "1b026006-ddd6-4661-8c20-98990e33f286"
+        }
+      ],
+      "values": [
+        1.5595164026091353,
+        0.19374564846847037,
+        0.04389040482888578
+      ],
+      "u": 0.120018115421442,
+      "v": 0.024422193389679492
+    },
+    "E16-085 Cpx": {
+      "analysis_id": "fb018889-311f-4fff-9e5f-3ae9a2f4b563",
+      "label": "E16-085 Cpx",
+      "source_id": "6b2ecb71-7fb1-4c74-bc23-9a0560b2f536",
+      "source_name": "pyroxene.xlsx",
+      "axis_inputs": [
+        {
+          "field": "apfu.Mg",
+          "reason": null,
+          "run_id": "5d569ef6-d888-4170-a6c5-5a4bf8fc104d",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "7cd2eda7710236b28595796507d7c8e6c1ab44f62389fb8343ba20097eb45d64",
+          "input_measurement_ids": [
+            "4a5ba79a-c0f0-4500-8fbc-9ffcb9befbb5",
+            "4af26a41-fbdb-489f-b864-b70087763228",
+            "4d41b28f-f905-46b6-9129-7cef786b45fb",
+            "5c0f03ad-5027-471e-ac6a-c48d2953898a",
+            "8c0fbadf-a39f-40c3-b456-6298698246f4",
+            "af74722e-5224-41a2-9b30-179b5620c120",
+            "b90132b5-b76e-41c2-a07b-d15f0450caf5",
+            "d2717bdb-27d4-44d7-9a9e-591b130b38db",
+            "d719c27b-9f3f-4e71-9e89-85b093ad9b40"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "35fb6ef0-2d69-4a15-a015-3e32ec45ed86"
+        },
+        {
+          "field": "apfu.Fe2+",
+          "reason": null,
+          "run_id": "5d569ef6-d888-4170-a6c5-5a4bf8fc104d",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "7cd2eda7710236b28595796507d7c8e6c1ab44f62389fb8343ba20097eb45d64",
+          "input_measurement_ids": [
+            "4a5ba79a-c0f0-4500-8fbc-9ffcb9befbb5",
+            "4af26a41-fbdb-489f-b864-b70087763228",
+            "4d41b28f-f905-46b6-9129-7cef786b45fb",
+            "5c0f03ad-5027-471e-ac6a-c48d2953898a",
+            "8c0fbadf-a39f-40c3-b456-6298698246f4",
+            "af74722e-5224-41a2-9b30-179b5620c120",
+            "b90132b5-b76e-41c2-a07b-d15f0450caf5",
+            "d2717bdb-27d4-44d7-9a9e-591b130b38db",
+            "d719c27b-9f3f-4e71-9e89-85b093ad9b40"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "6e171525-54ea-442b-a2be-a17e364add5c"
+        },
+        {
+          "field": "apfu.Ca",
+          "reason": null,
+          "run_id": "5d569ef6-d888-4170-a6c5-5a4bf8fc104d",
+          "method_id": "formula.pyroxene.6o",
+          "method_version": "1.0.0",
+          "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+          "input_fingerprint": "7cd2eda7710236b28595796507d7c8e6c1ab44f62389fb8343ba20097eb45d64",
+          "input_measurement_ids": [
+            "4a5ba79a-c0f0-4500-8fbc-9ffcb9befbb5",
+            "4af26a41-fbdb-489f-b864-b70087763228",
+            "4d41b28f-f905-46b6-9129-7cef786b45fb",
+            "5c0f03ad-5027-471e-ac6a-c48d2953898a",
+            "8c0fbadf-a39f-40c3-b456-6298698246f4",
+            "af74722e-5224-41a2-9b30-179b5620c120",
+            "b90132b5-b76e-41c2-a07b-d15f0450caf5",
+            "d2717bdb-27d4-44d7-9a9e-591b130b38db",
+            "d719c27b-9f3f-4e71-9e89-85b093ad9b40"
+          ],
+          "oxygen_basis": 6,
+          "cation_basis": null,
+          "derived_value_id": "6741d591-8137-49da-ba13-d8e42f17074c"
+        }
+      ],
+      "values": [
+        1.0268535158880434,
+        0.17524287837328312,
+        0.5744952548360306
+      ],
+      "u": 0.260324597397651,
+      "v": 0.3233693320172464
+    }
+  },
+  "missingFormula": {
+    "analysis_id": "63dc75f1-d344-45ba-a1e1-ed844777fc1b",
+    "reason": "formula_run_missing",
+    "axes": [
+      {
+        "field": "apfu.Mg",
+        "reason": "formula_run_missing"
+      },
+      {
+        "field": "apfu.Fe2+",
+        "reason": "formula_run_missing"
+      },
+      {
+        "field": "apfu.Ca",
+        "reason": "formula_run_missing"
+      }
+    ]
+  },
+  "ambiguousRunsRejected": "PLOT_FORMULA_AMBIGUOUS",
+  "restoredLayoutId": "9602239b-9b37-4a09-aef7-53c8e02df6fc",
+  "zipSha256": "9b231edd7d1eb0c0849a2ae4bd5be7f4e4ace8751aa3fcb59f4078cb650bb35a",
+  "originalWorkbookSha256": "e6ce6547b2a4e67cee7496a27b06719d2c318ca5c67fad6c4f35ac23977d382b",
+  "afterExplicitCorrection": {
+    "excluded": [
+      {
+        "analysis_id": "63dc75f1-d344-45ba-a1e1-ed844777fc1b",
+        "reason": "formula_run_missing",
+        "axes": [
+          {
+            "field": "apfu.Mg",
+            "reason": "formula_run_missing"
+          },
+          {
+            "field": "apfu.Fe2+",
+            "reason": "formula_run_missing"
+          },
+          {
+            "field": "apfu.Ca",
+            "reason": "formula_run_missing"
+          }
+        ]
+      },
+      {
+        "analysis_id": "e1ec5446-7b6a-492c-ac37-da11f4b63d3e",
+        "reason": "formula_run_stale",
+        "axes": [
+          {
+            "field": "apfu.Mg",
+            "reason": "formula_run_stale",
+            "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+            "method_id": "formula.pyroxene.6o",
+            "method_version": "1.0.0",
+            "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+            "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+            "input_measurement_ids": [
+              "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+              "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+              "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+              "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+              "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+              "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+              "a177c7f3-7421-4817-be9b-00845e435436",
+              "a2de1380-dc69-4c32-8601-6328462c0cd9",
+              "f77d110a-6e06-4bd5-a312-691a747cc559"
+            ],
+            "oxygen_basis": 6,
+            "cation_basis": null,
+            "stale_reasons": [
+              "inputs_changed"
+            ]
+          },
+          {
+            "field": "apfu.Fe2+",
+            "reason": "formula_run_stale",
+            "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+            "method_id": "formula.pyroxene.6o",
+            "method_version": "1.0.0",
+            "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+            "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+            "input_measurement_ids": [
+              "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+              "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+              "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+              "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+              "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+              "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+              "a177c7f3-7421-4817-be9b-00845e435436",
+              "a2de1380-dc69-4c32-8601-6328462c0cd9",
+              "f77d110a-6e06-4bd5-a312-691a747cc559"
+            ],
+            "oxygen_basis": 6,
+            "cation_basis": null,
+            "stale_reasons": [
+              "inputs_changed"
+            ]
+          },
+          {
+            "field": "apfu.Ca",
+            "reason": "formula_run_stale",
+            "run_id": "abe1a34b-c70e-4c7a-9e31-5b1968e18fc8",
+            "method_id": "formula.pyroxene.6o",
+            "method_version": "1.0.0",
+            "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+            "input_fingerprint": "4f830154e60069b9dafb80652d8f24c6e4b58417c569aa97a780b292a298b5f6",
+            "input_measurement_ids": [
+              "22a7b9b4-5b41-46b1-affd-3ddb4014ac7e",
+              "243c6844-2328-4a55-ae24-c0ea58dc36ce",
+              "51dc3937-bcee-4b35-86d5-fab2ab81bbfa",
+              "601ab8e8-7a50-44bd-aebe-c1362a9d992c",
+              "68bd620e-12d2-43ef-b0e5-e001568f4bca",
+              "7cd4e8c5-0987-4a3e-80eb-c65982bd32d6",
+              "a177c7f3-7421-4817-be9b-00845e435436",
+              "a2de1380-dc69-4c32-8601-6328462c0cd9",
+              "f77d110a-6e06-4bd5-a312-691a747cc559"
+            ],
+            "oxygen_basis": 6,
+            "cation_basis": null,
+            "stale_reasons": [
+              "inputs_changed"
+            ]
+          }
+        ]
+      }
+    ],
+    "remainingAnalysisId": "fb018889-311f-4fff-9e5f-3ae9a2f4b563",
+    "stalePublicationRejected": "PUBLICATION_PLOT_CHANGED",
+    "backupMatchesOriginal": true,
+    "importedMeasurementsPreserved": true
+  }
+}
