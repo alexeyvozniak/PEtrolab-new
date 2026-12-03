@@ -1,0 +1,276 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "sources": {
+    "bec-dovaga.csv": {
+      "sourceSha256": "175e535028e22b6cf5159d0d337970538b5aba30131def621c55ca43fca56076",
+      "afterRestart": [
+        {
+          "analysis_id": "9974df7c-05ea-4244-aac1-35be76abca4b",
+          "source_row_number": 2,
+          "reported_mineral": "olivine",
+          "prediction": "olivine",
+          "confidence": "high",
+          "status": "verified",
+          "candidates": [
+            {
+              "target": "olivine",
+              "score": 9.0,
+              "reasons": [
+                "Mg-Fe-Mn rich, low-Al low-Ca orthosilicate"
+              ]
+            }
+          ],
+          "input_fingerprint": "1b4ffbeb4347fe01e2ad5efac6a1be3e21f020c851a0156a99b6bdc4d0f297d0",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": {
+            "decided_at": "2026-12-03T09:24:01.582579Z",
+            "input_fingerprint": "1b4ffbeb4347fe01e2ad5efac6a1be3e21f020c851a0156a99b6bdc4d0f297d0",
+            "origin": "user_accepted",
+            "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+            "target": "olivine"
+          },
+          "issues": []
+        },
+        {
+          "analysis_id": "55910c00-87d7-43a3-b763-3cba16971808",
+          "source_row_number": 3,
+          "reported_mineral": "olivine",
+          "prediction": "olivine",
+          "confidence": "high",
+          "status": "verified",
+          "candidates": [
+            {
+              "target": "olivine",
+              "score": 9.0,
+              "reasons": [
+                "Mg-Fe-Mn rich, low-Al low-Ca orthosilicate"
+              ]
+            }
+          ],
+          "input_fingerprint": "d74ee61ecb20a1a54c4ea99c2d1b47b00a930b2aba1f4623cd9870b58c7e801d",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": {
+            "decided_at": "2026-12-03T09:24:01.582579Z",
+            "input_fingerprint": "d74ee61ecb20a1a54c4ea99c2d1b47b00a930b2aba1f4623cd9870b58c7e801d",
+            "origin": "user_accepted",
+            "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+            "target": "olivine"
+          },
+          "issues": []
+        }
+      ],
+      "ambiguousAcceptanceRejected": null
+    },
+    "mount-agri.csv": {
+      "sourceSha256": "4923147792485235d19d3cb62606e8cd401d410bf7e9c465ed5597e18a46c3ee",
+      "afterRestart": [
+        {
+          "analysis_id": "cbf0068a-4562-4f3b-ab2b-4ce780d48a68",
+          "source_row_number": 2,
+          "reported_mineral": "orthopyroxene",
+          "prediction": "orthopyroxene",
+          "confidence": "medium",
+          "status": "low_confidence",
+          "candidates": [
+            {
+              "target": "orthopyroxene",
+              "score": 8.0,
+              "reasons": [
+                "low-Ca Mg-Fe pyroxene chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "0edce65197d6bfc13758e880810438a79882fbc7f0198a33816144f100a86a2f",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": []
+        },
+        {
+          "analysis_id": "55167602-2689-4a65-b694-3941a566162f",
+          "source_row_number": 3,
+          "reported_mineral": "orthopyroxene",
+          "prediction": "orthopyroxene",
+          "confidence": "medium",
+          "status": "low_confidence",
+          "candidates": [
+            {
+              "target": "orthopyroxene",
+              "score": 8.0,
+              "reasons": [
+                "low-Ca Mg-Fe pyroxene chemistry"
+              ]
+            },
+            {
+              "target": "low-Ca pyroxene",
+              "score": 6.5,
+              "reasons": [
+                "intermediate-Ca pyroxene chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "81ac72a23a087b2e40acdbb9b4269f0965d12db2e9fdeb74eb245ce8a66754b4",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": []
+        },
+        {
+          "analysis_id": "4bd446a0-1c36-4059-a67b-170b71a913dc",
+          "source_row_number": 4,
+          "reported_mineral": "clinopyroxene",
+          "prediction": "clinopyroxene",
+          "confidence": "medium",
+          "status": "low_confidence",
+          "candidates": [
+            {
+              "target": "clinopyroxene",
+              "score": 7.0,
+              "reasons": [
+                "Ca-Mg-Fe pyroxene chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "7efe44518b769031d58b4dd2d166b4ab3a8b17eaadeaae4716047c57b15869ce",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": []
+        }
+      ],
+      "ambiguousAcceptanceRejected": null
+    },
+    "epma-averages.csv": {
+      "sourceSha256": "40f103cd6dcba28dad02355157cbe95f8e365e4562f938676b7ff2acabacd932",
+      "afterRestart": [
+        {
+          "analysis_id": "785aa5f6-2c3b-4368-a645-5d0b673c4b31",
+          "source_row_number": 2,
+          "reported_mineral": "plagioclase",
+          "prediction": "plagioclase",
+          "confidence": "high",
+          "status": "verified",
+          "candidates": [
+            {
+              "target": "plagioclase",
+              "score": 9.0,
+              "reasons": [
+                "Na-Ca feldspar chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "c01531417436ccd28b4006d8a5eaa582e343c99c4355134085aa576cf8320fe2",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": {
+            "decided_at": "2026-12-03T09:24:16.678480Z",
+            "input_fingerprint": "c01531417436ccd28b4006d8a5eaa582e343c99c4355134085aa576cf8320fe2",
+            "origin": "user_accepted",
+            "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+            "target": "plagioclase"
+          },
+          "issues": []
+        },
+        {
+          "analysis_id": "c9315dd0-700e-487e-b2f3-d604b882adad",
+          "source_row_number": 3,
+          "reported_mineral": "amphibole",
+          "prediction": null,
+          "confidence": "ambiguous",
+          "status": "low_confidence",
+          "candidates": [
+            {
+              "target": "clinopyroxene",
+              "score": 7.0,
+              "reasons": [
+                "Ca-Mg-Fe pyroxene chemistry"
+              ]
+            },
+            {
+              "target": "calcic amphibole",
+              "score": 6.5,
+              "reasons": [
+                "Ca-bearing hydrous mafic silicate chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "a4efa297fbb82db7e6563278b2b48f18468708855fa166ca88d7d32d7741513d",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": []
+        },
+        {
+          "analysis_id": "9eeedf30-9b2c-4f4f-b87a-21077ee071d9",
+          "source_row_number": 4,
+          "reported_mineral": "amphibole",
+          "prediction": "Ti-rich calcic amphibole",
+          "confidence": "medium",
+          "status": "low_confidence",
+          "candidates": [
+            {
+              "target": "Ti-rich calcic amphibole",
+              "score": 7.0,
+              "reasons": [
+                "Ti-rich calcic amphibole-like chemistry"
+              ]
+            }
+          ],
+          "input_fingerprint": "bce7c7ffed67bfa3649b0cf1224a29f1e272e54450f9e6ffad7ff474577c9b61",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": []
+        },
+        {
+          "analysis_id": "9e029d28-d77a-48f3-8466-0bf93a9ba8f4",
+          "source_row_number": 5,
+          "reported_mineral": "clinopyroxene",
+          "prediction": null,
+          "confidence": "unresolved",
+          "status": "insufficient_input",
+          "candidates": [],
+          "input_fingerprint": "dd60fb6b74f44dbf83149b8eccf23bbc7bba70f119e36bab44b41c65a4809181",
+          "ruleset_version": "2026.08.5+alkaline-2026.08.1",
+          "input_gate_version": "import-wt-percent-complete-core-2",
+          "accepted": null,
+          "issues": [
+            "incomplete_major_element_input",
+            "missing_or_censored_input"
+          ]
+        }
+      ],
+      "ambiguousAcceptanceRejected": {
+        "code": "MINERAL_UNRESOLVED",
+        "message": "Нет однозначного предложения для принятия.",
+        "details": {}
+      }
+    }
+  },
+  "sourceBytesUnchanged": true,
+  "initialSuggestionsWereUnassigned": true,
+  "censoredEvidence": {
+    "source": "epma-averages.csv",
+    "reportedToken": "bdl",
+    "status": "below_detection_limit",
+    "numericValue": null
+  },
+  "reportedIronEvidence": {
+    "source": "epma-averages.csv",
+    "field": "FeOt",
+    "sourceCell": "J5",
+    "rawToken": "7.22"
+  }
+}
