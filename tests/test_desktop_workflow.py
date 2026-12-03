@@ -37,6 +37,27 @@ def reviewed_recipe() -> dict:
 
 
 class DesktopWorkflowTests(unittest.TestCase):
+    def test_composition_summary_does_not_add_the_reported_total_to_components(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "summary.csv"
+            source.write_text(
+                "Analysis,SiO2 (wt.%),MgO (wt.%),F (wt.%),Cl (at.%),Total (wt.%)\n"
+                "A1,40,45,<0.01,2,86\n"
+                "A2,,,,,91\n", encoding="utf-8",
+            )
+            original = source.read_bytes()
+            database = root / "project.sqlite"
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            rows = {row["identity"]["Analysis"]: row for row in list_project_analyses(database)["analyses"]}
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(rows["A1"]["measurements"]["Total"]["raw_token"], "86")
+            self.assertEqual(rows["A1"]["measurements"]["Total"]["source_cell"], "F2")
+            self.assertEqual(rows["A1"]["composition_summary"]["reported_weight_percent_total"], 85)
+            self.assertEqual(rows["A1"]["composition_summary"]["weight_percent_count"], 2)
+            self.assertEqual(rows["A2"]["composition_summary"]["weight_percent_count"], 0)
+            self.assertIsNone(rows["A2"]["composition_summary"]["reported_weight_percent_total"])
+
     def test_suggested_recipe_is_conservative_and_valid(self) -> None:
         suggestion = suggest_import_recipe(FIXTURE)
         recipe = suggestion["recipe"]

@@ -558,8 +558,9 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
             totals = Counter(item["field"] for item in measurement_list)
             numeric_count = sum(item["numeric_value"] is not None for item in measurement_list)
             weight_values = [item["numeric_value"] for item in measurement_list
-                             if item["unit"] == "wt.%" and item["numeric_value"] is not None]
-            weight_total = sum(weight_values)
+                             if item["unit"] == "wt.%" and item["field"] != "Total"
+                             and item["numeric_value"] is not None]
+            weight_total = sum(weight_values) if weight_values else None
             seen: Counter[str] = Counter()
             measurement_map: dict[str, dict[str, Any]] = {}
             for measurement in measurement_list:
@@ -582,7 +583,7 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
                     "numeric_count": numeric_count,
                     "weight_percent_count": len(weight_values),
                     "non_numeric_count": len(measurement_list) - numeric_count,
-                    "reported_weight_percent_total": weight_total if math.isfinite(weight_total) else None,
+                    "reported_weight_percent_total": weight_total if weight_total is not None and math.isfinite(weight_total) else None,
                 },
                 "analysis_id": row["analysis_id"],
                 "generation": {"id": row["generation_id"], "name": row["generation_name"],

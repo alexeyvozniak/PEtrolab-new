@@ -1,0 +1,43 @@
+{
+  "appVersion": "0.1.8",
+  "headSha": "f270b3500a0b43b2c0466785751a201a584149e5",
+  "layoutId": "3c93e1d4-2674-48d8-82c6-ec7cec55a002",
+  "axisLabels": [
+    "apfu.Mg",
+    "apfu.Fe2+",
+    "apfu.Ca"
+  ],
+  "points": [
+    {
+      "label": "E16-085 Cpx",
+      "analysisId": "04141e66-98bd-4d63-9b35-6aae2fd55e23",
+      "svg": [
+        151.32010103713088,
+        166.12233228032653
+      ],
+      "coordinates": [
+        0.260324597397651,
+        0.3233693320172464
+      ]
+    },
+    {
+      "label": "E17-016 Opx",
+      "analysisId": "350f6155-6d32-4def-a665-0f23df4e903b",
+      "svg": [
+        99.40670270593354,
+        229.79807280799827
+      ],
+      "coordinates": [
+        0.120018115421442,
+        0.024422193389679492
+      ]
+    }
+  ],
+  "visibleText": [
+    "Точек: 2 из 3 · пропущено: 1",
+    "нет выбранной формулы (1)"
+  ],
+  "sourceWorkbookSha256": "d6a99e5c879d649ae94d01d9720a3d25fc16e7239a4bc7c9f4e3bd73c89baab4",
+  "originalWorkbookHashMatchesFormulaInputs": true,
+  "nativeSvgSha256": "97e741cacd60221d76c1386db8644974bebd20ec300bf13bcbaaace5c6bc1950"
+}

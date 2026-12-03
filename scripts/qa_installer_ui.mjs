@@ -685,7 +685,7 @@ const calculateOlivine = () => {
 const firstOlivine = calculateOlivine();
 assert.ok(Math.abs(firstOlivine.result_manifest.apfu.Mg - 1.761) < 0.001);
 
-async function openEditDrafts(evaluate, label) {
+async function focusAnalysis(evaluate, label) {
   await until(`analysis ${label}`, () => evaluate((name) => {
     const checkbox = [...document.querySelectorAll("tbody input[type=checkbox]")]
       .find((item) => item.getAttribute("aria-label") === `Выбрать ${name}`);
@@ -693,6 +693,10 @@ async function openEditDrafts(evaluate, label) {
     checkbox.closest("tr").click();
     return true;
   }, label));
+}
+
+async function openEditDrafts(evaluate, label) {
+  await focusAnalysis(evaluate, label);
   await until(`draft panel ${label}`, () => evaluate((name) => {
     const detail = document.querySelector(".analysis-detail");
     const summary = detail?.querySelector(".analysis-edit-drafts summary");
@@ -1045,9 +1049,50 @@ assert.match(outlinedSvg, /<circle cx="60" cy="20" r="3"/);
 assert.doesNotMatch(outlinedSvg, /<(text|clipPath|mask|foreignObject|image)\b/);
 assert.equal(outlineReceipt.sha256, sha256(Buffer.from(outlinedSvg, "utf8")));
 
+const compositionProject = { project_database_path: join(workspace, "AT-02-Composition.sqlite") };
+const compositionSource = join(workspace, "at02-composition.csv");
+const originalComposition = "Analysis,SiO2 (wt.%),MgO (wt.%),F (wt.%),Cl (at.%),Total (wt.%)\n"
+  + "Composition,40,45,<0.01,2,86\nTotalOnly,,,,,91\n";
+await writeFile(compositionSource, originalComposition);
+const { recipe: compositionRecipe } = serviceRequest("import.recipe.suggest", { source_path: compositionSource });
+serviceRequest("import.plan.apply", { ...compositionProject, source_path: compositionSource, recipe: compositionRecipe });
+const compositionBefore = serviceRequest("project.analyses.list", compositionProject).analyses;
+const compositionCard = await withWindow(async (evaluate, screenshot) => {
+  await click(evaluate, "Анализы");
+  const states = [];
+  for (const [label, expectedSum, rawTotal, cell] of [
+    ["Composition", "85.00", "86", "F2"], ["TotalOnly", null, "91", "F3"],
+  ]) {
+    await focusAnalysis(evaluate, label);
+    const state = await until(`the composition card for ${label}`, () => evaluate(({ label, cell }) => {
+      const card = document.querySelector(".analysis-detail");
+      if (card?.querySelector("h2")?.textContent !== label) return null;
+      const summary = card.querySelector(".analysis-composition-summary");
+      const total = card.querySelector(`[data-measurement-field="Total"][data-source-cell="${cell}"]`);
+      if (!summary || !total) return null;
+      summary.scrollIntoView({ block: "nearest" });
+      return { label, sum: summary.querySelector("p b")?.textContent ?? null,
+        weightPercentCount: Number(summary.querySelector(".analysis-composition-grid > div:nth-child(2) b")?.textContent),
+        publishedTotal: total.children[1]?.querySelector("b")?.textContent, reportedTotalCell: total.dataset.sourceCell };
+    }, { label, cell }));
+    assert.deepEqual(state, { label, sum: expectedSum, weightPercentCount: expectedSum === null ? 0 : 2,
+      publishedTotal: rawTotal, reportedTotalCell: cell });
+    await screenshot(`AT-02-composition-${label}`);
+    await evaluate((cell) => {
+      document.querySelector(`.analysis-detail [data-measurement-field="Total"][data-source-cell="${cell}"]`)
+        .scrollIntoView({ block: "center" });
+    }, cell);
+    await screenshot(`AT-02-composition-${label}-source-cell`);
+    states.push(state);
+  }
+  return states;
+}, { projectPath: compositionProject.project_database_path });
+assert.deepEqual(serviceRequest("project.analyses.list", compositionProject).analyses, compositionBefore);
+assert.equal(await readFile(compositionSource, "utf8"), originalComposition);
+
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-01 (open an existing project)", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
-    "AT-03", "AT-06", "AT-07", "AT-09",
+    "AT-02 (composition summary)", "AT-03", "AT-06", "AT-07", "AT-09",
     "AT-17 (zoom, pan and reset)", "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
@@ -1057,6 +1102,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
   workbookImport: { measurements: importMeasurements, sourceSha256: sha256(importedBytes) },
+  compositionCard: { states: compositionCard, sourceSha256: sha256(originalComposition) },
   sourceSha256: sha256(finalSource),
 }, null, 2));
 console.log("Native project, workbook import, selection, plots, restart, AT-17 zoom, AT-31 recalculation, AT-32 edit and AT-37 journal checks passed.");
