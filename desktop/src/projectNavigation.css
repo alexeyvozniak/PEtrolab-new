@@ -7,6 +7,7 @@
 .project-navigation aside section { margin-top: 24px; }
 .project-navigation aside .outline-button { width: 100%; margin-bottom: 6px; }
 .project-navigation .project-name { color: #586961; font-size: 13px; margin-bottom: 14px; }
+.overview-empty-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .project-navigation .search-publication > div { display: block; margin-top: 8px; }
 .search-publication dt { color: #586961; font-size: 12px; }
 .project-navigation .search-publication dd { margin: 2px 0 0; overflow-wrap: anywhere; }

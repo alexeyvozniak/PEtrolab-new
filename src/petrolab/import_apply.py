@@ -187,13 +187,25 @@ def _source_metadata_for_record(inspection: Any, recipe: dict[str, Any], record:
     return result
 
 
-def open_project(database_path: str | Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(database_path)
+def open_project(database_path: str | Path, *, existing_only: bool = False) -> sqlite3.Connection:
+    if existing_only:
+        path = Path(database_path)
+        if not path.is_file():
+            raise ImportCommandError("PROJECT_FILE_UNAVAILABLE", "Выбранный файл проекта недоступен.")
+        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)
+    else:
+        connection = sqlite3.connect(database_path)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    existing_tables = {row[0] for row in connection.execute(
-        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'"
-    )}
+    try:
+        existing_tables = {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'"
+        )}
+    except sqlite3.DatabaseError as error:
+        connection.close()
+        if existing_only and error.sqlite_errorcode in {sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_CORRUPT}:
+            raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Выбранный файл не является читаемой базой PetroLab.") from error
+        raise
     if existing_tables and "schema_migration" not in existing_tables:
         connection.close()
         raise ImportCommandError(
@@ -203,6 +215,9 @@ def open_project(database_path: str | Path) -> sqlite3.Connection:
         )
     applied = ({row[0] for row in connection.execute("SELECT version FROM schema_migration")}
                if "schema_migration" in existing_tables else set())
+    if existing_only and not applied:
+        connection.close()
+        raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "В выбранном файле нет проекта PetroLab.")
     if not applied and existing_tables - {"schema_migration"}:
         connection.close()
         raise ImportCommandError(

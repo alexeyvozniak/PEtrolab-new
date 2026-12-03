@@ -16,6 +16,26 @@ from test_import_preview import fixture_recipe, FIXTURE
 
 
 class ImportHardeningTests(unittest.TestCase):
+    def test_open_existing_project_cannot_initialize_missing_or_unrecognized_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, initial, code in (
+                ("missing.sqlite", None, "PROJECT_FILE_UNAVAILABLE"),
+                ("empty.sqlite", b"", "PROJECT_SCHEMA_UNSUPPORTED"),
+                ("wrong-format.sqlite", b"unrelated data", "PROJECT_SCHEMA_UNSUPPORTED"),
+            ):
+                with self.subTest(name=name):
+                    path = root / name
+                    if initial is not None:
+                        path.write_bytes(initial)
+                    with self.assertRaises(ImportCommandError) as caught:
+                        open_project(path, existing_only=True)
+                    self.assertEqual(caught.exception.code, code)
+                    if initial is None:
+                        self.assertFalse(path.exists())
+                    else:
+                        self.assertEqual(path.read_bytes(), initial)
+
     def test_detection_limit_notation_preserves_finite_scientific_values(self):
         for token, limit in [('<1e-3', 0.001), ('<,02', 0.02), ('<2,5E+1', 25.0), ('<1e999', None), ('<1e-999', None), ('<0e-999', 0.0)]:
             with self.subTest(token=token):
