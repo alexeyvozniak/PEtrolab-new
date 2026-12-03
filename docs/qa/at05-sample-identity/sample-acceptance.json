@@ -1,0 +1,184 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "initialAutomaticAssignments": 0,
+  "duplicateNameError": "SAMPLE_NAME_EXISTS",
+  "restoredDraftAfterRestart": true,
+  "sourceSha256": {
+    "seed.csv": "7c6bdb3672da3392a15affbec1f721e5a4745d16c62a0a52f8cb6e5493852074",
+    "other-source.csv": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9"
+  },
+  "sourcesUnchanged": true,
+  "assignments": [
+    {
+      "assignment": {
+        "decided_at": "2026-12-03T03:57:08.009785Z",
+        "mode": "existing",
+        "sample_id": "7e3ba455-1d2f-45f0-82a4-015e61e830b6",
+        "sample_name": "K-17"
+      },
+      "candidates": [],
+      "reported": {
+        "column": 1,
+        "confidence": "explicit_column",
+        "origin": "explicitly_reported",
+        "raw_header": "Sample",
+        "raw_token": "K-17",
+        "row": 2,
+        "sheet_name": "other-source",
+        "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+        "value": "K-17"
+      },
+      "reported_fields": {
+        "Sample": {
+          "column": 1,
+          "confidence": "explicit_column",
+          "origin": "explicitly_reported",
+          "raw_header": "Sample",
+          "raw_token": "K-17",
+          "row": 2,
+          "sheet_name": "other-source",
+          "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+          "value": "K-17"
+        }
+      },
+      "sample_id": "7e3ba455-1d2f-45f0-82a4-015e61e830b6",
+      "status": "linked"
+    },
+    {
+      "assignment": {
+        "decided_at": "2026-12-03T03:57:08.018851Z",
+        "mode": "new",
+        "sample_id": "4c71ac23-ac43-43d8-90ed-4d8a377278e5",
+        "sample_name": "K-17 B"
+      },
+      "candidates": [],
+      "reported": {
+        "column": 1,
+        "confidence": "explicit_column",
+        "origin": "explicitly_reported",
+        "raw_header": "Sample",
+        "raw_token": "K-17",
+        "row": 3,
+        "sheet_name": "other-source",
+        "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+        "value": "K-17"
+      },
+      "reported_fields": {
+        "Sample": {
+          "column": 1,
+          "confidence": "explicit_column",
+          "origin": "explicitly_reported",
+          "raw_header": "Sample",
+          "raw_token": "K-17",
+          "row": 3,
+          "sheet_name": "other-source",
+          "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+          "value": "K-17"
+        }
+      },
+      "sample_id": "4c71ac23-ac43-43d8-90ed-4d8a377278e5",
+      "status": "linked"
+    },
+    {
+      "candidates": [],
+      "reported": {
+        "column": 1,
+        "confidence": "explicit_column",
+        "origin": "explicitly_reported",
+        "raw_header": "Sample",
+        "raw_token": "K-17",
+        "row": 4,
+        "sheet_name": "other-source",
+        "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+        "value": "K-17"
+      },
+      "reported_fields": {
+        "Sample": {
+          "column": 1,
+          "confidence": "explicit_column",
+          "origin": "explicitly_reported",
+          "raw_header": "Sample",
+          "raw_token": "K-17",
+          "row": 4,
+          "sheet_name": "other-source",
+          "source_fingerprint": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+          "value": "K-17"
+        }
+      },
+      "sample_id": null,
+      "status": "reported_unlinked"
+    }
+  ],
+  "workGroupId": "0a73c18b-b887-4044-a8fa-f0f1c5460966",
+  "exportedAnalysisIds": [
+    "c70ea85c-5677-4128-9c37-303042c41703",
+    "e9081d70-8a94-4b40-bac8-fcbeb36da6f7",
+    "7a80c35f-d4e0-4d11-9b34-6c429b347862"
+  ],
+  "exportedMeasurements": [
+    {
+      "analysis_id": "c70ea85c-5677-4128-9c37-303042c41703",
+      "measurement_id": "110fe328-4267-4c17-830a-6cfc51696aeb",
+      "canonical_field": "SiO2",
+      "raw_token": "<DL",
+      "unit": "wt.%",
+      "value_status": "below_detection_limit",
+      "qualifier": "below_detection_limit",
+      "detection_limit": null,
+      "source_header": "SiO2 (wt.%)",
+      "source_row_number": 4,
+      "physical_source_column_index": 2,
+      "source_cell": "C4",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    },
+    {
+      "analysis_id": "e9081d70-8a94-4b40-bac8-fcbeb36da6f7",
+      "measurement_id": "a639ccd3-a691-42a0-891f-8de80e5509fe",
+      "canonical_field": "SiO2",
+      "raw_token": "39",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "SiO2 (wt.%)",
+      "source_row_number": 2,
+      "physical_source_column_index": 2,
+      "source_cell": "C2",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    },
+    {
+      "analysis_id": "7a80c35f-d4e0-4d11-9b34-6c429b347862",
+      "measurement_id": "f633d631-039a-4af8-8cc1-65a365a5d1da",
+      "canonical_field": "SiO2",
+      "raw_token": "40",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "SiO2 (wt.%)",
+      "source_row_number": 3,
+      "physical_source_column_index": 2,
+      "source_cell": "C3",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    }
+  ]
+}
