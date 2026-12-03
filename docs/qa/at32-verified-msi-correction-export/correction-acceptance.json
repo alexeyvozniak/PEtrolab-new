@@ -1,0 +1,65 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "restoredDraftsAfterRestart": true,
+  "externalChangeRejectedWithoutOverwrite": true,
+  "confirmedValueInSource": 8.75,
+  "backupSha256": "3b735337b749f631bfdc98f75a5ee3f8a3c8dfbc0f6d63c54725a08504eb49fa",
+  "correctedWorkbookSha256": "cff3c4727375dc610a4fc5b599a1ec44f49a786946c8a43aef1d81cff7c7bda7",
+  "rawMeasurementsUnchanged": true,
+  "exportedAnalysisIds": [
+    "dcda92a8-4a99-4698-9c54-a5755160be02",
+    "0b69bd53-9b6d-432a-b557-04d8fd01b738"
+  ],
+  "exportedSourceHashes": [
+    "963bec2b3056a51021f0076f62c71644ca819298837b3b7cace1452869604251",
+    "3b735337b749f631bfdc98f75a5ee3f8a3c8dfbc0f6d63c54725a08504eb49fa"
+  ],
+  "exportedMeasurements": [
+    {
+      "analysis_id": "dcda92a8-4a99-4698-9c54-a5755160be02",
+      "measurement_id": "e6e792dd-14c5-4347-96af-070d136c2c80",
+      "canonical_field": "F",
+      "raw_token": "4.5",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "F (wt.%)",
+      "source_row_number": 2,
+      "physical_source_column_index": 1,
+      "source_cell": "B2",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    },
+    {
+      "analysis_id": "0b69bd53-9b6d-432a-b557-04d8fd01b738",
+      "measurement_id": "592a85d4-538c-43b1-856d-a57f6d37c55e",
+      "canonical_field": "F",
+      "raw_token": "8.5",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "F (wt.%)",
+      "source_row_number": 2,
+      "physical_source_column_index": 1,
+      "source_cell": "B2",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    }
+  ]
+}
