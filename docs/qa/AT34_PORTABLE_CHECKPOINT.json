@@ -1,0 +1,30 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "snapshotId": "e4c4a568-6082-4c15-94f2-fd3a84c71ab5",
+  "restoredSelection": [
+    "e6d7f8d9-954e-4090-a814-6b22c5875084",
+    "f64ac712-298c-4301-9ae1-05f3a77694a6"
+  ],
+  "layoutId": "2b337aa6-c2ec-4ad3-a393-f2eefd1c2edf",
+  "tableViewId": "3fbb9db3-2424-47e8-aac2-bc4e179c9e78",
+  "tableSourceFilter": "8bcac824-2100-4165-b371-bb0fa2d69b36",
+  "hiddenPlotSourceId": "e63b05c3-5a0a-4bc9-8ed4-fa35418506f4",
+  "visibleInBothPanels": [
+    "e6d7f8d9-954e-4090-a814-6b22c5875084",
+    "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+  ],
+  "archiveSha256": "1b4cfe1048bd61934a7afb612b408a3df6fa3195a5315cac6f0f1916a2a82ce4",
+  "sameAnalysesAndDefinitionsAfterRestore": true,
+  "originalPathsUnavailable": true,
+  "senderFilesUnchanged": true
+}

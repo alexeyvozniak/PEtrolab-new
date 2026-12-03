@@ -49,8 +49,8 @@ python -m unittest discover -s tests
 
 ## Установка на Windows x64
 
-1. Войдите в GitHub и откройте нужный прогон в списке [успешных сборок Windows из `main`](https://github.com/alexeyvozniak/PEtrolab-new/actions/workflows/windows-test-build.yml?query=branch%3Amain+is%3Asuccess). В разделе **Artifacts** скачайте `PetroLab-Windows-verified-MSI-<коммит>`.
-2. Распакуйте архив. Сверьте SHA-256 установщика с `build-info.json` по командам ниже и запустите указанный там `PetroLab_…_x64_en-US.msi`.
+1. Для опубликованной версии скачайте установщик MSI и `build-info.json` в разделе [GitHub Releases](https://github.com/alexeyvozniak/PEtrolab-new/releases). Для проверочной сборки войдите в GitHub, выберите [успешный прогон Windows из `main`](https://github.com/alexeyvozniak/PEtrolab-new/actions/workflows/windows-test-build.yml?query=branch%3Amain+is%3Asuccess) и скачайте архив `PetroLab-Windows-verified-MSI-<коммит>` в разделе **Artifacts**.
+2. Соберите MSI и `build-info.json` в одной папке. Для проверочной сборки оба файла находятся в скачанном архиве. Сверьте SHA-256 по командам ниже и запустите MSI, указанный в `build-info.json`.
 3. Откройте PetroLab из меню «Пуск». При переезде на другой компьютер восстановите проект отдельно по инструкции ниже.
 
 ## Перенос проекта на другой компьютер
