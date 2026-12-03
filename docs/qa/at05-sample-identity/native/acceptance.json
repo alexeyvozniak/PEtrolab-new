@@ -1,0 +1,28 @@
+{
+  "scenario": "AT-05",
+  "records": {
+    "S1": {
+      "name": "K-17",
+      "id": "f0435dd4-1aa6-41e6-9c4f-c63085eb2ecf"
+    },
+    "A1": {
+      "name": "K-17",
+      "id": "f0435dd4-1aa6-41e6-9c4f-c63085eb2ecf"
+    },
+    "A2": {
+      "name": "K-17 B",
+      "id": "0483878b-4365-46c6-953c-3cfc5b1acd1b"
+    },
+    "A3": {
+      "name": null,
+      "id": null
+    }
+  },
+  "sourceToAnalysisPreservedSelection": true,
+  "sourcesUnchanged": true,
+  "sourceHashes": [
+    "7c6bdb3672da3392a15affbec1f721e5a4745d16c62a0a52f8cb6e5493852074",
+    "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9"
+  ],
+  "nativeFromVerifiedMsi": "0.1.8"
+}

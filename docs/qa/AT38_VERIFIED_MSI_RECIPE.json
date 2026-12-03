@@ -1,0 +1,47 @@
+{
+  "scenario": "AT-38 packaged service",
+  "msi_version": "0.1.8",
+  "verified_workflow_run": 46914537416,
+  "service_sha256": "d4fd58fc0ad44913ee37530555f450262618e38005c7ceb8957f3e93e64e7359",
+  "semantic_fingerprint": "17c8e4d4416d87de833f9e98b19c851aabefae746d6c4f60cde7aec5c92f4895",
+  "migration_report": {
+    "report_version": 1,
+    "from_schema_version": 1,
+    "to_schema_version": 2,
+    "changes": [
+      {
+        "field": "schema_version",
+        "action": "converted",
+        "reason": "Legacy runtime recipe opened as v2."
+      },
+      {
+        "field": "global_decisions.duplicate_review",
+        "action": "blocked",
+        "reason": "The saved duplicate review does not match the current import plan."
+      }
+    ],
+    "dropped_fields": []
+  },
+  "incompatible_unit": {
+    "code": "RECIPE_SCHEMA_INCOMPATIBLE",
+    "message": "The candidate workbook has a different physical layout.",
+    "details": {
+      "sheets": [
+        "Trace_elements"
+      ]
+    }
+  },
+  "blocked_irrelevant_duplicate_decision": {
+    "code": "RECIPE_SOURCE_BOUND_DECISIONS",
+    "message": "Saved decisions refer to the original source or project.",
+    "details": {
+      "blocked_fields": [
+        "global_decisions.duplicate_review"
+      ]
+    }
+  },
+  "compatible_imported_analyses": 8,
+  "reopens_identically": true,
+  "rejected_recipe_left_database_unchanged": true,
+  "all_source_workbooks_unchanged": true
+}
