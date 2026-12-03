@@ -1551,6 +1551,36 @@ test("selected analyses can be assigned to a new physical sample during import",
   expect(await screen.findByText("Полевое описание образца")).toBeTruthy();
 }, 20000);
 
+test("sample groups are previewed by physical column and stored only after confirmation", async () => {
+  const raw = "Analysis,Sample,SiO2 [wt.%]\nB1,North,40\nB2,North,41\nB3,South,42\nB4,,43\n";
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("Открыть подробную проверку"));
+  await user.click(await enabledButton("Выделить строку 2"));
+  fireEvent.click(await enabledButton("Выделить строку 5"), { shiftKey: true });
+  await user.click(await screen.findByText("Создать образцы по колонке"));
+  await user.selectOptions(await screen.findByLabelText("Поле для группировки"), "1");
+  await user.click(await enabledButton("Предпросмотр групп образцов"));
+  const preview = within(await screen.findByRole("region", { name: "Группы образцов" }));
+  expect(preview.getByText("North · анализов: 2")).toBeTruthy();
+  expect(preview.getByText("South · анализов: 1")).toBeTruthy();
+  expect(preview.getByRole("status").textContent).toContain("Пустых значений: 1");
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  expect((await invokePetrolab("project.analyses.list", database)).result.total).toBe(0);
+  await user.click(preview.getByRole("button", { name: "Применить назначение" }));
+  await screen.findByText("Решение сохранено в этой очереди. Исходный файл не изменён.");
+  await user.click(await enabledButton("Сохранить импорт в проект"));
+  await screen.findByRole("heading", { name: "Анализы" });
+  const output = (await invokePetrolab("project.analyses.list", database)).result.analyses;
+  expect(output.map((row) => row.sample_association.assignment?.sample_name)).toEqual(["North", "North", "South", undefined]);
+  expect(output[0].sample_association.sample_id).toBe(output[1].sample_association.sample_id);
+  expect(output[1].sample_association.assignment.grouping_evidence).toMatchObject({ row_number: 3, source_column_index: 1, raw_value: "North" });
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);
+
 test("numeric filters distinguish blanks, detection limits and zero without clearing selection", async () => {
   await writeFile(second, "Analysis,F (wt.%)\nA-ZERO,0\nA-CENSORED,<1\nA-MISSING,\nA-HIGH,10\n");
   queue = [second];

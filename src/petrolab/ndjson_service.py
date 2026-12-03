@@ -642,7 +642,7 @@ def _workspace_response(operation, params):
     return {"result": result}
 
 
-for _operation in ('create', 'restore', 'add_sources', 'get', 'preview_window', 'preview_formula',
+for _operation in ('create', 'restore', 'add_sources', 'get', 'preview_window', 'preview_formula', 'preview_sample_groups',
                    'apply_decision', 'apply_bulk_decision', 'replan', 'discard', 'commit'):
     COMMANDS[f'import.workspace.{_operation}'] = lambda params, operation=_operation: _workspace_response(operation, params)
 

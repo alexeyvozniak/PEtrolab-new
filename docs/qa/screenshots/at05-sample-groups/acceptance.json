@@ -1,0 +1,33 @@
+{
+  "scenario": "AT-05 sample grouping native developer window",
+  "selectedSourceSha256": "ed1e16d0875898b477c531ac5b755eeff73787f0600036ee465b4616db22cc83",
+  "conflictBlockedWholeDecision": true,
+  "emptyFieldsUnassigned": true,
+  "reopenedAssignments": {
+    "S1": {
+      "name": "K-17",
+      "id": "00fe027a-eb8b-4aff-90b2-85b05ee75a8f"
+    },
+    "A1": {
+      "name": null,
+      "id": null
+    },
+    "A2": {
+      "name": "North",
+      "id": "8ab85b4d-7806-4aa9-9228-16baf21c1bcd"
+    },
+    "A3": {
+      "name": "North",
+      "id": "8ab85b4d-7806-4aa9-9228-16baf21c1bcd"
+    },
+    "A4": {
+      "name": "South",
+      "id": "436362cb-08b7-4907-bd59-fdc43673761c"
+    },
+    "A5": {
+      "name": null,
+      "id": null
+    }
+  },
+  "sourcesUnchanged": true
+}

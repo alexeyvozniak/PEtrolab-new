@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   createImportWorkspace, restoreImportWorkspace, addWorkspaceSources, applyWorkspaceDecision, discardImportWorkspace, previewWorkspaceWindow,
-  commitImportWorkspace, listFormulaMethods, previewImportFormula,
+  commitImportWorkspace, listFormulaMethods, previewImportFormula, previewSampleGroups,
   createWorkGroup, listWorkGroups, listGenerations, assignGeneration, undoGeneration,
   listTableViews, saveTableView, listWorkspaceSnapshots, saveWorkspaceSnapshot, openWorkspaceSnapshot,
   listEditDrafts, saveEditDraft, checkEditDraft, commitEditDraft,
@@ -1055,7 +1055,10 @@ export function App() {
                 key={workspace?.active_source_id}
                 workspace={workspace}
                 focusedIssueKey={focusedIssueKey}
-                semanticTools={{ ...semanticTools, onAssignSample: (decision) => decide({ ...decision, kind: "sample_assignment" }) }}
+                semanticTools={{ ...semanticTools, onAssignSample: (decision) => decide({ ...decision, kind: "sample_assignment" }),
+                  sampleGroupRevision: workspace.draft_revision,
+                  onPreviewSampleGroups: async (selection) => unwrap(await previewSampleGroups(workspace, selection)),
+                  onApplySampleGroups: (selection) => decide({ ...selection, kind: "sample_groups" }) }}
                 onSemanticDecision={(decision) => decide({ ...decision, kind: 'semantic' })}
                 onVerifyMinerals={() => decide({ kind: 'verify_minerals' })}
                 onAcceptMineral={(decision) => decide({ ...decision, kind: 'accept_mineral' })}

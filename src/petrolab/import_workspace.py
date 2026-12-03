@@ -236,6 +236,10 @@ class ImportWorkspaceStore:
                         'staged_paths': [s['staged_path'] for s in session['sources']]}
             if operation == 'commit':
                 return self._commit(session)
+            if operation == 'preview_sample_groups':
+                source = self._source(session, params.get('source_id'))
+                preview, _ = self._sample_groups(session, source, params)
+                return preview
             if operation == 'preview_formula':
                 source = self._source(session, params.get('source_id'))
                 if 'preview_ids' in params:
@@ -362,6 +366,18 @@ class ImportWorkspaceStore:
                     session['duplicate_review'] = {'fingerprint': comparison['fingerprint'], 'decided_at': now()}
                 elif kind == 'sample_assignment':
                     self._assign_sample(session, source, decision)
+                elif kind == 'sample_groups':
+                    preview, groups = self._sample_groups(session, source, decision)
+                    if preview['confirmation_fingerprint'] != decision.get('confirmation_fingerprint'):
+                        raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Группы изменились. Проверьте выделение снова.')
+                    if not groups or preview['conflicts']:
+                        raise ImportCommandError('SAMPLE_GROUPS_UNAVAILABLE', 'Устраните совпадения имён и проверьте группы снова.')
+                    assignments = source['recipe']['global_decisions'].setdefault('sample_assignments', {})
+                    for name, entries in groups.items():
+                        assignment = {'sample_id': str(uuid4()), 'sample_name': name, 'mode': 'new', 'decided_at': now()}
+                        for preview_id, evidence in entries:
+                            assignments[preview_id] = {**assignment, 'grouping_evidence': evidence}
+                    source['recipe']['semantic_fingerprint'] = semantic_fingerprint(source['recipe'])
                 elif kind == 'source_inclusion':
                     if type(decision.get('included')) is not bool:
                         raise ValueError('included')
@@ -394,6 +410,64 @@ class ImportWorkspaceStore:
             for assignment in source['recipe']['global_decisions'].get('sample_assignments', {}).values()
             if assignment['mode'] == 'new'
         }
+
+    def _sample_groups(self, session, source, params):
+        if not session['database_path'] or not source['included']:
+            raise ImportCommandError('SAMPLE_GROUPS_UNAVAILABLE', 'Выберите проект и включите файл в импорт.')
+        selected = params.get('preview_ids')
+        field = params.get('field_index')
+        if (not isinstance(selected, list) or not 1 <= len(selected) <= 2000
+                or not all(isinstance(item, str) for item in selected) or len(set(selected)) != len(selected)
+                or type(field) is not int or field < 0):
+            raise ValueError('preview_ids or field_index')
+        block = next((section for section in source['recipe']['sections']
+                      if section['block_id'] == params.get('block_id') and section.get('enabled', True)), None)
+        if block is None:
+            raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Блок изменился. Выберите анализы снова.')
+        transposed = block.get('orientation') == 'columns_are_analyses'
+        field_key = 'source_row_index' if transposed else 'source_column_index'
+        if not any(mapping.get(field_key) == field for mapping in block['mappings']):
+            raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Выбранное поле больше недоступно.')
+        inspection = self._check(source)
+        plan = self._review_plan(source, inspection)
+        selection = set(selected)
+        records = [record for record in plan['planned_records']
+                   if record['block_id'] == block['block_id'] and record['preview_id'] in selection]
+        if {record['preview_id'] for record in records} != selection:
+            raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Выделение изменилось. Выберите анализы снова.')
+        sheet = next(sheet for sheet in inspection.sheets if sheet.name == block['sheet_name'])
+        groups = {}
+        missing = 0
+        already_assigned = 0
+        for record in records:
+            if record['sample_association']['sample_id'] is not None:
+                already_assigned += 1
+                continue
+            row, column = (field, record['source_column_number'] - 1) if transposed else (record['row_number'] - 1, field)
+            values = sheet.rows[row]
+            raw_value = values[column] if column < len(values) else None
+            if not raw_value or not raw_value.strip():
+                missing += 1
+                continue
+            name = raw_value.strip()
+            if len(name) > 200:
+                raise ImportCommandError('SAMPLE_NAME_TOO_LONG', 'Значение поля длиннее 200 символов. Выберите другое поле.')
+            evidence = {'source_sha256': inspection.fingerprint, 'sheet_name': sheet.name,
+                        'block_id': block['block_id'], 'row_number': row + 1,
+                        'source_column_index': column, 'raw_value': raw_value}
+            groups.setdefault(name, []).append((record['preview_id'], evidence))
+        existing_names = set(self._pending_samples(session).values())
+        with closing(open_project(session['database_path'])) as connection:
+            existing_names.update(row['sample_name'] for row in connection.execute('SELECT sample_name FROM sample'))
+        conflicts = [name for name in groups if name in existing_names]
+        preview = {'groups': [{'name': name, 'count': len(entries)} for name, entries in groups.items()],
+                   'conflicts': conflicts, 'missing': missing, 'already_assigned': already_assigned}
+        preview['confirmation_fingerprint'] = digest({
+            'workspace_id': session['workspace_id'], 'revision': session['draft_revision'],
+            'source_id': source['source_id'], 'block_id': block['block_id'], 'field': field,
+            'groups': groups, 'preview': preview,
+        })
+        return preview, groups
 
     def _assign_sample(self, session, source, decision):
         database_path = session['database_path']
