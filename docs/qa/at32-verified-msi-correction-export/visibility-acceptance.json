@@ -1,0 +1,57 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "sourceDisplayName": "same.csv",
+  "sourceIds": [
+    "602a3619-799e-478c-b4c1-35055b6882f1",
+    "84a52953-ab1c-4a82-a20d-33edaa542a18"
+  ],
+  "sourceSha256": [
+    "803317256fd62e24f066b972db9f696da7667d3e9015699cb7b77335c52da40c",
+    "3a9fadba27430255dc38237bc9cf7a259f5eb952fb5022e3c621a20cad8e523f"
+  ],
+  "workGroupId": "68c28519-06d9-4b15-aa5f-59cbdb732040",
+  "workGroupUnchanged": true,
+  "measurementsUnchanged": true,
+  "sourcesUnchanged": true,
+  "allPointIds": [
+    [
+      "d22dbc6b-12b5-41a2-9ec4-af9d78f3351d",
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ],
+    [
+      "d22dbc6b-12b5-41a2-9ec4-af9d78f3351d",
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ]
+  ],
+  "afterExcludingFirstSource": [
+    [
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ],
+    [
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ]
+  ],
+  "reopenedLayoutId": "1a37b07e-12a2-48dc-8787-1db87230136e",
+  "journalHideId": "f1647cbd-79ac-4fd3-b9a4-911c43e0a907",
+  "journalUndoId": "d63abcb1-ac7f-48fc-aa69-ea8328e4833d",
+  "afterUndo": [
+    [
+      "d22dbc6b-12b5-41a2-9ec4-af9d78f3351d",
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ],
+    [
+      "d22dbc6b-12b5-41a2-9ec4-af9d78f3351d",
+      "ff3006b9-14cd-4802-b00c-208784871090"
+    ]
+  ]
+}
