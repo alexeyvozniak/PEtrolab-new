@@ -1,6 +1,7 @@
 param(
     [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize')][string]$Action = 'Inspect',
-    [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0
+    [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
+    [int]$ProcessId = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -19,7 +20,9 @@ public class PetroLabCapture {
 '@
 $root = [System.Windows.Automation.AutomationElement]::RootElement
 $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'Tauri Window')
-$window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+$window = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition) |
+    Where-Object { -not $ProcessId -or $_.Current.ProcessId -eq $ProcessId } |
+    Select-Object -First 1
 if (-not $window) { throw 'No Tauri window found' }
 if ($Action -eq 'Close') {
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
@@ -63,7 +66,20 @@ if ($Action -eq 'File') {
 }
 $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
 if ($Action -eq 'Inspect') {
-    $elements | ForEach-Object { $entry=$_.Current; if ($entry.Name) { [PSCustomObject]@{ Name=$entry.Name; Type=$entry.ControlType.ProgrammaticName; Enabled=$entry.IsEnabled; Offscreen=$entry.IsOffscreen; Handle=$entry.NativeWindowHandle } } } | ConvertTo-Json -Depth 3
+    $snapshot = $elements | ForEach-Object {
+        $entry = $_.Current
+        if ($entry.Name) {
+            $toggle = $null
+            $checked = $_.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle) -and
+                $toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On
+            [PSCustomObject]@{ Name=$entry.Name; Type=$entry.ControlType.ProgrammaticName; Enabled=$entry.IsEnabled; Offscreen=$entry.IsOffscreen; Handle=$entry.NativeWindowHandle; Checked=$checked }
+        }
+    } | ConvertTo-Json -Depth 3
+    if ($OutputPath) {
+        Set-Content -LiteralPath $OutputPath -Encoding utf8 -Value $snapshot
+    } else {
+        Write-Output $snapshot
+    }
     return
 }
 $matches = @($elements | Where-Object { $_.Current.Name.Trim() -eq $Name.Trim() -and $_.Current.IsEnabled })

@@ -8,6 +8,7 @@ import { get } from "node:http";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 const [executableArg, evidenceArg, upgradeStatePath] = process.argv.slice(2);
 assert(executableArg && evidenceArg, "Usage: node qa_installer_ui.mjs <petrolab-desktop.exe> <new evidence directory> [upgrade state JSON]");
@@ -159,7 +160,7 @@ async function withWindow(check, { projectPath = database, editConfirmations = n
     };
     await command("Page.enable");
     await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-    const result = await check(evaluate, screenshot, command);
+    const result = await check(evaluate, screenshot, command, child.pid);
     const close = `$app = Get-Process -Id ${child.pid} -ErrorAction Stop; if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { exit 1 }`;
     execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", close], { windowsHide: true, timeout: 18000 });
     return result;
@@ -972,6 +973,66 @@ assert.deepEqual(groupedLayout.panels[0].point_bindings, [{ analytical_point_id:
 assert.deepEqual(serviceRequest("project.analyses.list").analyses, analyses);
 assert.deepEqual(await readFile(source), finalSource);
 
+const launchProject = { project_database_path: join(workspace, "AT-01-Empty.sqlite") };
+const invalidProject = join(workspace, "AT-01-Not-a-project.sqlite");
+await writeFile(invalidProject, "");
+const emptyOverview = serviceRequest("project.overview", launchProject);
+const targetOverview = serviceRequest("project.overview", { existing_only: true });
+assert.notEqual(emptyOverview.project_id, targetOverview.project_id);
+const nativeProject = await withWindow(async (evaluate, screenshot, _command, parentPid) => {
+  const helper = fileURLToPath(new URL("./qa_native_import.ps1", import.meta.url));
+  const action = "Открыть существующий проект";
+  const native = (pid, operation, ...args) =>
+    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
+      "-Action", operation, "-ProcessId", String(pid), ...args],
+    { windowsHide: true, encoding: "utf8", timeout: 8000 });
+  const chooseProject = async (path) => {
+    await click(evaluate, action);
+    await until("the native project picker accepts the requested file",
+      () => native(parentPid, "File", "-Value", path).status === 0);
+  };
+  await chooseProject(invalidProject);
+  await until("an empty SQLite is refused", () => evaluate(() =>
+    document.body.innerText.includes("В выбранном файле нет проекта PetroLab.")));
+  await screenshot("AT-01-invalid-project");
+  await chooseProject(database);
+  const targetPid = await until("the selected project starts a separate process", () => {
+    const process = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      `(Get-CimInstance Win32_Process -Filter "ParentProcessId = ${parentPid} AND Name = 'petrolab-desktop.exe'").ProcessId`],
+    { windowsHide: true, encoding: "utf8", timeout: 8000 });
+    const result = Number(process.stdout?.trim());
+    return process.status === 0 && result > 0 ? result : null;
+  });
+  try {
+    await until("the existing project's saved group is available", () =>
+      native(targetPid, "Click", "-Name", `Открыть группу ${groupName}`).status === 0);
+    const snapshot = join(workspace, "opened-project-ui.json");
+    const visibleLabels = await until("the restored group has selected rows in the new window", async () => {
+      if (native(targetPid, "Inspect", "-OutputPath", snapshot).status !== 0) return null;
+      const state = JSON.parse((await readFile(snapshot, "utf8")).replace(/^\uFEFF/, ""));
+      const checked = state.filter(({ Checked, Name, Type }) =>
+        Checked && Type === "ControlType.CheckBox" && Name.startsWith("Выбрать "))
+        .map(({ Name }) => Name.slice("Выбрать ".length)).sort();
+      return JSON.stringify(checked) === JSON.stringify(expectedLabels) ? checked : null;
+    }, 35000);
+    const capture = native(targetPid, "Capture", "-OutputPath", join(evidence, "AT-01-opened-existing-project.png"));
+    assert.equal(capture.status, 0, capture.stderr);
+    const overviewStillEmpty = await evaluate(() =>
+      document.body.innerText.includes("Импортируйте таблицу, чтобы начать работу с анализами."));
+    assert.equal(overviewStillEmpty, true);
+    return { currentProjectId: emptyOverview.project_id, openedProjectId: targetOverview.project_id,
+      selected: visibleLabels, analysisIds: before.analysis_ids, workGroupId: before.id,
+      originalWindowStillEmpty: overviewStillEmpty };
+  } finally {
+    const closed = native(targetPid, "Close");
+    assert.equal(closed.status, 0, closed.stderr);
+  }
+}, { projectPath: launchProject.project_database_path });
+assert.equal((await readFile(invalidProject)).length, 0);
+assert.deepEqual(serviceRequest("project.analyses.list", launchProject).analyses, []);
+assert.deepEqual(serviceRequest("project.analyses.list").analyses, analyses);
+assert.deepEqual(await readFile(source), finalSource);
+
 const outlineInput = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><g id="panel-a">'
   + '<text x="10" y="20" font-size="12">А · SiO₂</text><circle cx="60" cy="20" r="3" /></g></svg>';
 const outlinePath = join(evidence, "AT-27-text-curves.svg");
@@ -985,12 +1046,13 @@ assert.doesNotMatch(outlinedSvg, /<(text|clipPath|mask|foreignObject|image)\b/);
 assert.equal(outlineReceipt.sha256, sha256(Buffer.from(outlinedSvg, "utf8")));
 
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
-  scenarios: ["AT-01", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)", "AT-03", "AT-06", "AT-07", "AT-09",
+  scenarios: ["AT-01", "AT-01 (open an existing project)", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
+    "AT-03", "AT-06", "AT-07", "AT-09",
     "AT-17 (zoom, pan and reset)", "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  workPlanTask, workGroup: before, plotSpecification: layout, plotZoom, journal, editDraft,
+  workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
