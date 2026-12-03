@@ -36,6 +36,9 @@ export const previewImportFormula = (workspace, selection, methodId) =>
   invokePetrolab("import.workspace.preview_formula", { workspace_id: workspace.workspace_id,
     expected_revision: workspace.draft_revision, source_id: workspace.active_source_id,
     ...(Array.isArray(selection) ? { preview_ids: selection } : { preview_id: selection }), method_id: methodId });
+export const previewSampleGroups = (workspace, selection) =>
+  invokePetrolab("import.workspace.preview_sample_groups", { workspace_id: workspace.workspace_id,
+    source_id: workspace.active_source_id, expected_revision: workspace.draft_revision, ...selection });
 export const applyWorkspaceDecision = async (workspaceId, revision, sourceId, decision, bulk = false, knownPlan = null) => {
   const response = await invokePetrolab(bulk ? "import.workspace.apply_bulk_decision" : "import.workspace.apply_decision", {
     workspace_id: workspaceId, expected_revision: revision, source_id: sourceId, decision,

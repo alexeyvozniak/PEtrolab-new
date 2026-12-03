@@ -17,6 +17,7 @@ from petrolab.import_workspace import ImportWorkspaceStore
 from petrolab.formula_service import list_formula_runs, open_formula_run
 from petrolab.olivine_formula import OLIVINE
 from petrolab.ndjson_service import handle_request
+from real_world_fixtures import write_xlsx
 from test_import_preview import FIXTURE
 
 
@@ -494,6 +495,84 @@ class ImportWorkspaceTests(unittest.TestCase):
         self.assertNotEqual(associations[1]['sample_id'], 'known-id')
         self.assertIsNone(associations[2]['sample_id'])
         self.assertEqual(self.source.read_bytes(), original)
+
+    def test_preview_and_confirm_sample_groups_without_reusing_an_existing_name(self):
+        database = self.source.parent / 'project.sqlite'
+        original = b'Analysis,Sample,SiO2 [wt.%]\nA1,K-17,39\nA2,K-18,40\nA3, K-18 ,41\nA4,,42\nA5,K-19,43\n'
+        self.source.write_bytes(original)
+        self.current = self.store.command('create', {'project_database_path': str(database),
+            'sources': [{'staged_path': str(self.source)}]})
+        state = self.current['session']
+        records = self.current['active']['plan']['planned_records']
+        scope = {'block_id': records[0]['block_id'], 'field_index': 1,
+                 'preview_ids': [record['preview_id'] for record in records]}
+
+        def preview():
+            return self.store.command('preview_sample_groups', {
+                'workspace_id': state['workspace_id'], 'source_id': state['active_source_id'],
+                'expected_revision': self.current['session']['draft_revision'], **scope})
+
+        with closing(sqlite3.connect(database)) as connection, connection:
+            connection.execute("INSERT INTO sample VALUES ('known-id', 'K-17', '2026-09-01T00:00:00Z')")
+        blocked = preview()
+        self.assertEqual(blocked['conflicts'], ['K-17'])
+        self.assertEqual(blocked['groups'], [{'name': 'K-17', 'count': 1}, {'name': 'K-18', 'count': 2},
+                                             {'name': 'K-19', 'count': 1}])
+        self.assertEqual(blocked['missing'], 1)
+        with self.assertRaises(ImportCommandError) as caught:
+            self.call('apply_decision', decision={'kind': 'sample_groups', **scope,
+                'confirmation_fingerprint': blocked['confirmation_fingerprint']})
+        self.assertEqual(caught.exception.code, 'SAMPLE_GROUPS_UNAVAILABLE')
+        self.call('apply_decision', decision={'kind': 'sample_assignment', 'mode': 'existing',
+            'sample_id': 'known-id', 'preview_ids': scope['preview_ids'][:1]})
+        with self.assertRaises(ImportCommandError) as caught:
+            self.call('apply_decision', decision={'kind': 'sample_groups', **scope,
+                'confirmation_fingerprint': blocked['confirmation_fingerprint']})
+        self.assertEqual(caught.exception.code, 'STALE_SAMPLE_ASSIGNMENT')
+        review = preview()
+        self.assertEqual(review['already_assigned'], 1)
+        self.assertEqual(review['conflicts'], [])
+        self.call('apply_decision', decision={'kind': 'sample_groups', **scope,
+            'confirmation_fingerprint': review['confirmation_fingerprint']})
+        self.store = ImportWorkspaceStore()
+        self.current = self.store.command('restore', {'project_database_path': str(database)})['workspace']
+        self.call('commit')
+        associations = [analysis['sample_association'] for analysis in list_project_analyses(database)['analyses']]
+        self.assertEqual(associations[0]['sample_id'], 'known-id')
+        self.assertEqual(associations[1]['sample_id'], associations[2]['sample_id'])
+        self.assertIsNone(associations[3]['sample_id'])
+        self.assertNotEqual(associations[1]['sample_id'], associations[4]['sample_id'])
+        evidence = associations[2]['assignment']['grouping_evidence']
+        self.assertEqual((evidence['row_number'], evidence['source_column_index']), (4, 1))
+        self.assertEqual(evidence['raw_value'], ' K-18 ')
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_transposed_sample_groups_use_physical_row_and_analysis_column(self):
+        source = write_xlsx(self.source.parent / 'transposed.xlsx', {'Data': [
+            ['All results in weight%'], ['Field', 'A-1', 'A-2'],
+            ['SiO2', 50.1, 51.2], ['MgO', 10.2, 9.8], ['FeO', 7.0, 7.4], ['Sample', 'North', 'South'],
+        ]})
+        original = source.read_bytes()
+        database = self.source.parent / 'project.sqlite'
+        self.current = self.store.command('create', {'project_database_path': str(database),
+            'sources': [{'staged_path': str(source)}]})
+        state = self.current['session']
+        records = self.current['active']['plan']['planned_records']
+        self.assertEqual([record['source_column_number'] for record in records], [2, 3])
+        scope = {'block_id': records[0]['block_id'], 'field_index': 5,
+                 'preview_ids': [record['preview_id'] for record in records]}
+        review = self.store.command('preview_sample_groups', {
+            'workspace_id': state['workspace_id'], 'source_id': state['active_source_id'],
+            'expected_revision': state['draft_revision'], **scope})
+        self.assertEqual(review['groups'], [{'name': 'North', 'count': 1}, {'name': 'South', 'count': 1}])
+        self.call('apply_decision', decision={'kind': 'sample_groups', **scope,
+            'confirmation_fingerprint': review['confirmation_fingerprint']})
+        self.call('commit')
+        analyses = list_project_analyses(database)['analyses']
+        evidence = [analysis['sample_association']['assignment']['grouping_evidence'] for analysis in analyses]
+        self.assertEqual([(item['row_number'], item['source_column_index'], item['raw_value']) for item in evidence],
+                         [(6, 1, 'North'), (6, 2, 'South')])
+        self.assertEqual(source.read_bytes(), original)
 
     def test_failed_add_does_not_lose_queue_or_revision(self):
         before = deepcopy(self.current)

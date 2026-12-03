@@ -288,6 +288,7 @@ export function ImportWorkspace({
   const [showResultPreview, setShowResultPreview] = useState(false);
   const [mineralReview, setMineralReview] = useState(Boolean(recipe.global_decisions.mineral_verification_enabled));
   const [formulaBatch, setFormulaBatch] = useState(null);
+  const [sampleGroupPanel, setSampleGroupPanel] = useState(null);
   const [formulaAcceptanceLimit, setFormulaAcceptanceLimit] = useState(20);
   const formulaScope = `${workspace?.workspace_id}:${workspace?.active_source_id}:${workspace?.draft_revision}`;
   const acceptedFormulae = semanticTools.formulaAcceptances || [];
@@ -479,7 +480,11 @@ export function ImportWorkspace({
             <CleanReadyPreview classification={cleanClassification} plan={plan} onDetailed={onOpenDetailed} busy={busy} />
           ) : (
             <ImportBlockReview
-              semanticTools={{ ...semanticTools, onReviewFormulaBatch: mineralReview && onPreviewFormula && !blockDraftDirty
+              semanticTools={{ ...semanticTools,
+                sampleGroupPanel,
+                onPreviewSampleGroups: !mineralReview && !blockDraftDirty && !sourceExcluded
+                  ? semanticTools.onPreviewSampleGroups : undefined,
+                onReviewFormulaBatch: mineralReview && onPreviewFormula && !blockDraftDirty
                 ? (ids) => setFormulaBatch({ ids, scope: formulaScope }) : undefined }}
               onSemanticDecision={onSemanticDecision}
               recipe={recipe}
@@ -496,6 +501,7 @@ export function ImportWorkspace({
 
         <aside className="import-inspector-pane">
           {onVerifyMinerals && <div className="import-stage-tabs"><button type="button" onClick={() => setMineralReview(false)} disabled={busy}>1 · Структура</button><button type="button" disabled={busy || blockDraftDirty || mappingDraftDirty || plan.ready_to_commit === false} onClick={() => recipe.global_decisions.mineral_verification_enabled ? setMineralReview(true) : onVerifyMinerals()}>2 · Проверить минералы</button></div>}
+          <div className="import-sample-group-panel" ref={setSampleGroupPanel} />
           {acceptedFormulae.length > 0 && <details className="mineral-review-item" open={staleFormulae.length > 0 || undefined}>
             <summary>Формулы к сохранению · {acceptedFormulae.length}</summary>
             {[...staleFormulae, ...acceptedFormulae.filter((item) => !item.stale)].slice(0, formulaAcceptanceLimit).map((item) => <div key={item.preview_id}>

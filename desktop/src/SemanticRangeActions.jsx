@@ -1,6 +1,58 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from "react-dom";
 
-export function SemanticRangeActions({ records, selection, setSelection, actions, analytes, annotations, onDecision, onPreview, samples, onAssignSample, onReviewFormulaBatch, busy, blockId, requestedRole }) {
+function SampleGroupPreview({ section, records, busy, onPreview, onApply }) {
+  const [field, setField] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const transposed = section.orientation === "columns_are_analyses";
+  const axis = transposed ? "строке" : "колонке";
+  const request = { block_id: section.block_id, field_index: Number(field),
+    preview_ids: records.map((record) => record.preview_id) };
+
+  async function review() {
+    setPending(true);
+    setPreview(null);
+    setError("");
+    try { setPreview(await onPreview(request)); }
+    catch (caught) { setError(caught.message); }
+    finally { setPending(false); }
+  }
+
+  return <details className="import-sample-group">
+    <summary>Создать образцы по {axis}</summary>
+    <p>Выделено анализов: {records.length}</p>
+    <div className="semantic-assignment-controls">
+      <label>Поле для группировки <select value={field} disabled={busy || pending} onChange={(event) => {
+        setField(event.target.value);
+        setPreview(null);
+        setError("");
+      }}>
+        <option value="">Выберите поле</option>
+        {section.mappings.map((mapping) => {
+          const index = transposed ? mapping.source_row_index : mapping.source_column_index;
+          return <option key={index} value={index}>{index + 1} · {mapping.source_header || "Без заголовка"}</option>;
+        })}
+      </select></label>
+      <button type="button" disabled={busy || pending || field === "" || records.length > 2000}
+        onClick={review}>Предпросмотр групп образцов</button>
+    </div>
+    {records.length > 2000 && <p>Выделите до 2000 анализов.</p>}
+    {error && <p role="alert">{error}</p>}
+    {preview && <section aria-label="Группы образцов">
+      <p role="status">Групп: {preview.groups.length} · Пустых значений: {preview.missing} · Уже назначено: {preview.already_assigned}</p>
+      <ul>{preview.groups.map(({ name, count }) => <li key={name}>
+        {name} · анализов: {count}{preview.conflicts.includes(name) && " · имя уже занято"}
+      </li>)}</ul>
+      {preview.conflicts.length > 0 && <p role="alert">Выберите существующий образец для этих строк или задайте новое имя вручную.</p>}
+      <button type="button" className="primary-button" disabled={busy || !preview.groups.length || preview.conflicts.length > 0}
+        onClick={() => onApply({ ...request, confirmation_fingerprint: preview.confirmation_fingerprint })}>Применить назначение</button>
+    </section>}
+  </details>;
+}
+
+export function SemanticRangeActions({ records, selection, setSelection, actions, analytes, annotations, onDecision, onPreview, samples, onAssignSample, onReviewFormulaBatch, busy, blockId, requestedRole, section, sampleGroupPanel, sampleGroupRevision, onPreviewSampleGroups, onApplySampleGroups }) {
   const [role, setRole] = useState('sample');
   const [value, setValue] = useState('');
   const [unit, setUnit] = useState('');
@@ -52,6 +104,10 @@ export function SemanticRangeActions({ records, selection, setSelection, actions
           mode: 'clear', preview_ids: selectedRecords.map((record) => record.preview_id),
         })}>Снять связь</button>}
       </div>}
+      {role === "sample" && selectedRecords.length > 0 && onPreviewSampleGroups && sampleGroupPanel &&
+        createPortal(<SampleGroupPreview key={`${sampleGroupRevision}:${JSON.stringify(selection)}`}
+          section={section} records={selectedRecords} busy={busy} onPreview={onPreviewSampleGroups} onApply={onApplySampleGroups} />,
+        sampleGroupPanel)}
       <div className="semantic-bounds">
         {[['start_row', 'От строки', 1], ['end_row', 'До строки', 1], ['start_column', 'От колонки', 0], ['end_column', 'До колонки', 0]].map(([key, label, offset]) => <label key={key}>{label}<input type="number" min="1" aria-label={label} value={selection[key] + (offset === 0 ? 1 : 0)} onChange={(event) => { setSelection({ ...selection, [key]: Number(event.target.value) - (offset === 0 ? 1 : 0) }); setExtension(null); }} disabled={busy} /></label>)}
       </div>

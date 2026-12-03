@@ -316,6 +316,19 @@ def interpret_records(inspection, recipe, records):
                     or not all(isinstance(assignment.get(key), str) and assignment[key].strip()
                                for key in ('sample_id', 'sample_name', 'decided_at'))):
                 fail('RECIPE_SCHEMA_INCOMPATIBLE', 'An explicit Sample assignment requires a target, mode and time.')
+            if 'grouping_evidence' in assignment:
+                evidence = assignment['grouping_evidence']
+                row = evidence.get('row_number') if isinstance(evidence, dict) else None
+                column = evidence.get('source_column_index') if isinstance(evidence, dict) else None
+                if (type(row) is not int or type(column) is not int
+                        or not 1 <= row <= len(sheet.rows) or not 0 <= column < len(sheet.rows[row - 1])
+                        or (column != record['source_column_number'] - 1 if transposed else row != record['row_number'])
+                        or evidence.get('source_sha256') != inspection.fingerprint
+                        or evidence.get('sheet_name') != sheet.name or evidence.get('block_id') != section['block_id']):
+                    fail('RECIPE_SCHEMA_INCOMPATIBLE', 'Sample grouping evidence does not match the source position.')
+                value = sheet.rows[row - 1][column]
+                if not value or value != evidence.get('raw_value') or value.strip() != assignment['sample_name']:
+                    fail('RECIPE_SCHEMA_INCOMPATIBLE', 'Sample grouping evidence does not match the source value.')
             record['sample_association'].update(sample_id=assignment['sample_id'], status='linked',
                                                 assignment=assignment)
         record['reported_mineral'] = reported.get('Mineral')
