@@ -1,0 +1,59 @@
+{
+  "artifact": {
+    "headSha": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "workflowRunId": 46914537416,
+    "workflowArtifactId": 15627936373,
+    "msiSha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857"
+  },
+  "fixture": "MCO4, Grew et al. (2013), appendix tables 5 and 6",
+  "siteOccupancyToleranceAPFU": 0.001,
+  "sourceSha256": {
+    "Censored": "028a3d9f537505cbad460db6b6a0d4f64ac055cd90e6246f8cd34638415baed9",
+    "Hydrous": "1cd83cd8824d2198735fe2c6c642635cde84deb52d347b9d3cac372e4347f4de",
+    "MCO4": "62ce8fa86121415132264a748c300e10e45ff851cda80c297e65ff1a062a4a54",
+    "Total iron": "9e4b9ec7796ec9bd1707362b5959d9064a51b40dcd6d91fb921b1fad3b8a73e4"
+  },
+  "method": "formula.garnet.12o.grew_mco4",
+  "version": "1.0.0",
+  "siteOccupancyAPFU": {
+    "X.Ca": 2.9065643426395633,
+    "X.Na": 0.015008281414643955,
+    "X.Mn": 0.03496805235812877,
+    "X.Fe2+": 0.04353045788982143,
+    "Y.Ti": 1.0689479804911453,
+    "Y.Zr": 0.05493967250958366,
+    "Y.Mg": 0.15514587899958143,
+    "Y.Fe3+": 0.5170563245042668,
+    "Y.Fe2+": 0.2039101434954229,
+    "Z.Si": 2.250034382304606,
+    "Z.Al": 0.16218807387978937,
+    "Z.Fe3+": 0.5877775438156045
+  },
+  "siteSumAPFU": {
+    "X": 3.0000711343021575,
+    "Y": 2.0,
+    "Z": 3.0
+  },
+  "rejections": {
+    "Total iron": {
+      "code": "FORMULA_UNRESOLVED_IRON",
+      "message": "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.",
+      "details": {}
+    },
+    "Censored": {
+      "code": "FORMULA_INVALID_MEASUREMENT",
+      "message": "FeO: требуется определённое числовое измерение.",
+      "details": {}
+    },
+    "Hydrous": {
+      "code": "FORMULA_UNSUPPORTED_COMPONENTS",
+      "message": "H2O: компонент вне модели титанистого граната.",
+      "details": {
+        "unsupported_components": [
+          "H2O"
+        ]
+      }
+    }
+  },
+  "sameMeasurementsAndSourcesAfterRestart": true
+}
