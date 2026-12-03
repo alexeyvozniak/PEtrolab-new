@@ -1,0 +1,75 @@
+{
+  "plot": [
+    {
+      "kind": "ree_pattern",
+      "reference": "Хондрит C1",
+      "series": [
+        "17fdf34b-2ef7-4e2b-b899-edd637ff09a3",
+        "347acd9c-8c84-404e-84fd-8d6a713b2c0b",
+        "d65de76d-d014-43a9-90bc-b3032393ed25"
+      ]
+    },
+    {
+      "kind": "spider",
+      "reference": "Примитивная мантия",
+      "series": [
+        "17fdf34b-2ef7-4e2b-b899-edd637ff09a3",
+        "347acd9c-8c84-404e-84fd-8d6a713b2c0b",
+        "d65de76d-d014-43a9-90bc-b3032393ed25"
+      ]
+    }
+  ],
+  "sharedSelection": "17fdf34b-2ef7-4e2b-b899-edd637ff09a3",
+  "sourceSha256": "e5af8b3a59c2b965cd65ea8674a35d6f17b69dcb68c26b9d073de4aac7547ea4",
+  "zipSha256": "6d340a7c00bf5cffc3aa7bfcd4a19699521bb0d9a00f9f29103fe7d524d2148c",
+  "layoutRestored": true,
+  "sourceCopiedByteForByte": true,
+  "verifiedWindowsBuild": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "analyticalBasis": "Published sample means in ppm. Table 6, Diella et al. 2019, CC BY 4.0",
+  "sourcePublication": "https://doi.org/10.3390/min9120728",
+  "verifiedSourceCells": 54,
+  "independentlyVerifiedRatios": 96,
+  "verifiedManifestHashes": true,
+  "lanthanum": [
+    {
+      "label": "Val d'Ala 2 · mean of 6",
+      "normalization": "sun_mcdonough_1989_c1_v1",
+      "expectedLa": 3.628691983122363
+    },
+    {
+      "label": "Val d'Ala 1 · mean of 5",
+      "normalization": "sun_mcdonough_1989_c1_v1",
+      "expectedLa": 0.042194092827004225
+    },
+    {
+      "label": "Val d'Ala 6 · mean of 9",
+      "normalization": "sun_mcdonough_1989_c1_v1",
+      "expectedLa": 0.5063291139240507
+    },
+    {
+      "label": "Val d'Ala 2 · mean of 6",
+      "normalization": "sun_mcdonough_1989_mantle_diagram_v1",
+      "expectedLa": 1.2518195050946141
+    },
+    {
+      "label": "Val d'Ala 1 · mean of 5",
+      "normalization": "sun_mcdonough_1989_mantle_diagram_v1",
+      "expectedLa": 0.01455604075691412
+    },
+    {
+      "label": "Val d'Ala 6 · mean of 9",
+      "normalization": "sun_mcdonough_1989_mantle_diagram_v1",
+      "expectedLa": 0.17467248908296942
+    }
+  ]
+}

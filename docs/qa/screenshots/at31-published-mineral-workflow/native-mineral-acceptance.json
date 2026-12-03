@@ -1,0 +1,50 @@
+{
+  "plot": [
+    {
+      "id": "2143532a-75a9-4d56-a66d-1724fd8cf779",
+      "title": "BO1-ol-1 · bec-dovaga.csv · 1.7150915601450982 / 40.06"
+    },
+    {
+      "id": "85fa7269-c85a-4066-834e-9131df1f48e0",
+      "title": "BO1-ol-4 · bec-dovaga.csv · 1.6991874189045089 / 40.4"
+    }
+  ],
+  "sourceSha256": "175e535028e22b6cf5159d0d337970538b5aba30131def621c55ca43fca56076",
+  "zipSha256": "8bce52963e2b3910be1eedc1c1b870d22a3c0cfd40205760a5d2d5794764ad35",
+  "layoutRestored": true,
+  "sourceCopiedByteForByte": true,
+  "verifiedWindowsBuild": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "origin": "Bek-Dovaga publication supplement via repository fixture bec-dovaga.csv",
+  "verifiedOriginalCells": 16,
+  "validatedManifestHashes": true,
+  "formulaResults": [
+    {
+      "label": "BO1-ol-1",
+      "analysisId": "2143532a-75a9-4d56-a66d-1724fd8cf779",
+      "runId": "47bedbc2-50d3-4d53-babd-c9a0e2a28359",
+      "magnesiumApfu": 1.7150915601450982,
+      "independentMagnesiumApfu": 1.7150915601450982,
+      "silicaWeightPercent": 40.06,
+      "sourceRow": 2
+    },
+    {
+      "label": "BO1-ol-4",
+      "analysisId": "85fa7269-c85a-4066-834e-9131df1f48e0",
+      "runId": "908d3351-22a8-4001-859a-e09e4da76089",
+      "magnesiumApfu": 1.6991874189045089,
+      "independentMagnesiumApfu": 1.6991874189045089,
+      "silicaWeightPercent": 40.4,
+      "sourceRow": 3
+    }
+  ]
+}
