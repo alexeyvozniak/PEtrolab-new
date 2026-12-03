@@ -1,0 +1,51 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "sampleId": "7e3ba455-1d2f-45f0-82a4-015e61e830b6",
+  "pointId": "70e2d012-830f-49ca-801c-a2f1c830fbb6",
+  "analysisIds": [
+    "e9081d70-8a94-4b40-bac8-fcbeb36da6f7",
+    "0eccf77e-34b3-46e3-8449-bf0bd07afb41"
+  ],
+  "mediaAssetId": "67e11e6a-48f2-4708-b6c6-e4bd2d347494",
+  "annotations": [
+    {
+      "id": "40f750ff-b878-4084-98d6-cb5eb6112138",
+      "kind": "point",
+      "x_px": 124.5,
+      "y_px": 160.25
+    },
+    {
+      "id": "14d87dc1-1586-4765-a0c1-729673933ec5",
+      "kind": "rectangle",
+      "x_px": 220,
+      "y_px": 190,
+      "width_px": 150,
+      "height_px": 95
+    }
+  ],
+  "reopenedAnnotationsVerified": true,
+  "originalSha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+  "originalExportByteExact": true,
+  "publicationSha256": "75cbf6f5be20ceedf9bbcbe78927ed6961645690b4528b4b0cef87bf1f0b803a",
+  "renderedScale": {
+    "pixels": 160,
+    "length": 40.0,
+    "unit": "µm"
+  },
+  "calibration": {
+    "reference_pixels": 200,
+    "reference_length": 50,
+    "unit": "µm"
+  },
+  "analysesUnchanged": true
+}
