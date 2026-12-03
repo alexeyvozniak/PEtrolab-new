@@ -1012,7 +1012,7 @@ const compositionCard = await withWindow(async (evaluate, screenshot) => {
       summary.scrollIntoView({ block: "nearest" });
       return { label, sum: summary.querySelector("p b")?.textContent ?? null,
         weightPercentCount: Number(summary.querySelector(".analysis-composition-grid > div:nth-child(2) b")?.textContent),
-        publishedTotal: total.querySelector("div:nth-child(2) b")?.textContent, reportedTotalCell: total.dataset.sourceCell };
+        publishedTotal: total.children[1]?.querySelector("b")?.textContent, reportedTotalCell: total.dataset.sourceCell };
     }, { label, cell }));
     assert.deepEqual(state, { label, sum: expectedSum, weightPercentCount: expectedSum === null ? 0 : 2,
       publishedTotal: rawTotal, reportedTotalCell: cell });
