@@ -1,0 +1,112 @@
+{
+  "environment": {
+    "os": "Windows-11-10.0.22631-SP0",
+    "python": "3.14.3"
+  },
+  "baseline_source": "30e27e17f1a0e295720ef85800cc36aefeef1a4b",
+  "dataset": {
+    "scenario": "AT-05, scope limit and large import",
+    "analysis_count": 2001,
+    "selected_count": 2000,
+    "group_count": 40,
+    "assigned_count": 1999,
+    "blank_inside_selection": 1,
+    "outside_selection": 1,
+    "source_sha256": "75978fd076df1364fa619b209507784d3bdf80999b960017eea9dd862547083f",
+    "group_counts": [
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      49
+    ],
+    "oversized_selection_rejected": true,
+    "draft_restored_before_commit": true,
+    "source_and_all_measurement_tokens_unchanged": true
+  },
+  "timings": {
+    "page": {
+      "analysis_count_for_projection": 500,
+      "baseline_seconds": [
+        20.593,
+        18.809,
+        18.989
+      ],
+      "optimized_seconds": [
+        0.209,
+        0.211,
+        0.2
+      ],
+      "baseline_median_seconds": 18.989,
+      "optimized_median_seconds": 0.209,
+      "same_projection_sha256": "64a24801392eba5ee1997aba222bdf2d37e8287095b65e2a63393f9fa367329a"
+    },
+    "search": {
+      "analysis_count_for_projection": 200,
+      "baseline_seconds": [
+        15.706,
+        18.854,
+        16.017
+      ],
+      "optimized_seconds": [
+        0.078,
+        0.079,
+        0.076
+      ],
+      "baseline_median_seconds": 16.017,
+      "optimized_median_seconds": 0.078,
+      "same_projection_sha256": "ca75a3fe1a3f5efd8e9734da16c867a3f2118ccdecca4a5de1588acfc9d0f327"
+    },
+    "template": {
+      "analysis_count_for_projection": 500,
+      "baseline_seconds": [
+        3.849,
+        3.864,
+        3.861
+      ],
+      "optimized_seconds": [
+        0.015,
+        0.016,
+        0.014
+      ],
+      "baseline_median_seconds": 3.861,
+      "optimized_median_seconds": 0.015,
+      "same_projection_sha256": "d7de44e5002e6054c646387c5a29e41dad05b961324fd17e5e1c7e88b39f3ee9"
+    }
+  }
+}

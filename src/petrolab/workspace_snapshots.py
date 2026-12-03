@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from uuid import UUID
 
-from .desktop_workflow import analysis_identity
+from .desktop_workflow import analysis_identities
 from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError
 from .plot_data import (_coordinate_axis, _formula_axis_runs, _formula_axis_value, _layout_input, _plot_keys,
@@ -253,13 +253,13 @@ def save_analysis_template(database_path, name, plot_id=None, table_view_id=None
 def _template_table_columns(connection, analysis_ids, axes):
     available = _TABLE_COLUMNS | {f"measurement:{axis['field']}" for axis in axes}
     rows = connection.execute("""
-        SELECT a.analysis_id, a.identity_json, a.sheet_name, a.block_id, r.recipe_json
+        SELECT a.identity_json, a.sheet_name, a.block_id, r.recipe_revision_id
         FROM json_each(?) ids JOIN analysis a ON a.analysis_id = ids.value
         JOIN import_batch b USING (import_batch_id)
         JOIN import_recipe_revision r ON r.recipe_revision_id = b.recipe_revision_id
     """, (json.dumps(analysis_ids),))
-    for row in rows:
-        available.update(f"identity:{field}" for field in analysis_identity(row))
+    for _, identity in analysis_identities(connection, rows):
+        available.update(f"identity:{field}" for field in identity)
     seen = set()
     for row in connection.execute("""
         SELECT m.analysis_id, m.canonical_field, m.source_header

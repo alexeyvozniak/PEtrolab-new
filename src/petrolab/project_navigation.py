@@ -7,7 +7,7 @@ import re
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
-from .desktop_workflow import analysis_identity
+from .desktop_workflow import analysis_identities
 from .import_apply import _id, open_project
 from .import_preview import ImportCommandError
 
@@ -66,7 +66,7 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
         connection.execute("BEGIN")
         projection = f"""
             WITH candidates AS (
-                SELECT a.analysis_id, a.identity_json, a.sheet_name, a.source_row_number, a.block_id, recipe.recipe_json,
+                SELECT a.analysis_id, a.identity_json, a.sheet_name, a.source_row_number, a.block_id, recipe.recipe_revision_id,
                        {selection_position} AS selection_position,
                        a.source_column_number, a.created_at, s.source_id, s.display_name AS source_name,
                        s.source_fingerprint_sha256 AS source_sha256,
@@ -119,11 +119,10 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                 "field": field, "value": value, "source_cell": entry["source_cell"], "url": _publication_link(field, value),
             })
         analyses = []
-        for row in rows:
+        for row, fields in analysis_identities(connection, rows):
             record = dict(row)
-            fields = analysis_identity(row)
             record["identity"] = fields.get("Analysis") or fields.get("Point") or fields.get("Sample") or next((value for value in fields.values() if value), "")
-            record.pop("recipe_json")
+            record.pop("recipe_revision_id")
             record.pop("identity_json")
             record.pop("selection_position")
             record["publication_metadata"] = publications.get(row["analysis_id"], [])

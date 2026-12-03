@@ -1,0 +1,17 @@
+{
+  "window": "Windows developer build",
+  "analysisCount": 2001,
+  "loadedPageTotals": [
+    500,
+    1000,
+    1500,
+    2000,
+    2001
+  ],
+  "searchResult": {
+    "analysis": "P1999",
+    "sample": "Site-40"
+  },
+  "sourceSha256": "75978fd076df1364fa619b209507784d3bdf80999b960017eea9dd862547083f",
+  "sourceUnchanged": true
+}
