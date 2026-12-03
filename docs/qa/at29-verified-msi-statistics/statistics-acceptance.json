@@ -1,0 +1,210 @@
+{
+  "build": {
+    "installer": "PetroLab_0.1.8_x64_en-US.msi",
+    "sha256": "1f378ca54704b88030653517dc3115d65c9eb42ccf41f3a0fc7a6f9ccde05857",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "f270b3500a0b43b2c0466785751a201a584149e5",
+    "run_id": "46914537416",
+    "attempt": "1"
+  },
+  "sourcePublication": "https://doi.org/10.3390/min9120728",
+  "sourceSha256": "e5af8b3a59c2b965cd65ea8674a35d6f17b69dcb68c26b9d073de4aac7547ea4",
+  "searchAnalysisIds": [
+    "4d98abb7-e748-4a9b-8eb4-a8bcd533af0d",
+    "0932249b-c381-45f5-a8d3-4dd9cbbcfca6",
+    "faac3ea3-882a-4125-8657-b5eefcb30435"
+  ],
+  "inputGroupId": "1dd12627-3754-4f9c-b77a-b4e5bb8f9247",
+  "reopenedRunsVerified": true,
+  "savedClusterGroups": [
+    {
+      "id": "74ca4a76-0283-4c9a-b38b-39c919fd0beb",
+      "project_id": "0bda7b97-670a-4784-82b7-41aed83ebdca",
+      "name": "QA cluster 1",
+      "description": "",
+      "created_by": "QA",
+      "created_at": "2026-12-03T04:09:44Z",
+      "calculation_origin": {
+        "calculation_run_id": "c15778d8-af97-4fa1-98c7-da9847d3b541",
+        "cluster": 0
+      },
+      "analysis_ids": [
+        "0932249b-c381-45f5-a8d3-4dd9cbbcfca6",
+        "faac3ea3-882a-4125-8657-b5eefcb30435"
+      ],
+      "revision": 1
+    },
+    {
+      "id": "3d7dec7b-419a-4e2b-b3be-41a4a14292b8",
+      "project_id": "0bda7b97-670a-4784-82b7-41aed83ebdca",
+      "name": "QA cluster 2",
+      "description": "",
+      "created_by": "QA",
+      "created_at": "2026-12-03T04:09:44Z",
+      "calculation_origin": {
+        "calculation_run_id": "c15778d8-af97-4fa1-98c7-da9847d3b541",
+        "cluster": 1
+      },
+      "analysis_ids": [
+        "4d98abb7-e748-4a9b-8eb4-a8bcd533af0d"
+      ],
+      "revision": 1
+    }
+  ],
+  "packageSha256": "cc9751b271282c7fcb2853c95647f5955f1769e316dcf6854070b14227cf25dc",
+  "runs": [
+    {
+      "id": "c15778d8-af97-4fa1-98c7-da9847d3b541",
+      "parameters": {
+        "transform": "euclidean",
+        "scaling": "none",
+        "clusters": 2,
+        "seed": 42,
+        "features": [
+          {
+            "field": "La",
+            "unit": "ppm",
+            "measurement_set": null,
+            "method": null
+          },
+          {
+            "field": "Yb",
+            "unit": "ppm",
+            "measurement_set": null,
+            "method": null
+          }
+        ],
+        "feature_domains": [
+          "trace_concentration",
+          "trace_concentration"
+        ],
+        "missing_and_censored": "exclude",
+        "nonpositive": "keep",
+        "scaling_parameters": {
+          "center": [
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "members": [
+        {
+          "analysis_id": "4d98abb7-e748-4a9b-8eb4-a8bcd533af0d",
+          "label": "Val d'Ala 2 · mean of 6",
+          "cluster": 1,
+          "scores": [
+            -2.4548152113522135,
+            0.12158239228520876
+          ],
+          "u": 0.0,
+          "v": 0.9059267023506221
+        },
+        {
+          "analysis_id": "0932249b-c381-45f5-a8d3-4dd9cbbcfca6",
+          "label": "Val d'Ala 1 · mean of 5",
+          "cluster": 0,
+          "scores": [
+            0.23093256205175744,
+            -0.28542976681525584
+          ],
+          "u": 0.574037446613258,
+          "v": 0.0
+        },
+        {
+          "analysis_id": "faac3ea3-882a-4125-8657-b5eefcb30435",
+          "label": "Val d'Ala 6 · mean of 9",
+          "cluster": 0,
+          "scores": [
+            2.2238826493004553,
+            0.16384737453004714
+          ],
+          "u": 1.0,
+          "v": 1.0
+        }
+      ],
+      "inertia": 2.086849999999999
+    },
+    {
+      "id": "d2e41063-c7db-4bcf-ae9b-df2e1d8deed9",
+      "parameters": {
+        "transform": "euclidean",
+        "scaling": "standard",
+        "clusters": 2,
+        "seed": 42,
+        "features": [
+          {
+            "field": "La",
+            "unit": "ppm",
+            "measurement_set": null,
+            "method": null
+          },
+          {
+            "field": "Yb",
+            "unit": "ppm",
+            "measurement_set": null,
+            "method": null
+          }
+        ],
+        "feature_domains": [
+          "trace_concentration",
+          "trace_concentration"
+        ],
+        "missing_and_censored": "exclude",
+        "nonpositive": "keep",
+        "scaling_parameters": {
+          "center": [
+            0.33,
+            2.5
+          ],
+          "scale": [
+            0.3774475681027322,
+            1.8903967837467348
+          ]
+        }
+      },
+      "members": [
+        {
+          "analysis_id": "4d98abb7-e748-4a9b-8eb4-a8bcd533af0d",
+          "label": "Val d'Ala 2 · mean of 6",
+          "cluster": 1,
+          "scores": [
+            -1.8906220013075812,
+            0.09517218945995734
+          ],
+          "u": 0.0,
+          "v": 0.6473042172335964
+        },
+        {
+          "analysis_id": "0932249b-c381-45f5-a8d3-4dd9cbbcfca6",
+          "label": "Val d'Ala 1 · mean of 5",
+          "cluster": 0,
+          "scores": [
+            0.6668144066665614,
+            -0.5321556707779899
+          ],
+          "u": 0.8211572389695302,
+          "v": 0.0
+        },
+        {
+          "analysis_id": "faac3ea3-882a-4125-8657-b5eefcb30435",
+          "label": "Val d'Ala 6 · mean of 9",
+          "cluster": 0,
+          "scores": [
+            1.2238075946410194,
+            0.4369834813180325
+          ],
+          "u": 1.0,
+          "v": 1.0
+        }
+      ],
+      "inertia": 0.6247360537876732
+    }
+  ]
+}
