@@ -443,9 +443,10 @@ def _measurement_numeric_value(measurement):
     return number if math.isfinite(number) and (number != 0 or value.is_zero()) else None
 
 
-def analysis_identity(row):
+def analysis_identity(row, *, recipe=None):
     identity_values = json.loads(row["identity_json"])
-    recipe = json.loads(row["recipe_json"])
+    if recipe is None:
+        recipe = json.loads(row["recipe_json"])
     identity_names: list[str] = []
     for section in recipe.get("sections", []):
         if section.get("sheet_name") != row["sheet_name"] or section.get("block_id") != row["block_id"]:
@@ -465,6 +466,19 @@ def analysis_identity(row):
         for index, name in enumerate(identity_names)
     }
     return identity
+
+
+def analysis_identities(connection, rows):
+    """Resolve each immutable recipe once while projecting the supplied analyses."""
+    recipes: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        recipe_id = row["recipe_revision_id"]
+        if recipe_id not in recipes:
+            recipe_json = connection.execute(
+                "SELECT recipe_json FROM import_recipe_revision WHERE recipe_revision_id = ?", (recipe_id,),
+            ).fetchone()[0]
+            recipes[recipe_id] = {"sections": json.loads(recipe_json).get("sections", [])}
+        yield row, analysis_identity(row, recipe=recipes[recipe_id])
 
 
 def list_project_analyses(database_path: str | Path, limit: int = 500, offset: int = 0, *, analysis_id=None) -> dict[str, Any]:
@@ -487,7 +501,7 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
         rows = connection.execute(
             f"""SELECT a.analysis_id, a.source_id, a.sheet_name, a.source_row_number,
                        a.source_column_number, a.source_orientation, a.block_id,
-                       a.identity_json, a.created_at, s.display_name AS source_name, r.recipe_json,
+                       a.identity_json, a.created_at, s.display_name AS source_name, r.recipe_revision_id,
                        g.id AS generation_id, g.name AS generation_name, ag.revision AS generation_revision
                 FROM analysis a
                 JOIN source_file s ON s.source_id = a.source_id
@@ -502,8 +516,7 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
             (*requested_parameters, limit, offset),
         ).fetchall()
         result: list[dict[str, Any]] = []
-        for row in rows:
-            identity = analysis_identity(row)
+        for row, identity in analysis_identities(connection, rows):
             source_metadata_rows = connection.execute(
                 """SELECT canonical_field, raw_token, source_header, source_row_number,
                           source_column_index, source_cell
