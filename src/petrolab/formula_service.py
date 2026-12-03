@@ -13,6 +13,7 @@ from .mineral_formulae import (
     TITANITE, ZIRCON,
     calculate_mineral_formula,
 )
+from .li_pcr import LI_PCR_METHODS, calculate_li_pcr
 from .olivine_formula import OLIVINE, calculate_olivine
 from .plot_data import _selection
 from .statistics_service import _fingerprint
@@ -21,14 +22,14 @@ from .statistics_service import _fingerprint
 _OXIDE_METHODS = {method["method_id"]: method for method in (
     FELDSPAR, PYROXENE, SPINEL, ILMENITE, ZIRCON, PEROVSKITE, CARBONATE_1CAT, CARBONATE_2CAT, GARNET, NEPHELINE,
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
-    TITANIAN_GARNET,
+    TITANIAN_GARNET, *LI_PCR_METHODS,
 )}
 _FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
 _DERIVED_UNITS = {
     "apfu": "APFU", "divalent_component_mol_percent": "mol.%", "end_member_mol_percent": "mol.%",
     "quadrilateral_apfu": "APFU", "site_sum_apfu": "APFU", "site_occupancy_apfu": "APFU", "charge_per_formula": "e/f.u.",
     "anion_balance_apfu": "APFU", "estimated_anions_apfu": "APFU", "iron_partition_apfu": "APFU",
-    "droop_diagnostics_apfu": "APFU",
+    "droop_diagnostics_apfu": "APFU", "estimated_oxides_wt_pct": "wt.%",
     "indices": "1", "cation_fraction": "1",
 }
 
@@ -48,6 +49,8 @@ def _method(method_id):
 def _calculate(values, method):
     if method["method_id"] == OLIVINE["method_id"]:
         return calculate_olivine(values, method)
+    if "pcr_model" in method:
+        return calculate_li_pcr(values, method)
     return calculate_mineral_formula(values, method)
 
 

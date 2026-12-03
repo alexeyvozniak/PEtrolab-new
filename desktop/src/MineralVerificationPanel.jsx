@@ -79,6 +79,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
     ['Молярные доли, %', result.preview.end_member_mol_percent ?? result.preview.divalent_component_mol_percent],
     ['Индексы', result.preview.indices],
     ['Оценка анионов, APFU', result.preview.estimated_anions_apfu],
+    ['Модельная оценка оксидов Fe, мас.%', result.preview.estimated_oxides_wt_pct],
   ].filter(([, values]) => values && Object.keys(values).length);
   return <form aria-label={batch ? 'Предпросмотр формул для выделения' : 'Предпросмотр формулы'} className="mineral-formula-preview" onSubmit={calculate}>
     {batch && <b>Выбрано анализов · {selection.length}</b>}
@@ -90,8 +91,8 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
       <option value="">Выберите метод</option>
       {methods.map((item) => <option key={item.method_id} value={item.method_id}>{item.name}</option>)}
     </select></label>
-    {method && <p>Версия {method.version} · {method.oxygen_basis ? `${method.oxygen_basis} O` : `${method.cation_basis} кат.`}</p>}
-    {method && <details key={methodId} open={method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
+    {method && <p>Версия {method.version} · {method.pcr_model ? 'PCR, модельная оценка' : method.oxygen_basis ? `${method.oxygen_basis} O` : `${method.cation_basis} кат.`}</p>}
+    {method && <details key={methodId} open={Boolean(method.pcr_model) || method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
       <p>{method.required_components.join(' · ')} · {method.input_unit}</p>
       {method.droop_ideal_cations != null ? <>
         <p>Для оценки Fe³⁺ по Droop нужен FeOt — суммарное железо, выраженное как FeO.</p>
