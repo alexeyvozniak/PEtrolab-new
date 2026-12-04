@@ -6,7 +6,10 @@ from uuid import uuid4
 
 import numpy as np
 
-from petrolab.statistics_core import fit_kmeans, pca_projection, review_feature_domains, scale_values, transform_values
+from petrolab.statistics_core import (
+    compare_independent_samples, fit_kmeans, holm_adjust, pca_projection,
+    review_feature_domains, scale_values, transform_values,
+)
 from petrolab.desktop_workflow import suggest_import_recipe
 from petrolab.ndjson_service import handle_request
 
@@ -16,6 +19,28 @@ def feature(field, unit, method=None):
 
 
 class StatisticsCoreTests(unittest.TestCase):
+    def test_independent_comparison_matches_enumerated_rank_allocations(self):
+        # Two of 20 allocations of the pooled ranks are as extreme as separation.
+        actual = compare_independent_samples([1, 2, 3], [4, 5, 6])
+        self.assertEqual(actual, {"u": 0.0, "cliffs_delta": -1.0, "p_value": 0.1, "inference": "exact_permutation"})
+        # Tied midranks give sums 3.5, 3.5, 5, 5, 6.5, 6.5 over six allocations.
+        tied = compare_independent_samples([1, 2], [2, 3])
+        self.assertEqual(tied, {"u": 0.5, "cliffs_delta": -0.75, "p_value": 4 / 6, "inference": "exact_permutation"})
+        reversed_groups = compare_independent_samples([2, 3], [1, 2])
+        self.assertEqual(reversed_groups["cliffs_delta"], 0.75)
+        self.assertEqual(reversed_groups["p_value"], tied["p_value"])
+        self.assertEqual(compare_independent_samples([0, 0], [0, 0])["p_value"], 1.0)
+        self.assertIsNone(compare_independent_samples([1, 2], list(range(3, 400)))["p_value"])
+        asymptotic = compare_independent_samples(list(range(10)), list(range(10, 20)))
+        self.assertAlmostEqual(asymptotic["p_value"], 0.00018267179110955002)
+        self.assertEqual(asymptotic["inference"], "normal_tie_and_continuity_corrected")
+        for invalid in ([1], [1, float("nan")]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                compare_independent_samples(invalid, [2, 3])
+
+    def test_holm_preserves_input_order_and_missing_tests(self):
+        self.assertEqual(holm_adjust([0.04, None, 0.01, 0.03]), [0.06, None, 0.03, 0.06])
+
     def test_clr_and_ilr_exact_two_part_reference_and_scale_invariance(self):
         result = transform_values([[1, 4], [3, 12]], "clr")
         np.testing.assert_allclose(result, [[-log(2), log(2)]] * 2)

@@ -1,5 +1,8 @@
 """Versioned exploratory statistics over explicitly selected measured features."""
 
+from itertools import combinations
+from math import comb, erfc, sqrt
+
 import numpy as np
 
 from .analyte_dictionary import COMPONENTS, ELEMENTS, REPORTED_INDICES, REPORTED_INDEX_UNITS
@@ -9,6 +12,53 @@ from .import_preview import ImportCommandError
 
 _OXIDES = frozenset(COMPONENTS) - {"Total", "LOI", "H2O", "H2O+", "H2O-"}
 _ELEMENTS = frozenset(ELEMENTS)
+_MAX_EXACT_RANK_ALLOCATIONS = 50_000
+
+
+def compare_independent_samples(first, second):
+    """Two-sided Mann–Whitney comparison and directional Cliff's delta."""
+    first, second = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    if any(values.ndim != 1 or len(values) < 2 or not np.isfinite(values).all() for values in (first, second)):
+        raise ValueError("statistics_comparison_samples")
+    first_count, second_count = len(first), len(second)
+    total = first_count + second_count
+    _, inverse, counts = np.unique(np.concatenate((first, second)), return_inverse=True, return_counts=True)
+    # Twice the midrank is an integer even when several observations tie.
+    ranks = (2 * counts.cumsum() - counts + 1)[inverse]
+    rank_sum = int(ranks[:first_count].sum())
+    u = (rank_sum - first_count * (first_count + 1)) / 2
+    delta = (2 * u - first_count * second_count) / (first_count * second_count)
+    expected_rank_sum = first_count * (total + 1)
+    difference = abs(rank_sum - expected_rank_sum)
+    smaller_count = min(first_count, second_count)
+    allocations = comb(total, smaller_count)
+    if len(counts) == 1:
+        p_value, inference = 1.0, "all_tied"
+    elif allocations <= _MAX_EXACT_RANK_ALLOCATIONS:
+        expected = smaller_count * (total + 1)
+        equally_or_more_extreme = sum(
+            abs(sum(allocation) - expected) >= difference
+            for allocation in combinations(ranks.tolist(), smaller_count)
+        )
+        p_value, inference = equally_or_more_extreme / allocations, "exact_permutation"
+    elif smaller_count < 8:
+        p_value, inference = None, "small_group"
+    else:
+        tie_term = int(((counts ** 3) - counts).sum())
+        variance = first_count * second_count / 12 * (total + 1 - tie_term / (total * (total - 1)))
+        p_value = erfc(max(0.0, difference / 2 - 0.5) / sqrt(2 * variance))
+        inference = "normal_tie_and_continuity_corrected"
+    return {"u": u, "cliffs_delta": delta, "p_value": p_value, "inference": inference}
+
+
+def holm_adjust(p_values):
+    tested = sorted((value, index) for index, value in enumerate(p_values) if value is not None)
+    adjusted = [None] * len(p_values)
+    highest = 0.0
+    for rank, (value, index) in enumerate(tested):
+        highest = max(highest, min(1.0, value * (len(tested) - rank)))
+        adjusted[index] = highest
+    return adjusted
 
 
 def feature_domain(feature):
