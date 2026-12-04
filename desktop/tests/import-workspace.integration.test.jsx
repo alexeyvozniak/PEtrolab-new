@@ -372,8 +372,8 @@ test("AT-01 empty overview validates the selected project before requesting a se
 }, 20000);
 
 test("overview opens a project source and global search opens an exact analysis without clearing selection", async () => {
-  await writeFile(second, "Analysis,Sample,Mineral,SiO2 [wt.%],Publication authors,Publication year,Publication title,DOI\n"
-    + "B1,Sample A,apatite,40,Иванов,2021,Северный массив,10.1234/apatite\nB2,Sample B,olivine,41,Петров,2022,Южный массив,10.1234/other\n");
+  await writeFile(second, "Analysis,Sample,Mineral,SiO2 [wt.%],F [wt.%],Publication authors,Publication year,Publication title,DOI\n"
+    + "B1,Sample A,apatite,40,3,Иванов,2021,Северный массив,10.1234/apatite\nB2,Sample B,olivine,41,<4,Петров,2022,Южный массив,10.1234/other\n");
   queue = [second];
   const user = userEvent.setup();
   render(<App />);
@@ -389,6 +389,7 @@ test("overview opens a project source and global search opens an exact analysis 
   await user.clear(screen.getByLabelText("Источник"));
   await user.type(screen.getByLabelText("Источник"), "ИВАНОВ");
   await user.type(screen.getByLabelText("Минерал"), "APATITE");
+  await user.type(screen.getByLabelText("Условие по составу"), "F > 2 мас.%");
   await user.click(await enabledButton("Найти"));
   await screen.findByText(/Найдено анализов: 1\. Отмечено: 0\. В отборе: 1/);
   const bibliography = within(await screen.findByRole("region", { name: "Библиография" }));
@@ -397,8 +398,12 @@ test("overview opens a project source and global search opens an exact analysis 
   expect(citation.getAttribute("href")).toBe("https://doi.org/10.1234/apatite");
   await user.click(citation);
   expect(externalUrls).toEqual(["https://doi.org/10.1234/apatite"]);
-  await user.click(screen.getByRole("checkbox", { name: "Отметить B1" }));
+  expect(screen.getByRole("button", { name: "Условие по составу: F > 2 мас.%" })).toBeTruthy();
+  await user.click(screen.getByText("Отметки", { selector: "summary" }));
+  await user.click(await enabledButton("Выбрать весь результат · 1"));
   await screen.findByText(/Отмечено: 1\. В отборе: 1/);
+  expect(requests.findLast(({ command }) => command === "analysis.query.ids").payload.composition).toBe("F > 2 мас.%");
+  expect(screen.getByRole("checkbox", { name: "Отметить B1" }).checked).toBe(true);
   await user.click(await enabledButton("Открыть анализ B1"));
   const analysis = within(await screen.findByRole("complementary", { name: "Подробности анализа" }));
   expect(analysis.getByRole("heading", { name: "B1" })).toBeTruthy();

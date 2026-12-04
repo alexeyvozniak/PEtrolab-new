@@ -46,4 +46,6 @@ The plan includes neither SQLite writes nor generated UUIDs persisted in the pro
 
 `analysis.query` uses the raw bibliography fields stored with each Analysis for text and source matching. It returns `publication_metadata` with the canonical field, raw value, source cell and an optional HTTP(S) link. The exact `source_id` still identifies the imported file. A row's citation stays attached to that analysis when a file contains data from several articles.
 
+Both search commands accept an optional `composition` criterion, such as `F > 2 мас.%`. Python resolves the analyte and explicit unit and accepts `<`, `<=`, `=`, `>=`, `>`, `≤` and `≥`, including decimal commas. An analysis matches if at least one original numeric measurement of that field and unit satisfies the comparison. Censored values and missing measurements are excluded. The query performs no unit conversion or correction and returns `SEARCH_COMPOSITION_INVALID` for invalid syntax.
+
 An explicit `analysis_ids` array makes `analysis.query` return only active records from that scope in input order. Pagination and the result count apply after unavailable records are skipped. An empty array returns no rows. The plotting dock uses this read-only scope. Plot and source visibility do not filter the dock.

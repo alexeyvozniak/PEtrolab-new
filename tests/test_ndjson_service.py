@@ -479,6 +479,48 @@ class NdjsonServiceTests(unittest.TestCase):
                 self.assertEqual([item["analysis_id"] for item in page["analyses"]], [expected])
             self.assertEqual(call("analysis.query", analysis_ids=[])["result"]["analyses"], [])
 
+    def test_project_search_composition_uses_measured_values_and_explicit_units(self) -> None:
+        from petrolab.desktop_workflow import suggest_import_recipe
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "fluorine.csv"
+            source.write_text(
+                'Analysis,Mineral,F [wt.%],F [ppm]\n'
+                'A1,apatite,2,40000\nA2,apatite,"2,5",25000\nA3,apatite,<3,30000\n'
+                'A4,apatite,0,50000\nA5,apatite,3,20000\nA6,apatite,,60000\n'
+                'O1,olivine,4,70000\n',
+                encoding="utf-8",
+            )
+            original = source.read_bytes()
+
+            def call(command, **payload):
+                return handle_request({"protocol_version": PROTOCOL_VERSION, "request_id": str(uuid.uuid4()),
+                    "command": command, "payload": {"project_database_path": str(root / "test.sqlite"), **payload}})
+
+            imported = call("import.plan.apply", source_path=str(source), recipe=suggest_import_recipe(source)["recipe"])
+            self.assertIn("result", imported, imported)
+            unfiltered = call("analysis.query")["result"]["analyses"]
+            ids = {row["identity"]: row["analysis_id"] for row in unfiltered}
+            predicate = {"composition": "F > 2,1 мас.%", "mineral": "apatite"}
+            for offset, name in enumerate(("A2", "A5")):
+                page = call("analysis.query", **predicate, limit=1, offset=offset)["result"]
+                self.assertEqual(page["total"], 2)
+                self.assertEqual(page["has_more"], offset == 0)
+                self.assertEqual([row["analysis_id"] for row in page["analyses"]], [ids[name]])
+            whole = call("analysis.query.ids", **predicate)["result"]
+            self.assertEqual(whole["analysis_ids"], [ids["A2"], ids["A5"]])
+            for term, expected in (("F = 0 wt.%", ["A4"]), ("F ≥ 2 wt.%", ["A1", "A2", "A5", "O1"]),
+                                   ("F > 50000 ppm", ["A6", "O1"])):
+                with self.subTest(term=term):
+                    self.assertEqual(call("analysis.query.ids", composition=term)["result"]["analysis_ids"],
+                                     [ids[name] for name in expected])
+            for invalid in ("F > 2", "F > 2 %", "F > 2 wt.% extra", "F > 2e309 ppm"):
+                with self.subTest(invalid=invalid):
+                    self.assertEqual(call("analysis.query", composition=invalid)["error"]["code"], "SEARCH_COMPOSITION_INVALID")
+            self.assertEqual(call("analysis.query.ids")["result"]["analysis_ids"], list(ids.values()))
+            self.assertEqual(source.read_bytes(), original)
+
     def test_work_plan_rejects_stale_revision_and_keeps_task_identity(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             database = str(Path(directory) / "test-project.sqlite")
