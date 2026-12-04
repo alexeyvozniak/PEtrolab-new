@@ -2481,7 +2481,8 @@ test("statistics compares two groups, opens the saved run and adds it to publica
   await user.click(await enabledButton(/^Сравнение групп ·/));
   await screen.findByRole("heading", { name: "Сравнение групп" });
   await user.click(await enabledButton("Добавить расчёт в публикацию"));
-  await screen.findByRole("heading", { name: "Публикации" });
+  await screen.findByRole("heading", { name: "Состав пакета" });
+  expect(screen.getByText("Сравнение групп", { selector: "b" })).toBeTruthy();
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
