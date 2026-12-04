@@ -21,7 +21,7 @@ from .import_apply import (apply_import_batch, open_project, workspace_commit_ex
 from .import_preview import (ImportCommandError, inspect_source, create_import_plan, validate_recipe,
                              preview_inspection_window, semantic_fingerprint)
 from .manual_mapping import revise_import_mappings, revise_import_sections, review_duplicate_candidates
-from .semantic_import import apply_semantic_decision, SEMANTIC_ACTIONS
+from .semantic_import import apply_semantic_decision, block_sample_heading, SEMANTIC_ACTIONS
 from .analyte_dictionary import CANONICAL, confirmed_alias
 
 
@@ -416,9 +416,11 @@ class ImportWorkspaceStore:
             raise ImportCommandError('SAMPLE_GROUPS_UNAVAILABLE', 'Выберите проект и включите файл в импорт.')
         selected = params.get('preview_ids')
         field = params.get('field_index')
+        group_by = params.get('group_by', 'field')
         if (not isinstance(selected, list) or not 1 <= len(selected) <= 2000
                 or not all(isinstance(item, str) for item in selected) or len(set(selected)) != len(selected)
-                or type(field) is not int or field < 0):
+                or group_by not in ('field', 'heading')
+                or (group_by == 'field' and (type(field) is not int or field < 0))):
             raise ValueError('preview_ids or field_index')
         block = next((section for section in source['recipe']['sections']
                       if section['block_id'] == params.get('block_id') and section.get('enabled', True)), None)
@@ -426,7 +428,7 @@ class ImportWorkspaceStore:
             raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Блок изменился. Выберите анализы снова.')
         transposed = block.get('orientation') == 'columns_are_analyses'
         field_key = 'source_row_index' if transposed else 'source_column_index'
-        if not any(mapping.get(field_key) == field for mapping in block['mappings']):
+        if group_by == 'field' and not any(mapping.get(field_key) == field for mapping in block['mappings']):
             raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Выбранное поле больше недоступно.')
         inspection = self._check(source)
         plan = self._review_plan(source, inspection)
@@ -436,25 +438,39 @@ class ImportWorkspaceStore:
         if {record['preview_id'] for record in records} != selection:
             raise ImportCommandError('STALE_SAMPLE_ASSIGNMENT', 'Выделение изменилось. Выберите анализы снова.')
         sheet = next(sheet for sheet in inspection.sheets if sheet.name == block['sheet_name'])
+        heading = block_sample_heading(sheet, block, source['recipe'], inspection.fingerprint) if group_by == 'heading' else None
         groups = {}
         missing = 0
         already_assigned = 0
+        reported = 0
         for record in records:
             if record['sample_association']['sample_id'] is not None:
                 already_assigned += 1
                 continue
-            row, column = (field, record['source_column_number'] - 1) if transposed else (record['row_number'] - 1, field)
-            values = sheet.rows[row]
-            raw_value = values[column] if column < len(values) else None
-            if not raw_value or not raw_value.strip():
-                missing += 1
-                continue
-            name = raw_value.strip()
+            if group_by == 'heading':
+                if record['sample_association']['reported']:
+                    reported += 1
+                    continue
+                if not heading:
+                    missing += 1
+                    continue
+                row, column = heading['row'] - 1, heading['column']
+                raw_value, name = heading['raw_token'], heading['value'].strip()
+            else:
+                row, column = (field, record['source_column_number'] - 1) if transposed else (record['row_number'] - 1, field)
+                values = sheet.rows[row]
+                raw_value = values[column] if column < len(values) else None
+                if not raw_value or not raw_value.strip():
+                    missing += 1
+                    continue
+                name = raw_value.strip()
             if len(name) > 200:
                 raise ImportCommandError('SAMPLE_NAME_TOO_LONG', 'Значение поля длиннее 200 символов. Выберите другое поле.')
             evidence = {'source_sha256': inspection.fingerprint, 'sheet_name': sheet.name,
                         'block_id': block['block_id'], 'row_number': row + 1,
                         'source_column_index': column, 'raw_value': raw_value}
+            if group_by == 'heading':
+                evidence['group_by'] = group_by
             groups.setdefault(name, []).append((record['preview_id'], evidence))
         existing_names = set(self._pending_samples(session).values())
         with closing(open_project(session['database_path'])) as connection:
@@ -462,9 +478,11 @@ class ImportWorkspaceStore:
         conflicts = [name for name in groups if name in existing_names]
         preview = {'groups': [{'name': name, 'count': len(entries)} for name, entries in groups.items()],
                    'conflicts': conflicts, 'missing': missing, 'already_assigned': already_assigned}
+        if group_by == 'heading':
+            preview.update(heading=heading, reported=reported)
         preview['confirmation_fingerprint'] = digest({
             'workspace_id': session['workspace_id'], 'revision': session['draft_revision'],
-            'source_id': source['source_id'], 'block_id': block['block_id'], 'field': field,
+            'source_id': source['source_id'], 'block_id': block['block_id'], 'field': field, 'group_by': group_by,
             'groups': groups, 'preview': preview,
         })
         return preview, groups
