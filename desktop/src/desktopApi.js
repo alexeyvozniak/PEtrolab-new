@@ -250,6 +250,7 @@ export const queryProjectAnalyses = (projectDatabasePath, query) =>
   invokePetrolab("analysis.query", { project_database_path: projectDatabasePath, ...query });
 export const queryProjectAnalysisIds = (projectDatabasePath, query) =>
   invokePetrolab("analysis.query.ids", { project_database_path: projectDatabasePath, ...query });
+export const interpretProjectSearch = (phrase) => invokePetrolab("analysis.query.interpret", { phrase });
 export const getProjectAnalysis = (projectDatabasePath, analysisId) =>
   invokePetrolab("project.analysis.get", { project_database_path: projectDatabasePath, analysis_id: analysisId });
 export const getSelectionSummary = (path,analysisIds) => invokePetrolab("project.selection.summary",{project_database_path:path,analysis_ids:analysisIds});

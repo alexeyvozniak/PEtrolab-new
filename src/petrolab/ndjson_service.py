@@ -17,7 +17,7 @@ from .operation_journal import list_operations, open_operation, undo_operation
 from .selection_export import export_selection_csv, export_selection_xlsx
 from .table_views import list_table_views, save_table_view
 from .edit_drafts import check_edit_draft, commit_edit_draft, list_edit_drafts, save_edit_draft
-from .project_navigation import project_overview, save_work_plan_task, search_analyses
+from .project_navigation import interpret_search_phrase, project_overview, save_work_plan_task, search_analyses
 from .sample_workspace import add_sample_note, change_point_link, get_point_analyses, get_analysis_photo_locations, get_project_sample, list_project_points, list_project_samples, save_sample_context, undo_point_link
 from .manual_analysis import create_manual_analysis
 from .media_links import change_media_link, create_media_region, import_linked_photo, list_media_links
@@ -509,12 +509,13 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "media.export_batch": lambda params: {"result": export_media_batch(
         _project_database_path(params), params.get("media_asset_ids"), params.get("output_path"), params.get("options"),
     )},
+    "analysis.query.interpret": lambda params: {"result": interpret_search_phrase(params.get("phrase"))},
     "analysis.query": lambda params: {"result": search_analyses(
-        _project_database_path(params), **{key: params[key] for key in ("query", "mineral", "source", "method", "composition", "source_id", "sample_id", "analysis_ids", "limit", "offset") if key in params},
+        _project_database_path(params), **{key: params[key] for key in ("query", "mineral", "source", "method", "composition", "publication_year", "source_id", "sample_id", "analysis_ids", "limit", "offset") if key in params},
     )},
     "analysis.query.ids": lambda params: {"result": search_analyses(
         _project_database_path(params), ids_only=True,
-        **{key: params[key] for key in ("query", "mineral", "source", "method", "composition", "source_id", "sample_id") if key in params},
+        **{key: params[key] for key in ("query", "mineral", "source", "method", "composition", "publication_year", "source_id", "sample_id") if key in params},
     )},
     "project.analysis.get": _dispatch_analysis_get,
     "edit_draft.commit": lambda params: {"result": commit_edit_draft(

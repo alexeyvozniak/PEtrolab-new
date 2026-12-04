@@ -119,19 +119,21 @@ export function ProjectOverview({ load, project, workspace, selectionCount, busy
   </section>;
 }
 
-const SEARCH_FIELDS = { query: "Анализ или образец", mineral: "Минерал", source: "Источник", method: "Метод", composition: "Условие по составу" };
+const SEARCH_FIELDS = { query: "Анализ или образец", mineral: "Минерал", source: "Источник", publication_year: "Год", method: "Метод", composition: "Условие по составу" };
 const SEARCH_EXAMPLES = { source: "Файл или DOI", composition: "F > 2 мас.%" };
 const PUBLICATION_LABELS = {
   Source: "Источник по таблице", DOI: "DOI", "Publication authors": "Авторы", "Publication year": "Год",
   "Publication title": "Название", "Publication journal": "Издание", "Publication URL": "Ссылка",
 };
-const EMPTY_SEARCH = { query: "", mineral: "", source: "", method: "", composition: "", source_id: "", sample_id: "" };
-export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnalysis, onEditAnalysis, onOpenSample, onAddSelection, onPlot,
+const EMPTY_SEARCH = { query: "", mineral: "", source: "", publication_year: "", method: "", composition: "", source_id: "", sample_id: "" };
+export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretPhrase, onOpenAnalysis, onEditAnalysis, onOpenSample, onAddSelection, onPlot,
   selectionCount, hiddenAnalysisIds = [], onSetVisibility, onUndoVisibility, hiddenSourceIds = [], onToggleSource,
   onCreateWorkGroup, generationActions, onBeginPointLink, busy }) {
   const initial = { ...EMPTY_SEARCH, ...seed };
   const [fields, setFields] = useState(initial);
   const [applied, setApplied] = useState(initial);
+  const [phrase, setPhrase] = useState("");
+  const [interpreting, setInterpreting] = useState(false);
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [result, setResult] = useState(null);
@@ -195,11 +197,13 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnal
   };
   const remove = (key) => {
     const next = { ...applied, [key]: "", ...(key === "source" ? { source_id: "" } : {}) };
+    setPhrase("");
     setFields(next);
     apply(next);
   };
   const showSource = (row) => {
     const next = { ...EMPTY_SEARCH, source_id: row.source_id, source: row.source_name };
+    setPhrase("");
     setFields(next);
     apply(next);
   };
@@ -219,8 +223,24 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnal
   const rows = [...(result?.analyses || [])].sort((a, b) => Number(markedSet.has(b.analysis_id)) - Number(markedSet.has(a.analysis_id)));
   const visibleMarkedCount = rows.filter((row) => markedSet.has(row.analysis_id)).length;
   const visibleIds = rows.map(({ analysis_id }) => analysis_id);
-  const locked = pending || busy || markingAll || savingGroup;
+  const locked = pending || busy || markingAll || savingGroup || interpreting;
   const markedHidden = marked.filter((id) => hiddenSet.has(id)).length;
+
+  async function searchPhrase(event) {
+    event.preventDefault();
+    if (locked || !phrase.trim()) return;
+    setInterpreting(true);
+    setError("");
+    try {
+      const next = { ...EMPTY_SEARCH, ...await interpretPhrase(phrase) };
+      setFields(next);
+      apply(next);
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setInterpreting(false);
+    }
+  }
 
   function changePage(nextOffset, nextSize = pageSize) {
     if (nextOffset === offset && nextSize === pageSize) return;
@@ -290,11 +310,21 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnal
   return <section className="project-navigation search-navigation">
     <main>
       <h2>Поиск по проекту</h2>
+      {interpretPhrase && <form className="project-search-form project-search-phrase" onSubmit={searchPhrase}>
+        <label>Запрос
+          <input value={phrase} maxLength={300} placeholder="Апатит из статьи Иванов 2021, EPMA, F > 2 мас.%" disabled={interpreting}
+            onChange={(event) => setPhrase(event.target.value)} />
+        </label>
+        <button className="primary-button" disabled={locked || !phrase.trim()}><MagnifyingGlass size={17} /> Найти по запросу</button>
+      </form>}
       <form className="project-search-form" onSubmit={(event) => { event.preventDefault(); if (!locked) apply(fields); }}>
         {Object.entries(SEARCH_FIELDS).map(([key, label]) => <label key={key}>{label}
-          <input value={fields[key]} maxLength={300} placeholder={SEARCH_EXAMPLES[key]} onChange={(event) => setFields({
-            ...fields, [key]: event.target.value, ...(key === "source" ? { source_id: "" } : {}),
-          })} />
+          <input value={fields[key]} maxLength={key === "publication_year" ? 4 : 300} placeholder={SEARCH_EXAMPLES[key]}
+            inputMode={key === "publication_year" ? "numeric" : undefined}
+            onChange={(event) => {
+              setPhrase("");
+              setFields({ ...fields, [key]: event.target.value, ...(key === "source" ? { source_id: "" } : {}) });
+            }} />
         </label>)}
         <button className="primary-button" disabled={locked}><MagnifyingGlass size={17} /> Найти</button>
       </form>
