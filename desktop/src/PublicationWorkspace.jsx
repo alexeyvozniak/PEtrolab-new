@@ -67,7 +67,8 @@ export function PublicationWorkspace({ load, pickFigure, previewFigureFile, chec
     work_group: catalog?.groups.map(({ group, unavailable_analysis_ids }) => ({
       id: group.id, label: group.name, note: `${group.analysis_ids.length} анализов`, disabled: unavailable_analysis_ids.length > 0,
     })),
-    calculation_run: catalog?.runs.map((run) => ({ id: run.id, label: `K-means · ${run.transform}`, note: run.created_at.slice(0, 10) })),
+    calculation_run: catalog?.runs.map((run) => ({ id: run.id,
+      label: run.transform ? `K-means · ${run.transform}` : "Сравнение групп", note: run.created_at.slice(0, 10) })),
     formula_run: (catalog?.formula_runs || []).map((run) => ({ id: run.id,
       label: `${run.method_name} · ${run.analysis_label}`, note: `Версия ${run.method_version} · ${run.created_at.slice(0, 10)}` })),
     plot_specification: catalog?.layouts.map((item) => ({ id: item.id, label: item.name })),

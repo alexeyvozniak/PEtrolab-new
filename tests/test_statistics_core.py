@@ -9,7 +9,7 @@ import json
 import numpy as np
 
 from petrolab.statistics_core import (
-    compare_independent_samples, fit_kmeans, holm_adjust, pca_projection,
+    compare_independent_samples, fit_kmeans, five_number_summary, holm_adjust, pca_projection,
     review_feature_domains, scale_values, transform_values,
 )
 from petrolab.desktop_workflow import suggest_import_recipe
@@ -39,6 +39,7 @@ class StatisticsCoreTests(unittest.TestCase):
         for invalid in ([1], [1, float("nan")]):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 compare_independent_samples(invalid, [2, 3])
+        self.assertEqual(five_number_summary([-1e308, 1e308]), [-1e308, -5e307, 0, 5e307, 1e308])
 
     def test_holm_preserves_input_order_and_missing_tests(self):
         self.assertEqual(holm_adjust([0.04, None, 0.01, 0.03]), [0.06, None, 0.03, 0.06])

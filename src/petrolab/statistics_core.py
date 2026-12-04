@@ -62,6 +62,14 @@ def holm_adjust(p_values):
     return adjusted
 
 
+def five_number_summary(values):
+    if not values:
+        return None
+    scale = max(abs(min(values)), abs(max(values)), 1.0)
+    normalized = np.asarray(values, dtype=float) / scale
+    return (np.quantile(normalized, [0, 0.25, 0.5, 0.75, 1], method="linear") * scale).tolist()
+
+
 def feature_domain(feature):
     field, unit = feature["field"], feature["unit"]
     if unit == "wt.%" and field in _OXIDES:

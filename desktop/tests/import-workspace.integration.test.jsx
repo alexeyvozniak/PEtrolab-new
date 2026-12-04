@@ -2441,6 +2441,50 @@ test("mineral formula batch uses the highlighted range and leaves censored rows 
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
+test("statistics compares two groups, opens the saved run and adds it to publication", async () => {
+  const raw = "Analysis,SiO2 [wt.%]\nA,1\nB,2\nC,3\nD,4\nE,<1\nF,6\n";
+  await writeFile(second, raw);
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
+  expect((await invokePetrolab("import.plan.apply", { ...database, source_path: second, recipe })).error).toBeUndefined();
+  const { result: { analyses } } = await invokePetrolab("project.analyses.list", database);
+  const ids = Object.fromEntries(analyses.map(({ analysis_id, identity }) => [identity.Analysis, analysis_id]));
+  const groups = [];
+  for (const [name, labels] of [["Север", "ABE"], ["Юг", "CDF"]]) {
+    const saved = await invokePetrolab("work_group.create", { ...database, name,
+      analysis_ids: Array.from(labels, (label) => ids[label]), created_by: "Иванов" });
+    expect(saved.result).toBeTruthy();
+    groups.push(saved.result.id);
+  }
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Статистика"));
+  await user.click(await enabledButton("Сравнить рабочие группы"));
+  await screen.findAllByRole("option", { name: "Север · 3" });
+  await user.selectOptions(screen.getByLabelText("Первая рабочая группа"), groups[0]);
+  await user.selectOptions(screen.getByLabelText("Вторая рабочая группа"), groups[1]);
+  await user.click(await enabledButton("Проверить данные"));
+  await user.click(await screen.findByRole("checkbox", { name: "SiO2 · wt.%" }));
+  await user.click(await enabledButton("Проверить состав"));
+  await screen.findByText(/SiO2 · wt\.% .*2 из 3 \/ 3 из 3/);
+  await user.click(await enabledButton("К выбору метода"));
+  expect(screen.getByRole("button", { name: "Запустить расчёт" }).disabled).toBe(true);
+  await user.click(screen.getByRole("checkbox", { name: "Подтверждаю независимость наблюдений обеих групп" }));
+  await user.click(await enabledButton("Запустить расчёт"));
+  await screen.findByRole("heading", { name: "Сравнение групп" });
+  expect(screen.getByRole("img", { name: "Распределения измерений в двух группах" })).toBeTruthy();
+  expect(screen.getByText("Точное по перестановкам")).toBeTruthy();
+  expect(screen.getByText("Использовано · 2. Исключено · 1.")).toBeTruthy();
+  expect(screen.getByText("Ниже предела обнаружения")).toBeTruthy();
+  await user.click(await enabledButton("Обзор"));
+  await user.click(await enabledButton("Статистика"));
+  await user.click(await enabledButton(/^Сравнение групп ·/));
+  await screen.findByRole("heading", { name: "Сравнение групп" });
+  await user.click(await enabledButton("Добавить расчёт в публикацию"));
+  await screen.findByRole("heading", { name: "Публикации" });
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);
+
 test("statistics reviews mixed domains before clustering and preserves saved cluster membership on a new run", async () => {
   await writeFile(second, "Analysis,SiO2 [wt.%],Al2O3 [wt.%],La [ppm],MgO [wt.%],FeO [wt.%],Mg# [ratio],Si [apfu]\n"
     + "A,1,2,2,45,10,0.95,0.9\nB,2,3,4,45,10,0.90,0.8\nC,20,40,5,45,10,0.72,0.7\n"

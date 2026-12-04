@@ -311,7 +311,7 @@ def _plot_values_csv(panels):
 
 def publication_catalog(database_path):
     return {"groups": list_work_groups(database_path)["groups"], "layouts": list_plot_specifications(database_path),
-            "runs": list_calculation_runs(database_path), "formula_runs": list_formula_runs(database_path)}
+            "runs": list_calculation_runs(database_path, include_comparisons=True), "formula_runs": list_formula_runs(database_path)}
 
 
 def _derived_values_csv(runs):

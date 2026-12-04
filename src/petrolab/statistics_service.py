@@ -13,7 +13,7 @@ from .import_preview import ImportCommandError
 from .plot_data import _axis_key, _selection
 from .statistics_core import (
     EXACT_RANK_ALLOCATION_LIMIT, MIN_ASYMPTOTIC_GROUP_SIZE,
-    compare_independent_samples, fit_kmeans, holm_adjust, pca_projection,
+    compare_independent_samples, fit_kmeans, five_number_summary, holm_adjust, pca_projection,
     review_feature_domains, scale_values, transform_values,
 )
 from .work_groups import create_work_group
@@ -37,6 +37,7 @@ _COMPARISON_METHOD = {
     "exact_rank_allocation_limit": EXACT_RANK_ALLOCATION_LIMIT,
     "min_asymptotic_group_size": MIN_ASYMPTOTIC_GROUP_SIZE,
     "approximation": "normal_tie_and_continuity_corrected",
+    "distribution_summary": "min_quartiles_max_linear",
     "missing_policy": "exclude_per_feature", "censored_policy": "exclude_per_feature",
     "references": ["10.1214/aoms/1177730491", "https://www.jstor.org/stable/4615733"],
     "independent_benchmarks": ["rank_allocations_without_ties", "rank_allocations_with_ties", "holm_order"],
@@ -190,9 +191,15 @@ def _comparison_review(connection, work_group_ids, features):
         "groups": [group["input_fingerprint"] for group in groups],
         "known_repeated_sample_ids": repeated_samples,
     })
+    available_counts = [
+        [sum(row["observations"][index]["value"] is not None for row in group["rows"]) for group in groups]
+        for index in range(len(features))
+    ]
     return {
         "groups": groups, "features": features, "method": _COMPARISON_METHOD,
         "input_fingerprint": input_fingerprint, "known_repeated_sample_ids": repeated_samples,
+        "available_counts": available_counts,
+        "can_compare": any(min(counts) >= 2 for counts in available_counts),
     }
 
 
@@ -227,7 +234,8 @@ def run_group_comparison(database_path, work_group_ids, features, review_fingerp
             numbers = [[item["value"] for item in sample] for sample in samples]
             statistics = (compare_independent_samples(*numbers) if all(len(sample) >= 2 for sample in numbers)
                           else {"u": None, "cliffs_delta": None, "p_value": None, "inference": "insufficient_values"})
-            results.append({"feature": feature, "groups": samples, **statistics})
+            distributions = [five_number_summary(sample) for sample in numbers]
+            results.append({"feature": feature, "groups": samples, "five_number_summaries": distributions, **statistics})
         if all(result["u"] is None for result in results):
             raise ImportCommandError("STATISTICS_TOO_FEW_ROWS", "Для сравнения нужны хотя бы два измерения признака в каждой группе.")
         for result, p_adjusted in zip(results, holm_adjust([result["p_value"] for result in results])):

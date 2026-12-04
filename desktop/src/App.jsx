@@ -35,7 +35,7 @@ import {
   pickMediaFolder, inspectMediaFolder, loadMediaImportDraft, saveMediaImportDraft,
   createMediaRegion, listMediaLinks, setMediaLink, importLinkedPhoto,
   previewProjectMedia, exportMediaOriginal, exportMediaRendered, exportMediaBatch,
-  reviewStatistics, runClustering, listCalculationRuns, openCalculationRun, saveCalculatedCluster,
+  reviewStatistics, runClustering, reviewGroupComparison, runGroupComparison, listCalculationRuns, openCalculationRun, saveCalculatedCluster,
   getPublicationCatalog, pickPublicationFigure, pickPublicationExportPath, preparePublication, exportPublication, capturePublicationPlot,
   capturePublicationTable, capturePublicationMedia, previewPublicationFigure,
   getPlotCatalog, getPlotData, getPointPlotData, getZoningProfile, exportZoningProfile, recordPlotVisibility, undoPlotVisibility, getProjectPlotColors, saveProjectPlotColors, getSelectionSummary, getProjectPlotPresets, saveProjectPlotPresets,
@@ -1001,11 +1001,14 @@ export function App() {
           loadCatalog={async (ids) => unwrap(await getPlotCatalog(databasePath, ids))}
           reviewInput={async (input, features) => unwrap(await reviewStatistics(databasePath, input, features))}
           runClustering={async (review, parameters) => unwrap(await runClustering(databasePath, review, parameters))}
+          reviewComparison={async (groupIds, features) => unwrap(await reviewGroupComparison(databasePath, groupIds, features))}
+          runComparison={async (review, independent) => unwrap(await runGroupComparison(databasePath, review, independent))}
           openRun={async (id) => unwrap(await openCalculationRun(databasePath, id))}
           onPublishRun={(run) => {
             setPublicationItems((current) => {
               if (current.length >= 24 || current.some((item) => item.kind === "calculation_run" && item.id === run.id)) return current;
-              return [...current, { draft_id: crypto.randomUUID(), kind: "calculation_run", id: run.id, label: "K-means", caption: "" }];
+              const label = run.input.kind === "independent_work_groups" ? "Сравнение групп" : "K-means";
+              return [...current, { draft_id: crypto.randomUUID(), kind: "calculation_run", id: run.id, label, caption: "" }];
             });
             setScreen("Публикации");
           }}
