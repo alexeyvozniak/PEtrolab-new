@@ -1,0 +1,22 @@
+{
+  "phrase": "apatite из файла fluorine.csv, F > 2 мас.%",
+  "renderedChips": [
+    "Минерал: apatite",
+    "Источник: fluorine.csv",
+    "Условие по составу: F > 2 мас.%"
+  ],
+  "checked": [
+    "Отметить A2",
+    "Отметить A5"
+  ],
+  "matchingAnalysisIds": [
+    "c312fc85-7bf6-4f85-91ed-59a7a0c87350",
+    "0a246220-dd86-402d-87db-f15e1e769f63"
+  ],
+  "unchangedSourceSha256": "8eeb0973c74d7a2cbdb9b5eac06c5a4c6bb50149657139c157630f0293023eb3",
+  "globalSelectionCount": 0,
+  "windowsViewport": [
+    1440,
+    1000
+  ]
+}

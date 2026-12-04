@@ -28,7 +28,7 @@ import {
   pickAnalysisExportPath, exportAnalysisSelection,
   clearImportStaging,
   getProjectDatabasePath, pickExistingProject, openProjectWindow,
-  getProjectOverview, getProjectAnalysis, queryProjectAnalyses, queryProjectAnalysisIds, saveProjectWorkPlanTask,
+  getProjectOverview, getProjectAnalysis, queryProjectAnalyses, queryProjectAnalysisIds, interpretProjectSearch, saveProjectWorkPlanTask,
   listProjectSamples, listProjectPoints, getProjectSample, saveSampleContext, addSampleNote,
   createSamplePoint, listPointAnalyses, listAnalysisPhotos, setPointAnalysisLink, undoPointAnalysisLink, createManualPointAnalysis,
   pickMediaFiles, pickMediaExportPath, inspectMediaFiles, previewMediaFile, draftMediaImport, commitMediaImport,
@@ -917,6 +917,7 @@ export function App() {
           selectionCount={selectedAnalysisIds.length} busy={busy} canImport={desktopRuntimeAvailable} onImport={startNewImport}
           onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
         {screen === "Поиск" && <ProjectSearch seed={searchSeed} queryProject={queryProject} onOpenAnalysis={openSearchAnalysis}
+          interpretPhrase={async (phrase) => unwrap(await interpretProjectSearch(phrase))}
           onEditAnalysis={(id) => openSearchAnalysis(id, true)}
           onOpenSample={openSearchSample}
           queryAnalysisIds={async (query) => unwrap(await queryProjectAnalysisIds(databasePath, query))}
