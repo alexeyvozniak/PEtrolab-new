@@ -571,6 +571,17 @@ class NdjsonServiceTests(unittest.TestCase):
                     hit = result["analyses"][0]
                     self.assertEqual(call("analysis.query.ids", source=term, mineral="apatite")["analysis_ids"], [hit["analysis_id"]])
             metadata = {item["field"]: item for item in hit["publication_metadata"]}
+            phrase = "apatite из статьи Иванов 2021, SiO2 ≥ 39,5 мас.%"
+            filters = call("analysis.query.interpret", phrase=phrase)
+            self.assertEqual(filters, {
+                "mineral": "apatite", "source": "Иванов", "publication_year": "2021",
+                "composition": "SiO2 ≥ 39,5 мас.%",
+            })
+            self.assertEqual(call("analysis.query.ids", **filters)["analysis_ids"], [hit["analysis_id"]])
+            self.assertEqual(call("analysis.query.ids", **{**filters, "publication_year": "2022"})["analysis_ids"], [])
+            self.assertEqual(call("analysis.query.interpret", phrase="P1"), {"query": "P1"})
+            self.assertEqual(call("analysis.query.interpret", phrase="метод: EPMA, год: 2021"),
+                             {"method": "EPMA", "publication_year": "2021"})
             self.assertEqual(metadata["DOI"], {"field": "DOI", "value": "10.1234/apatite", "source_cell": "H2",
                                               "url": "https://doi.org/10.1234/apatite"})
             self.assertEqual(metadata["Publication year"]["value"], "2021")

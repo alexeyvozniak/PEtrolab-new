@@ -1132,8 +1132,11 @@ const { recipe: compositionRecipe } = serviceRequest("import.recipe.suggest", { 
 serviceRequest("import.plan.apply", { ...compositionProject, source_path: compositionSource, recipe: compositionRecipe });
 const compositionBefore = serviceRequest("project.analyses.list", compositionProject).analyses;
 const measuredCondition = "Cl > 1 ат.%";
+const compositionPhrase = `анализ: Composition, ${measuredCondition}`;
+const compositionFilters = serviceRequest("analysis.query.interpret", { phrase: compositionPhrase });
+assert.deepEqual(compositionFilters, { query: "Composition", composition: measuredCondition });
 const compositionSearchIds = serviceRequest("analysis.query.ids", {
-  ...compositionProject, composition: measuredCondition,
+  ...compositionProject, ...compositionFilters,
 }).analysis_ids;
 assert.deepEqual(compositionSearchIds, [
   compositionBefore.find(({ identity }) => identity.Analysis === "Composition").analysis_id,
@@ -1177,9 +1180,17 @@ const { compositionCard, compositionSearch } = await withWindow(async (evaluate,
     }, condition);
     await click(evaluate, "Найти");
   }
-  await searchComposition(measuredCondition);
+  await evaluate((phrase) => {
+    const input = document.querySelector(".project-search-phrase input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, phrase);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, compositionPhrase);
+  await click(evaluate, "Найти по запросу");
   await until("the explicitly measured atomic percentage", () => evaluate(() =>
     document.querySelector(".search-navigation [role=status]")?.textContent.includes("Найдено анализов: 1.")));
+  const chips = await evaluate(() => [...document.querySelectorAll(".project-search-chips[aria-label='Условия поиска'] button")]
+    .map((button) => button.textContent.trim()));
+  assert.deepEqual(chips, ["Анализ или образец: Composition", `Условие по составу: ${measuredCondition}`]);
   await evaluate(() => document.querySelector(".search-navigation details.search-marking summary").click());
   await click(evaluate, "Выбрать весь результат · 1");
   await until("one result marked with selection unchanged", () => evaluate(() =>
@@ -1189,6 +1200,11 @@ const { compositionCard, compositionSearch } = await withWindow(async (evaluate,
   assert.deepEqual(marked, ["Отметить Composition"]);
   await evaluate(() => document.querySelector(".search-navigation details.search-marking[open] summary").click());
   await screenshot("AT-04-26-measured-composition-filter");
+
+  await click(evaluate, "Анализ или образец: Composition");
+  await click(evaluate, `Условие по составу: ${measuredCondition}`);
+  await until("removing both chips restores both results", () => evaluate(() =>
+    document.querySelector(".search-navigation [role=status]")?.textContent.includes("Найдено анализов: 2. Отмечено: 0. В отборе: 0")));
 
   for (const condition of ["Cl > 1 мас.%", "F < 1 мас.%"]) {
     await searchComposition(condition);
@@ -1202,14 +1218,15 @@ const { compositionCard, compositionSearch } = await withWindow(async (evaluate,
     document.querySelector(".search-navigation [role=alert]")?.textContent.includes("Укажите компонент, знак сравнения, число и единицу")
     && !document.querySelector(".search-navigation [role=status]")));
   await screenshot("AT-04-composition-unit-required");
-  return { compositionCard: states, compositionSearch: { condition: measuredCondition, marked, analysisIds: compositionSearchIds } };
+  return { compositionCard: states,
+    compositionSearch: { phrase: compositionPhrase, filters: compositionFilters, chips, marked, analysisIds: compositionSearchIds } };
 }, { projectPath: compositionProject.project_database_path });
 assert.deepEqual(serviceRequest("project.analyses.list", compositionProject).analyses, compositionBefore);
 assert.equal(await readFile(compositionSource, "utf8"), originalComposition);
 
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-01 (open an existing project)", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
-    "AT-02 (composition summary)", "AT-03", "AT-04/26 (measured composition search)", "AT-06", "AT-07", "AT-09",
+    "AT-02 (composition summary)", "AT-03", "AT-04/26 (search phrase and measured composition)", "AT-06", "AT-07", "AT-09",
     "AT-12 (independent groups and publication)", "AT-17 (zoom, pan and reset)",
     "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",

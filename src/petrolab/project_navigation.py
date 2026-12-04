@@ -22,6 +22,12 @@ _COMPOSITION_OPERATORS = {
     "<": operator.lt, "<=": operator.le, "≤": operator.le, "=": operator.eq,
     ">=": operator.ge, "≥": operator.ge, ">": operator.gt,
 }
+_PHRASE_FIELDS = {
+    "анализ": "query", "образец": "query", "минерал": "mineral",
+    "источник": "source", "метод": "method", "год": "publication_year", "состав": "composition",
+}
+_PHRASE_METHOD = re.compile(r"(?:EPMA|WDS|EDS|LA[- ]ICP[- ]MS|ICP[- ]MS|SIMS|TIMS|XRF)", re.I)
+_PHRASE_SOURCE = re.compile(r"(.+?)\s+из\s+(статьи|файла)\s+(.+)", re.I)
 
 
 def _publication_link(field, value):
@@ -61,8 +67,39 @@ def _composition_condition(value):
     raise ImportCommandError("SEARCH_COMPOSITION_INVALID", "Укажите компонент, знак сравнения, число и единицу. Пример: F > 2 мас.%.")
 
 
+def interpret_search_phrase(phrase):
+    if not isinstance(phrase, str) or not phrase.strip() or len(phrase) > 300:
+        raise ImportCommandError("SEARCH_PHRASE_INVALID", "Введите запрос длиной от 1 до 300 символов.")
+    filters = {}
+    terms = re.split(r"\s*,\s+|\s*;\s*", phrase.strip())
+    for term in terms:
+        label, separator, value = term.partition(":")
+        key = _PHRASE_FIELDS.get(label.strip().casefold()) if separator else None
+        if key:
+            parts = {key: value.strip()}
+        elif _PHRASE_METHOD.fullmatch(term):
+            parts = {"method": term}
+        elif match := _PHRASE_SOURCE.fullmatch(term):
+            source = match[3].strip()
+            parts = {"mineral": match[1].strip(), "source": source}
+            if match[2].casefold() == "статьи" and (citation := re.fullmatch(r"(.+?)\s+(\d{4})", source)):
+                parts.update(source=citation[1], publication_year=citation[2])
+        elif re.search(r"[<>=≤≥]", term):
+            parts = {"composition": term}
+        else:
+            parts = {"query": term}
+        if filters.keys() & parts.keys() or not all(parts.values()):
+            raise ImportCommandError("SEARCH_PHRASE_INVALID", "Укажите каждое условие один раз и заполните его значение.")
+        filters.update(parts)
+    if "composition" in filters:
+        _composition_condition(filters["composition"])
+    if "publication_year" in filters and not re.fullmatch(r"[0-9]{4}", filters["publication_year"]):
+        raise ImportCommandError("SEARCH_PHRASE_INVALID", "Укажите год публикации четырьмя цифрами.")
+    return filters
+
+
 def search_analyses(database_path, query="", mineral="", source="", method="", source_id="", limit=50, offset=0, sample_id="", *, ids_only=False,
-                    analysis_ids=None, composition=""):
+                    analysis_ids=None, composition="", publication_year=""):
     if type(limit) is not int or not 1 <= limit <= 200 or type(offset) is not int or offset < 0:
         raise ValueError("pagination")
     exact_source = _search_text(source_id)
@@ -73,7 +110,10 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
             or len(analysis_ids) != len(set(analysis_ids))):
         raise ValueError("analysis_ids")
     parameters = dict(zip(("query", "mineral", "source", "method"), map(_search_text, (query, mineral, source, method))))
-    parameters.update(exact_source=exact_source, exact_sample=exact_sample, publication_fields=_PUBLICATION_FIELDS,
+    year = _search_text(publication_year)
+    if year and not re.fullmatch(r"[0-9]{4}", year):
+        raise ImportCommandError("SEARCH_PHRASE_INVALID", "Укажите год публикации четырьмя цифрами.")
+    parameters.update(exact_source=exact_source, exact_sample=exact_sample, publication_fields=_PUBLICATION_FIELDS, publication_year=year,
                       query_doi=re.sub(_DOI_PREFIX, "", parameters["query"]) or parameters["query"],
                       source_doi=re.sub(_DOI_PREFIX, "", parameters["source"]) or parameters["source"])
     selection_join = ""
@@ -137,6 +177,10 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                                   AND instr(casefold(m.raw_token), CASE WHEN m.canonical_field = 'DOI' THEN :source_doi ELSE :source END)))
                   AND (:exact_source = '' OR source_id = :exact_source)
                   AND (:exact_sample = '' OR sample_id = :exact_sample)
+                  AND (:publication_year = '' OR EXISTS (
+                       SELECT 1 FROM analysis_source_metadata y
+                       WHERE y.analysis_id = c.analysis_id AND y.canonical_field = 'Publication year'
+                         AND trim(y.raw_token) = :publication_year))
                   {composition_filter}
             )
         """
