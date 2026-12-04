@@ -7,8 +7,8 @@ function SampleGroupPreview({ section, records, busy, onPreview, onApply }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const transposed = section.orientation === "columns_are_analyses";
-  const axis = transposed ? "строке" : "колонке";
-  const request = { block_id: section.block_id, field_index: Number(field),
+  const fromHeading = field === "heading";
+  const request = { block_id: section.block_id, ...(fromHeading ? { group_by: "heading" } : { field_index: Number(field) }),
     preview_ids: records.map((record) => record.preview_id) };
 
   async function review() {
@@ -21,7 +21,7 @@ function SampleGroupPreview({ section, records, busy, onPreview, onApply }) {
   }
 
   return <details className="import-sample-group">
-    <summary>Создать образцы по {axis}</summary>
+    <summary>Создать образцы</summary>
     <p>Выделено анализов: {records.length}</p>
     <div className="semantic-assignment-controls">
       <label>Поле для группировки <select value={field} disabled={busy || pending} onChange={(event) => {
@@ -30,6 +30,7 @@ function SampleGroupPreview({ section, records, busy, onPreview, onApply }) {
         setError("");
       }}>
         <option value="">Выберите поле</option>
+        <option value="heading">Заголовок блока</option>
         {section.mappings.map((mapping) => {
           const index = transposed ? mapping.source_row_index : mapping.source_column_index;
           return <option key={index} value={index}>{index + 1} · {mapping.source_header || "Без заголовка"}</option>;
@@ -41,7 +42,11 @@ function SampleGroupPreview({ section, records, busy, onPreview, onApply }) {
     {records.length > 2000 && <p>Выделите до 2000 анализов.</p>}
     {error && <p role="alert">{error}</p>}
     {preview && <section aria-label="Группы образцов">
-      <p role="status">Групп: {preview.groups.length} · Пустых значений: {preview.missing} · Уже назначено: {preview.already_assigned}</p>
+      <p role="status">Групп: {preview.groups.length} · {fromHeading ? "Без подходящего заголовка" : "Пустых значений"}: {preview.missing} · Уже назначено: {preview.already_assigned}
+        {preview.reported > 0 && ` · Есть обозначение в строке: ${preview.reported}`}</p>
+      {fromHeading && (preview.heading
+        ? <p>Строка {preview.heading.row} · {preview.heading.raw_token}</p>
+        : <p>У блока нет однозначного заголовка образца перед таблицей.</p>)}
       <ul>{preview.groups.map(({ name, count }) => <li key={name}>
         {name} · анализов: {count}{preview.conflicts.includes(name) && " · имя уже занято"}
       </li>)}</ul>
