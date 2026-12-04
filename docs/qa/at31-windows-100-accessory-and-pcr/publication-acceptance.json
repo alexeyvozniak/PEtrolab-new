@@ -1,0 +1,50 @@
+{
+  "msi": {
+    "commit": "88b55781609cc2e438c13d99ec6ee81400a807cc",
+    "sha256": "dc0941315e2c62cc9252a430fd38b762fdb8301eb82edc39b09c695d0f26969c",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal"
+    ],
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "run_id": "47223822524"
+  },
+  "verifiedArchiveSha256": "ad1af4506cb2b9c337a19717224d9312781805ad3dfbff3552ec30973ea6df59",
+  "formulaCount": 9,
+  "measuredRows": 102,
+  "derivedRows": 214,
+  "ironModelEstimates": [
+    {
+      "runId": "d4d057dc-f790-495f-8ed1-3256f01bd321",
+      "field": "estimated_oxides_wt_pct.Fe2O3",
+      "value": 0.0
+    },
+    {
+      "runId": "d4d057dc-f790-495f-8ed1-3256f01bd321",
+      "field": "estimated_oxides_wt_pct.FeO",
+      "value": 0.5679582
+    },
+    {
+      "runId": "8270fdce-d03e-4914-b1f2-8ac30cf7d103",
+      "field": "estimated_oxides_wt_pct.Fe2O3",
+      "value": 11.10262521498221
+    },
+    {
+      "runId": "8270fdce-d03e-4914-b1f2-8ac30cf7d103",
+      "field": "estimated_oxides_wt_pct.FeO",
+      "value": 20.86959794294323
+    },
+    {
+      "runId": "844dacba-3188-49e7-9ff6-6e68ba4bbecc",
+      "field": "estimated_oxides_wt_pct.Fe2O3",
+      "value": 1.8230764058847058
+    },
+    {
+      "runId": "844dacba-3188-49e7-9ff6-6e68ba4bbecc",
+      "field": "estimated_oxides_wt_pct.FeO",
+      "value": 4.928285275680945
+    }
+  ],
+  "verifiedManifestMembers": 13,
+  "originalSourceAndProjectMeasurementsPreserved": true
+}
