@@ -11,7 +11,11 @@ from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError
 from .plot_data import _axis_key, _selection
-from .statistics_core import fit_kmeans, pca_projection, review_feature_domains, scale_values, transform_values
+from .statistics_core import (
+    EXACT_RANK_ALLOCATION_LIMIT, MIN_ASYMPTOTIC_GROUP_SIZE,
+    compare_independent_samples, fit_kmeans, holm_adjust, pca_projection,
+    review_feature_domains, scale_values, transform_values,
+)
 from .work_groups import create_work_group
 
 
@@ -25,6 +29,17 @@ _METHOD = {
     "standard_scaling": "population_sd", "robust_scaling": "median_iqr_linear",
     "references": ["10.1109/TIT.1982.1056489", "10.1111/j.2517-6161.1982.tb01195.x"],
     "independent_benchmarks": ["two_part_logratio", "two_clusters_exact_inertia", "rank_one_pca"],
+}
+_COMPARISON_METHOD = {
+    "method_id": "statistics.compare.mann_whitney", "version": "1.0.0",
+    "name": "Манн–Уитни для независимых групп", "alternative": "two_sided",
+    "effect_size": "cliffs_delta_first_minus_second", "adjustment": "holm",
+    "exact_rank_allocation_limit": EXACT_RANK_ALLOCATION_LIMIT,
+    "min_asymptotic_group_size": MIN_ASYMPTOTIC_GROUP_SIZE,
+    "approximation": "normal_tie_and_continuity_corrected",
+    "missing_policy": "exclude_per_feature", "censored_policy": "exclude_per_feature",
+    "references": ["10.1214/aoms/1177730491", "https://www.jstor.org/stable/4615733"],
+    "independent_benchmarks": ["rank_allocations_without_ties", "rank_allocations_with_ties", "holm_order"],
 }
 
 
@@ -59,8 +74,9 @@ def _resolve_input(connection, requested):
     return normalized, encoded
 
 
-def _read_matrix(connection, requested, features):
-    if not isinstance(features, list) or not 2 <= len(features) <= 24:
+def _read_matrix(connection, requested, features, *, comparison=False):
+    minimum_features = 1 if comparison else 2
+    if not isinstance(features, list) or not minimum_features <= len(features) <= 24:
         raise ValueError("statistics_features")
     keys = [_axis_key(feature) for feature in features]
     if len(keys) != len(set(keys)):
@@ -107,9 +123,11 @@ def _read_matrix(connection, requested, features):
         failures = []
         nonpositive = []
         raw_tokens = []
+        observations = []
         for key in keys:
             candidates = record.get(key, [])
             value = _measurement_numeric_value(candidates[0]) if len(candidates) == 1 else None
+            reason = None
             if value is None:
                 reason = "calculation_policy" if len(candidates) > 1 else "missing"
                 if len(candidates) == 1 and candidates[0]["qualifier"] == "below_detection_limit":
@@ -119,7 +137,12 @@ def _read_matrix(connection, requested, features):
                 nonpositive.append({"analysis_id": analysis_id, "field": key[0], "reason": "zero" if value == 0 else "negative"})
             values.append(value)
             raw_tokens.append(candidates[0]["raw_token"] if len(candidates) == 1 else None)
-        rows_for_review.append({"analysis_id": analysis_id, "label": labels[analysis_id], "raw_tokens": raw_tokens})
+            if comparison:
+                observations.append({"value": value, "reason": reason, "measurement_ids": [item["measurement_id"] for item in candidates]})
+        row_for_review = {"analysis_id": analysis_id, "label": labels[analysis_id], "raw_tokens": raw_tokens}
+        if comparison:
+            row_for_review["observations"] = observations
+        rows_for_review.append(row_for_review)
         euclidean_excluded.extend(failures)
         logratio_excluded.extend(failures + nonpositive)
         if not failures:
@@ -138,6 +161,96 @@ def review_statistics(database_path, requested, features):
         return {**review, "complete_count": len(complete_ids),
                 "positive_complete_count": len(review["input"]["analysis_ids"]) - len({item["analysis_id"] for item in review["logratio_excluded"]}),
                 "method": _METHOD}
+
+
+def _comparison_review(connection, work_group_ids, features):
+    if not isinstance(work_group_ids, list) or len(work_group_ids) != 2 or work_group_ids[0] == work_group_ids[1]:
+        raise ValueError("comparison_work_groups")
+    groups = []
+    for group_id in work_group_ids:
+        group, _, _ = _read_matrix(connection, {"kind": "work_group", "work_group_id": group_id}, features, comparison=True)
+        name = connection.execute("SELECT name FROM work_group WHERE id = ?", (group_id,)).fetchone()[0]
+        groups.append({**group, "name": name})
+    first, second = groups
+    if set(first["input"]["analysis_ids"]) & set(second["input"]["analysis_ids"]):
+        raise ImportCommandError("STATISTICS_GROUPS_OVERLAP", "Для сравнения независимых групп удалите анализы, которые входят в обе группы.")
+    if not first["domain"]["euclidean_available"]:
+        raise ImportCommandError("STATISTICS_INCOMPATIBLE_UNITS", "Для каждого признака укажите известную единицу и аналитический контекст.")
+    analyses = first["input"]["analysis_ids"] + second["input"]["analysis_ids"]
+    repeated_samples = [
+        row[0] for row in connection.execute("""
+            SELECT json_extract(sample_association_json, '$.sample_id') AS sample_id
+            FROM analysis_import_semantics
+            WHERE analysis_id IN (SELECT value FROM json_each(?))
+              AND json_extract(sample_association_json, '$.sample_id') IS NOT NULL
+            GROUP BY sample_id HAVING COUNT(*) > 1 ORDER BY sample_id
+        """, (json.dumps(analyses),))
+    ]
+    input_fingerprint = _fingerprint({
+        "groups": [group["input_fingerprint"] for group in groups],
+        "known_repeated_sample_ids": repeated_samples,
+    })
+    return {
+        "groups": groups, "features": features, "method": _COMPARISON_METHOD,
+        "input_fingerprint": input_fingerprint, "known_repeated_sample_ids": repeated_samples,
+    }
+
+
+def review_group_comparison(database_path, work_group_ids, features):
+    with closing(open_project(database_path)) as connection:
+        connection.execute("BEGIN")
+        return _comparison_review(connection, work_group_ids, features)
+
+
+def run_group_comparison(database_path, work_group_ids, features, review_fingerprint, independent):
+    if independent is not True:
+        raise ImportCommandError("STATISTICS_INDEPENDENCE_REQUIRED", "Подтвердите независимость наблюдений обеих групп.")
+    with closing(open_project(database_path)) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
+        review = _comparison_review(connection, work_group_ids, features)
+        if review["input_fingerprint"] != review_fingerprint:
+            raise ImportCommandError("STATISTICS_INPUT_CHANGED", "Входные данные изменились. Повторите проверку перед расчётом.")
+        groups = review["groups"]
+        results, excluded = [], []
+        for index, feature in enumerate(features):
+            samples = []
+            for group in groups:
+                observations = []
+                for row in group["rows"]:
+                    observation = {"analysis_id": row["analysis_id"], "label": row["label"],
+                                   "raw_token": row["raw_tokens"][index], **row["observations"][index]}
+                    if observation["value"] is None:
+                        excluded.append({**observation, "work_group_id": group["input"]["work_group_id"], "feature": feature})
+                    else:
+                        observations.append(observation)
+                samples.append(observations)
+            numbers = [[item["value"] for item in sample] for sample in samples]
+            statistics = (compare_independent_samples(*numbers) if all(len(sample) >= 2 for sample in numbers)
+                          else {"u": None, "cliffs_delta": None, "p_value": None, "inference": "insufficient_values"})
+            results.append({"feature": feature, "groups": samples, **statistics})
+        if all(result["u"] is None for result in results):
+            raise ImportCommandError("STATISTICS_TOO_FEW_ROWS", "Для сравнения нужны хотя бы два измерения признака в каждой группе.")
+        for result, p_adjusted in zip(results, holm_adjust([result["p_value"] for result in results])):
+            result["p_adjusted"] = p_adjusted
+
+        snapshots = [{**group["input"], "name": group["name"]} for group in groups]
+        project_id = connection.execute("SELECT project_id FROM project_identity WHERE singleton = 1").fetchone()[0]
+        run = {
+            "id": _id(), "project_id": project_id, "method_id": _COMPARISON_METHOD["method_id"],
+            "method_version": _COMPARISON_METHOD["version"], "method_definition_fingerprint": _fingerprint(_COMPARISON_METHOD),
+            "input": {"kind": "independent_work_groups", "groups": snapshots,
+                      "analysis_ids": [analysis_id for group in snapshots for analysis_id in group["analysis_ids"]]},
+            "input_measurement_ids": [identifier for group in groups for identifier in group["measurement_ids"]],
+            "input_fingerprint": review["input_fingerprint"], "status": "current", "stale_reasons": [],
+            "parameters": {"features": features, "independence_confirmed": True,
+                           "known_repeated_sample_ids": review["known_repeated_sample_ids"],
+                           "alternative": "two_sided", "adjustment": "holm"},
+            "excluded": excluded, "result_manifest": {"features": results},
+            "software_versions": {"numpy": np.__version__, "python": platform.python_version()}, "created_at": _now(),
+        }
+        connection.execute("INSERT INTO calculation_run VALUES (?, ?, ?, ?)",
+                           (run["id"], project_id, run["created_at"], json.dumps(run, ensure_ascii=False, allow_nan=False)))
+        return run
 
 
 def run_clustering(database_path, requested, features, review_fingerprint, parameters):
@@ -189,14 +302,20 @@ def run_clustering(database_path, requested, features, review_fingerprint, param
         return run
 
 
-def list_calculation_runs(database_path):
+def list_calculation_runs(database_path, *, include_comparisons=False):
+    methods = [_METHOD["method_id"]]
+    if include_comparisons:
+        methods.append(_COMPARISON_METHOD["method_id"])
     with closing(open_project(database_path)) as connection:
         rows = connection.execute("""
             SELECT id, created_at, json_extract(definition_json, '$.parameters.scaling') AS scaling,
                    json_extract(definition_json, '$.parameters.transform') AS transform,
-                   json_extract(definition_json, '$.parameters.clusters') AS clusters
-            FROM calculation_run WHERE json_extract(definition_json, '$.method_id') = ? ORDER BY created_at DESC, rowid DESC
-        """, (_METHOD["method_id"],))
+                   json_extract(definition_json, '$.parameters.clusters') AS clusters,
+                   json_extract(definition_json, '$.method_id') AS method_id
+            FROM calculation_run
+            WHERE json_extract(definition_json, '$.method_id') IN (SELECT value FROM json_each(?))
+            ORDER BY created_at DESC, rowid DESC
+        """, (json.dumps(methods),))
         return [dict(row) for row in rows]
 
 
@@ -205,19 +324,27 @@ def open_calculation_run(database_path, run_id):
     with closing(open_project(database_path)) as connection:
         connection.execute("BEGIN")
         row = connection.execute("""SELECT definition_json FROM calculation_run
-            WHERE id = ? AND json_extract(definition_json, '$.method_id') = ?""", (run_id, _METHOD["method_id"])).fetchone()
+            WHERE id = ? AND json_extract(definition_json, '$.method_id') IN (?, ?)""",
+            (run_id, _METHOD["method_id"], _COMPARISON_METHOD["method_id"])).fetchone()
         if not row:
             raise ImportCommandError("CALCULATION_RUN_UNAVAILABLE", "Сохранённый расчёт недоступен.")
         run = json.loads(row[0])
+        is_comparison = run["method_id"] == _COMPARISON_METHOD["method_id"]
+        method = _COMPARISON_METHOD if is_comparison else _METHOD
         reasons = []
-        if run["method_definition_fingerprint"] != _fingerprint(_METHOD):
+        if run["method_definition_fingerprint"] != _fingerprint(method):
             reasons.append("Версия метода или его параметры по умолчанию изменились.")
         try:
-            current, _, _ = _read_matrix(connection, run["input"], run["parameters"]["features"])
+            features = run["parameters"]["features"]
+            if is_comparison:
+                work_group_ids = [group["work_group_id"] for group in run["input"]["groups"]]
+                current = _comparison_review(connection, work_group_ids, features)
+            else:
+                current, _, _ = _read_matrix(connection, run["input"], features)
             if current["input_fingerprint"] != run["input_fingerprint"]:
                 reasons.append("Входные измерения или аналитический контекст изменились.")
         except ImportCommandError as error:
-            if error.code != "STATISTICS_INPUT_CHANGED":
+            if error.code not in {"STATISTICS_INPUT_CHANGED", "STATISTICS_GROUPS_OVERLAP"}:
                 raise
             reasons.append("Часть входного набора недоступна.")
         return {**run, "status": "stale" if reasons else "current", "stale_reasons": reasons}
@@ -227,6 +354,8 @@ def save_calculated_cluster(database_path, run_id, cluster, name, author):
     if type(cluster) is not int or cluster < 0:
         raise ValueError("cluster")
     run = open_calculation_run(database_path, run_id)
+    if run["method_id"] != _METHOD["method_id"]:
+        raise ImportCommandError("STATISTICS_CLUSTER_UNAVAILABLE", "В этом расчёте нет кластеров.")
     if run["status"] != "current":
         raise ImportCommandError("CALCULATION_RUN_STALE", "Вход или метод изменился. Выполните новый расчёт перед сохранением группы.")
     ids = [member["analysis_id"] for member in run["result_manifest"]["members"] if member["cluster"] == cluster]

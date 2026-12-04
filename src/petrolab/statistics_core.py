@@ -12,7 +12,8 @@ from .import_preview import ImportCommandError
 
 _OXIDES = frozenset(COMPONENTS) - {"Total", "LOI", "H2O", "H2O+", "H2O-"}
 _ELEMENTS = frozenset(ELEMENTS)
-_MAX_EXACT_RANK_ALLOCATIONS = 50_000
+EXACT_RANK_ALLOCATION_LIMIT = 50_000
+MIN_ASYMPTOTIC_GROUP_SIZE = 8
 
 
 def compare_independent_samples(first, second):
@@ -34,14 +35,14 @@ def compare_independent_samples(first, second):
     allocations = comb(total, smaller_count)
     if len(counts) == 1:
         p_value, inference = 1.0, "all_tied"
-    elif allocations <= _MAX_EXACT_RANK_ALLOCATIONS:
+    elif allocations <= EXACT_RANK_ALLOCATION_LIMIT:
         expected = smaller_count * (total + 1)
         equally_or_more_extreme = sum(
             abs(sum(allocation) - expected) >= difference
             for allocation in combinations(ranks.tolist(), smaller_count)
         )
         p_value, inference = equally_or_more_extreme / allocations, "exact_permutation"
-    elif smaller_count < 8:
+    elif smaller_count < MIN_ASYMPTOTIC_GROUP_SIZE:
         p_value, inference = None, "small_group"
     else:
         tie_term = int(((counts ** 3) - counts).sum())

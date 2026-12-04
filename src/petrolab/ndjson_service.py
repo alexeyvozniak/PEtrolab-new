@@ -49,7 +49,10 @@ from .manual_mapping import review_duplicate_candidates, revise_import_mapping, 
 from .media_import import (apply_media_import_plan, create_analytical_point, create_media_import_plan, inspect_media_folder,
                            inspect_media_sources, load_media_import_draft, save_media_import_draft)
 from .media_display import export_media_batch, export_media_original, export_media_rendered, preview_input_media, preview_project_media
-from .statistics_service import list_calculation_runs, open_calculation_run, review_statistics, run_clustering, save_calculated_cluster
+from .statistics_service import (
+    list_calculation_runs, open_calculation_run, review_group_comparison, review_statistics,
+    run_clustering, run_group_comparison, save_calculated_cluster,
+)
 from .formula_service import list_formula_methods, list_formula_runs, open_formula_run, review_formula, run_formula
 from .publication import (
     capture_publication_media, capture_publication_plot, capture_publication_table, export_publication,
@@ -395,6 +398,13 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         _project_database_path(params), params.get("input"), params.get("features"),
         params.get("review_fingerprint"), params.get("parameters"),
     )},
+    "statistics.comparison.review": lambda params: {"result": review_group_comparison(
+        _project_database_path(params), params.get("work_group_ids"), params.get("features"),
+    )},
+    "statistics.comparison.run": lambda params: {"result": run_group_comparison(
+        _project_database_path(params), params.get("work_group_ids"), params.get("features"),
+        params.get("review_fingerprint"), params.get("independent"),
+    )},
     "statistics.cluster.save_group": lambda params: {"result": save_calculated_cluster(
         _project_database_path(params), params.get("run_id"), params.get("cluster"), params.get("name"), params.get("actor"),
     )},
@@ -405,7 +415,9 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         params.get("analysis_id"), params.get("measurement_ids"), params.get("input_fingerprint"), params.get("method_definition_fingerprint"))},
     "formula.run.open": lambda params: {"result": open_formula_run(_project_database_path(params), params.get("run_id"))},
     "formula.runs.list": lambda params: {"result": list_formula_runs(_project_database_path(params), params.get("analysis_id"))},
-    "statistics.runs.list": lambda params: {"result": list_calculation_runs(_project_database_path(params))},
+    "statistics.runs.list": lambda params: {"result": list_calculation_runs(
+        _project_database_path(params), include_comparisons=params.get("include_comparisons") is True,
+    )},
     "statistics.run.open": lambda params: {"result": open_calculation_run(_project_database_path(params), params.get("run_id"))},
     "plot_spec.save": lambda params: {"result": save_plot_specification(
         _project_database_path(params), params.get("name"), params.get("analysis_ids"), params.get("panels"),
