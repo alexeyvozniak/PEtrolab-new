@@ -119,12 +119,13 @@ export function ProjectOverview({ load, project, workspace, selectionCount, busy
   </section>;
 }
 
-const SEARCH_FIELDS = { query: "Анализ или образец", mineral: "Минерал", source: "Источник", method: "Метод" };
+const SEARCH_FIELDS = { query: "Анализ или образец", mineral: "Минерал", source: "Источник", method: "Метод", composition: "Условие по составу" };
+const SEARCH_EXAMPLES = { source: "Файл или DOI", composition: "F > 2 мас.%" };
 const PUBLICATION_LABELS = {
   Source: "Источник по таблице", DOI: "DOI", "Publication authors": "Авторы", "Publication year": "Год",
   "Publication title": "Название", "Publication journal": "Издание", "Publication URL": "Ссылка",
 };
-const EMPTY_SEARCH = { query: "", mineral: "", source: "", method: "", source_id: "", sample_id: "" };
+const EMPTY_SEARCH = { query: "", mineral: "", source: "", method: "", composition: "", source_id: "", sample_id: "" };
 export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnalysis, onEditAnalysis, onOpenSample, onAddSelection, onPlot,
   selectionCount, hiddenAnalysisIds = [], onSetVisibility, onUndoVisibility, hiddenSourceIds = [], onToggleSource,
   onCreateWorkGroup, generationActions, onBeginPointLink, busy }) {
@@ -291,7 +292,7 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnal
       <h2>Поиск по проекту</h2>
       <form className="project-search-form" onSubmit={(event) => { event.preventDefault(); if (!locked) apply(fields); }}>
         {Object.entries(SEARCH_FIELDS).map(([key, label]) => <label key={key}>{label}
-          <input value={fields[key]} maxLength={300} placeholder={key === "source" ? "Файл, DOI, автор, год…" : undefined} onChange={(event) => setFields({
+          <input value={fields[key]} maxLength={300} placeholder={SEARCH_EXAMPLES[key]} onChange={(event) => setFields({
             ...fields, [key]: event.target.value, ...(key === "source" ? { source_id: "" } : {}),
           })} />
         </label>)}
@@ -307,7 +308,7 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, onOpenAnal
           </button>)}
       </div>
       {error && <p role="alert">{error}</p>}
-      <p role="status">{pending ? "Ищу анализы…" : `Найдено анализов: ${result?.total || 0}. Отмечено: ${marked.length}. В отборе: ${selectionCount}.${markedHidden ? ` Скрыто на графиках из отмеченных: ${markedHidden}.` : ""}`}</p>
+      {(pending || result) && <p role="status">{pending ? "Ищу анализы…" : `Найдено анализов: ${result.total}. Отмечено: ${marked.length}. В отборе: ${selectionCount}.${markedHidden ? ` Скрыто на графиках из отмеченных: ${markedHidden}.` : ""}`}</p>}
       {groupNotice && <p role="status">{groupNotice}</p>}
       {marked.length > 0 && <div className="project-search-chips search-marked-actions" aria-label="Действия с отмеченными анализами">
         <button type="button" className="outline-button" disabled={locked}

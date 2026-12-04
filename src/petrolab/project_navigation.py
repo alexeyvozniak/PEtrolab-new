@@ -2,12 +2,14 @@
 
 from contextlib import closing
 import json
+import operator
 from pathlib import Path
 import re
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
-from .desktop_workflow import analysis_identities
+from .analyte_dictionary import UNIT_PATTERNS, recognize_analyte
+from .desktop_workflow import _measurement_numeric_value, analysis_identities
 from .import_apply import _id, open_project
 from .import_preview import ImportCommandError
 
@@ -15,6 +17,11 @@ _PUBLICATION_FIELDS = json.dumps([
     "Source", "Publication authors", "Publication year", "Publication title", "Publication journal", "DOI", "Publication URL",
 ])
 _DOI_PREFIX = r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)"
+_COMPOSITION_CONDITION = re.compile(r"([^<>=]+?)\s*(<=|>=|=|<|>|≤|≥)\s*([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?)\s*(.+)")
+_COMPOSITION_OPERATORS = {
+    "<": operator.lt, "<=": operator.le, "≤": operator.le, "=": operator.eq,
+    ">=": operator.ge, "≥": operator.ge, ">": operator.gt,
+}
 
 
 def _publication_link(field, value):
@@ -39,12 +46,28 @@ def _search_text(value):
     return value.strip().casefold()
 
 
+def _composition_condition(value):
+    if isinstance(value, str) and len(value) <= 300:
+        value = value.strip()
+        if not value:
+            return None
+        match = _COMPOSITION_CONDITION.fullmatch(value)
+        if match:
+            analyte = recognize_analyte(match[1].strip())
+            unit = next((name for name, pattern in UNIT_PATTERNS if re.fullmatch(pattern, match[4], re.I)), None)
+            threshold = _measurement_numeric_value({"raw_token": match[3], "qualifier": None, "value_status": "numeric"})
+            if analyte["canonical_field"] and not analyte["unit"] and unit and threshold is not None:
+                return analyte["canonical_field"], unit, _COMPOSITION_OPERATORS[match[2]], threshold
+    raise ImportCommandError("SEARCH_COMPOSITION_INVALID", "Укажите компонент, знак сравнения, число и единицу. Пример: F > 2 мас.%.")
+
+
 def search_analyses(database_path, query="", mineral="", source="", method="", source_id="", limit=50, offset=0, sample_id="", *, ids_only=False,
-                    analysis_ids=None):
+                    analysis_ids=None, composition=""):
     if type(limit) is not int or not 1 <= limit <= 200 or type(offset) is not int or offset < 0:
         raise ValueError("pagination")
     exact_source = _search_text(source_id)
     exact_sample = _search_text(sample_id)
+    condition = _composition_condition(composition)
     if analysis_ids is not None and (not isinstance(analysis_ids, list)
             or not all(isinstance(value, str) and str(UUID(value)) == value for value in analysis_ids)
             or len(analysis_ids) != len(set(analysis_ids))):
@@ -63,6 +86,23 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
         order = " ORDER BY selection_position"
     with closing(open_project(database_path)) as connection:
         connection.create_function("casefold", 1, lambda value: str(value or "").casefold(), deterministic=True)
+        composition_filter = ""
+        if condition:
+            field, unit, compare, threshold = condition
+            parameters.update(composition_field=field, composition_unit=unit)
+
+            def matches_composition(token, qualifier, status):
+                number = _measurement_numeric_value({"raw_token": token, "qualifier": qualifier, "value_status": status})
+                return number is not None and compare(number, threshold)
+
+            connection.create_function("matches_composition", 3, matches_composition, deterministic=True)
+            composition_filter = """
+                  AND EXISTS (
+                      SELECT 1 FROM measurement m WHERE m.analysis_id = c.analysis_id
+                        AND m.canonical_field = :composition_field AND m.unit = :composition_unit
+                        AND matches_composition(m.raw_token, m.qualifier, m.value_status)
+                  )
+            """
         connection.execute("BEGIN")
         projection = f"""
             WITH candidates AS (
@@ -97,6 +137,7 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                                   AND instr(casefold(m.raw_token), CASE WHEN m.canonical_field = 'DOI' THEN :source_doi ELSE :source END)))
                   AND (:exact_source = '' OR source_id = :exact_source)
                   AND (:exact_sample = '' OR sample_id = :exact_sample)
+                  {composition_filter}
             )
         """
         if ids_only:

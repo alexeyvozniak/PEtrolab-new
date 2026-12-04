@@ -1057,7 +1057,14 @@ await writeFile(compositionSource, originalComposition);
 const { recipe: compositionRecipe } = serviceRequest("import.recipe.suggest", { source_path: compositionSource });
 serviceRequest("import.plan.apply", { ...compositionProject, source_path: compositionSource, recipe: compositionRecipe });
 const compositionBefore = serviceRequest("project.analyses.list", compositionProject).analyses;
-const compositionCard = await withWindow(async (evaluate, screenshot) => {
+const measuredCondition = "Cl > 1 ат.%";
+const compositionSearchIds = serviceRequest("analysis.query.ids", {
+  ...compositionProject, composition: measuredCondition,
+}).analysis_ids;
+assert.deepEqual(compositionSearchIds, [
+  compositionBefore.find(({ identity }) => identity.Analysis === "Composition").analysis_id,
+]);
+const { compositionCard, compositionSearch } = await withWindow(async (evaluate, screenshot) => {
   await click(evaluate, "Анализы");
   const states = [];
   for (const [label, expectedSum, rawTotal, cell] of [
@@ -1085,14 +1092,50 @@ const compositionCard = await withWindow(async (evaluate, screenshot) => {
     await screenshot(`AT-02-composition-${label}-source-cell`);
     states.push(state);
   }
-  return states;
+  await click(evaluate, "Поиск");
+  await until("both analyses in project search", () => evaluate(() =>
+    document.querySelector(".search-navigation [role=status]")?.textContent.includes("Найдено анализов: 2.")));
+  async function searchComposition(condition) {
+    await evaluate((condition) => {
+      const input = document.querySelector(".project-search-form input[placeholder='F > 2 мас.%']");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, condition);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, condition);
+    await click(evaluate, "Найти");
+  }
+  await searchComposition(measuredCondition);
+  await until("the explicitly measured atomic percentage", () => evaluate(() =>
+    document.querySelector(".search-navigation [role=status]")?.textContent.includes("Найдено анализов: 1.")));
+  await evaluate(() => document.querySelector(".search-navigation details.search-marking summary").click());
+  await click(evaluate, "Выбрать весь результат · 1");
+  await until("one result marked with selection unchanged", () => evaluate(() =>
+    document.querySelector(".search-navigation [role=status]")?.textContent.includes("Отмечено: 1. В отборе: 0")));
+  const marked = await evaluate(() => [...document.querySelectorAll(".project-search-table input:checked")]
+    .map((input) => input.getAttribute("aria-label")));
+  assert.deepEqual(marked, ["Отметить Composition"]);
+  await evaluate(() => document.querySelector(".search-navigation details.search-marking[open] summary").click());
+  await screenshot("AT-04-26-measured-composition-filter");
+
+  for (const condition of ["Cl > 1 мас.%", "F < 1 мас.%"]) {
+    await searchComposition(condition);
+    await until(`no results for ${condition}`, () => evaluate((condition) =>
+      document.querySelector(".search-navigation [role=status]")?.textContent.includes("Найдено анализов: 0.")
+      && [...document.querySelectorAll(".project-search-chips button")]
+        .some((button) => button.textContent.trim() === `Условие по составу: ${condition}`), condition));
+  }
+  await searchComposition("Cl > 1");
+  await until("the missing unit is reported", () => evaluate(() =>
+    document.querySelector(".search-navigation [role=alert]")?.textContent.includes("Укажите компонент, знак сравнения, число и единицу")
+    && !document.querySelector(".search-navigation [role=status]")));
+  await screenshot("AT-04-composition-unit-required");
+  return { compositionCard: states, compositionSearch: { condition: measuredCondition, marked, analysisIds: compositionSearchIds } };
 }, { projectPath: compositionProject.project_database_path });
 assert.deepEqual(serviceRequest("project.analyses.list", compositionProject).analyses, compositionBefore);
 assert.equal(await readFile(compositionSource, "utf8"), originalComposition);
 
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-01 (open an existing project)", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
-    "AT-02 (composition summary)", "AT-03", "AT-06", "AT-07", "AT-09",
+    "AT-02 (composition summary)", "AT-03", "AT-04/26 (measured composition search)", "AT-06", "AT-07", "AT-09",
     "AT-17 (zoom, pan and reset)", "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
@@ -1103,6 +1146,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
   workbookImport: { measurements: importMeasurements, sourceSha256: sha256(importedBytes) },
   compositionCard: { states: compositionCard, sourceSha256: sha256(originalComposition) },
+  compositionSearch,
   sourceSha256: sha256(finalSource),
 }, null, 2));
 console.log("Native project, workbook import, selection, plots, restart, AT-17 zoom, AT-31 recalculation, AT-32 edit and AT-37 journal checks passed.");

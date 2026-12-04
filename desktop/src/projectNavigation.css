@@ -31,7 +31,7 @@
 .overview-work-plan form > div { flex-wrap: wrap; }
 .project-navigation .overview-work-plan form button { width: auto; margin: 0; }
 .overview-work-plan > button { margin-top: 8px; }
-.project-search-form { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 8px; }
+.project-search-form { display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 8px; }
 .project-search-form label { min-width: 0; display: grid; gap: 5px; font-size: 12px; }
 .project-search-form input { width: 100%; min-width: 0; height: 38px; padding: 6px 9px; border: 1px solid #aabdaf; border-radius: 7px; color: inherit; }
 .project-search-chips, .project-search-page { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 10px; }
