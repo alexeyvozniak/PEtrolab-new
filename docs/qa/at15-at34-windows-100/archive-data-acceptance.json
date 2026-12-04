@@ -1,0 +1,13 @@
+{
+  "archiveSha256": "1b4cfe1048bd61934a7afb612b408a3df6fa3195a5315cac6f0f1916a2a82ce4",
+  "identicalTables": {
+    "analysis": 4,
+    "measurement": 12,
+    "source_cell_provenance": 12,
+    "import_recipe_revision": 2,
+    "workspace_snapshot": 1,
+    "plot_specification": 1,
+    "table_view": 1
+  },
+  "includedSourcesVerified": 2
+}

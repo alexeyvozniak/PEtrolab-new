@@ -24,6 +24,18 @@ entity links require an explicit user assignment to an existing Sample ID.
 Repeated/merged values can propagate only inside explicit source ranges; labels
 in preambles and proximity alone remain suggestions. No name-pattern-only merge.
 
+The sample-group preview can use an explicit heading such as `Образец: K-17`
+or a labelled neighbouring cell. It scans at most four rows before the current
+logical block header, bounded by the previous block's data. Conflicting headings
+produce no assignable group. Only the exact selected records without a reported
+sample or an existing assignment can be confirmed. The recipe retains the
+physical heading cell and original token.
+
+A code such as `19KL24` can also be proposed when it occupies one cell on
+the row immediately before a detected table header and follows a blank row
+or starts the sheet. A proposed recipe excludes that heading row from the
+preceding table. Stored recipes keep their explicit boundaries.
+
 ## Semantic ranges
 
 An Import Recipe may contain versioned semantic annotations bound to the source

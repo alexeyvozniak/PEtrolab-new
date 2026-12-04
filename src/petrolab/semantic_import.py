@@ -119,10 +119,9 @@ def merged_sample_evidence(sheet, section, row, column, fingerprint):
     return None
 
 
-def sample_candidates(sheet, section, record, fingerprint):
-    """Nearby labels and identifier patterns are proposals, never physical links."""
+def _explicit_sample_headings(sheet, section, fingerprint, first_row=1):
     candidates = []
-    for row in range(max(1, section['header_row'] - 4), section['header_row']):
+    for row in range(max(first_row, section['header_row'] - 4), section['header_row']):
         for column, raw in enumerate(sheet.rows[row - 1]):
             match = re.fullmatch(r'\s*(?:sample(?:\s+(?:id|name))?|образец|проба)\s*[:=]\s*(\S.*?)\s*', str(raw or ''), re.I)
             if match:
@@ -134,6 +133,28 @@ def sample_candidates(sheet, section, record, fingerprint):
                     candidates.append({'value': str(value), 'origin': 'suggested', 'confidence': 'explicit_preamble_label',
                         'row': row, 'column': column + 1, 'raw_token': value, 'label_column': column,
                         'sheet_name': sheet.name, 'source_fingerprint': fingerprint})
+    return candidates
+
+
+def block_sample_heading(sheet, section, recipe, fingerprint):
+    from .import_preview import isolated_sample_code
+    previous_end = max((block['data_end_row'] for block in recipe['sections']
+                        if block['sheet_name'] == sheet.name and block['header_row'] < section['header_row']), default=0)
+    candidates = _explicit_sample_headings(sheet, section, fingerprint, previous_end + 1)
+    if not candidates and section['header_row'] - 1 > previous_end:
+        code = isolated_sample_code(sheet, section['header_row'])
+        if code:
+            column, raw = code
+            return {'value': raw.strip(), 'origin': 'suggested', 'confidence': 'isolated_sample_code',
+                    'row': section['header_row'] - 1, 'column': column, 'raw_token': raw,
+                    'sheet_name': sheet.name, 'source_fingerprint': fingerprint}
+    names = {candidate['value'].strip() for candidate in candidates}
+    return candidates[-1] if len(names) == 1 else None
+
+
+def sample_candidates(sheet, section, record, fingerprint):
+    """Nearby labels and identifier patterns are proposals, never physical links."""
+    candidates = _explicit_sample_headings(sheet, section, fingerprint)
     if re.search(r'[A-Za-zА-Яа-я]', sheet.name) and re.search(r'\d', sheet.name):
         for row, values in enumerate(sheet.rows[:min(4, section['header_row'] - 1)], 1):
             for column, raw in enumerate(values):
@@ -254,6 +275,7 @@ def interpret_records(inspection, recipe, records):
     if not isinstance(sample_assignments, dict):
         fail('RECIPE_SCHEMA_INCOMPATIBLE', 'Sample assignments must be keyed by Analysis preview ID.')
     output = []
+    headings = {}
     for record in records:
         section = next(s for s in recipe['sections'] if s['block_id'] == record['block_id'])
         sheet = next(s for s in inspection.sheets if s.name == record['sheet_name'])
@@ -320,14 +342,24 @@ def interpret_records(inspection, recipe, records):
                 evidence = assignment['grouping_evidence']
                 row = evidence.get('row_number') if isinstance(evidence, dict) else None
                 column = evidence.get('source_column_index') if isinstance(evidence, dict) else None
+                from_heading = isinstance(evidence, dict) and evidence.get('group_by') == 'heading'
                 if (type(row) is not int or type(column) is not int
                         or not 1 <= row <= len(sheet.rows) or not 0 <= column < len(sheet.rows[row - 1])
-                        or (column != record['source_column_number'] - 1 if transposed else row != record['row_number'])
+                        or (not from_heading and
+                            (column != record['source_column_number'] - 1 if transposed else row != record['row_number']))
                         or evidence.get('source_sha256') != inspection.fingerprint
                         or evidence.get('sheet_name') != sheet.name or evidence.get('block_id') != section['block_id']):
                     fail('RECIPE_SCHEMA_INCOMPATIBLE', 'Sample grouping evidence does not match the source position.')
                 value = sheet.rows[row - 1][column]
-                if not value or value != evidence.get('raw_value') or value.strip() != assignment['sample_name']:
+                name = value.strip() if value else None
+                if from_heading:
+                    if section['block_id'] not in headings:
+                        headings[section['block_id']] = block_sample_heading(sheet, section, recipe, inspection.fingerprint)
+                    heading = headings[section['block_id']]
+                    if sample or not heading or (row, column) != (heading['row'], heading['column']):
+                        fail('RECIPE_SCHEMA_INCOMPATIBLE', 'The Sample block heading is no longer unambiguous.')
+                    name = heading['value'].strip()
+                if not value or value != evidence.get('raw_value') or name != assignment['sample_name']:
                     fail('RECIPE_SCHEMA_INCOMPATIBLE', 'Sample grouping evidence does not match the source value.')
             record['sample_association'].update(sample_id=assignment['sample_id'], status='linked',
                                                 assignment=assignment)

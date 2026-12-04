@@ -1,0 +1,14 @@
+{
+  "window": "Windows development build",
+  "expectedGroups": {
+    "19KL23": 2,
+    "19KL24": 2
+  },
+  "sourceHeaderRows": [
+    1,
+    6
+  ],
+  "analysisCount": 4,
+  "sourceSha256": "f5daf5d542d12d19ba025888b840aaf467602f848ff219a9ee9a263a24e5a8a5",
+  "sourceUnchanged": true
+}

@@ -1,0 +1,12 @@
+{
+  "window": "Windows development build",
+  "group": "North",
+  "linkedAnalyses": 2,
+  "originalReportedLabel": "Reported",
+  "ambiguousHeadingBlocked": true,
+  "sourceHashes": [
+    "f71576b20893fa85bf521719e62c4e6af01ecde3dfff6a5105117af0c59d1598",
+    "ff9e918676a9b7a1b44f0f10c6b92f1d585e28dc2a2da57e4927e6481e297687"
+  ],
+  "sourcesUnchanged": true
+}

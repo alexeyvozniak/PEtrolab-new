@@ -1566,7 +1566,7 @@ test("sample groups are previewed by physical column and stored only after confi
   await user.click(await enabledButton("Открыть подробную проверку"));
   await user.click(await enabledButton("Выделить строку 2"));
   fireEvent.click(await enabledButton("Выделить строку 5"), { shiftKey: true });
-  await user.click(await screen.findByText("Создать образцы по колонке"));
+  await user.click(await screen.findByText("Создать образцы"));
   await user.selectOptions(await screen.findByLabelText("Поле для группировки"), "1");
   await user.click(await enabledButton("Предпросмотр групп образцов"));
   const preview = within(await screen.findByRole("region", { name: "Группы образцов" }));

@@ -6,7 +6,7 @@ from petrolab.formula_service import list_formula_methods, review_import_formula
 from petrolab.import_preview import ImportCommandError
 from petrolab.li_pcr import LI_PCR_METHODS, calculate_li_pcr
 
-EXAMPLES = json.loads(Path(__file__).with_name("li_pcr_workbook_examples.json").read_text())
+EXAMPLES = json.loads(Path(__file__).with_name("li_pcr_workbook_examples.json").read_text(encoding="utf-8"))
 
 
 class LiPCRTests(unittest.TestCase):
