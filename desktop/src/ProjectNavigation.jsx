@@ -221,6 +221,8 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
   const hiddenSet = new Set(hiddenAnalysisIds);
   const dragSet = new Set(dragIds);
   const rows = [...(result?.analyses || [])].sort((a, b) => Number(markedSet.has(b.analysis_id)) - Number(markedSet.has(a.analysis_id)));
+  const hasCompositionMatches = Boolean(rows[0]?.composition_matches?.length);
+  const columnCount = hasCompositionMatches ? 8 : 7;
   const visibleMarkedCount = rows.filter((row) => markedSet.has(row.analysis_id)).length;
   const visibleIds = rows.map(({ analysis_id }) => analysis_id);
   const locked = pending || busy || markingAll || savingGroup || interpreting;
@@ -391,12 +393,13 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
           </div>
         </details>
         <div className="project-search-table"><table>
-          <thead><tr><th>Отметка</th><th>Анализ</th><th>Образец</th><th>Минерал</th><th>Метод</th><th>Источник</th><th /></tr></thead>
+          <thead><tr><th>Отметка</th><th>Анализ</th><th>Образец</th><th>Минерал</th><th>Метод</th>
+            {hasCompositionMatches && <th>По составу</th>}<th>Источник</th><th /></tr></thead>
           <tbody>
-            {visibleMarkedCount > 0 && <tr className="search-marked-heading"><td colSpan={7}>Отмеченные ({visibleMarkedCount})</td></tr>}
+            {visibleMarkedCount > 0 && <tr className="search-marked-heading"><td colSpan={columnCount}>Отмеченные ({visibleMarkedCount})</td></tr>}
             {rows.map((row, index) => <Fragment key={row.analysis_id}>
               {visibleMarkedCount > 0 && index === visibleMarkedCount &&
-                <tr className="search-marked-heading"><td colSpan={7}>Остальные результаты ({rows.length - visibleMarkedCount})</td></tr>}
+                <tr className="search-marked-heading"><td colSpan={columnCount}>Остальные результаты ({rows.length - visibleMarkedCount})</td></tr>}
               <tr className={markedSet.has(row.analysis_id) || dragSet.has(row.analysis_id) ? "marked" : ""}
                 onPointerEnter={(event) => extendDrag(event, row.analysis_id)}
                 onFocus={() => setFocused(row)} onClick={(event) => {
@@ -410,7 +413,12 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
                   onClick={(event) => event.stopPropagation()}
                   onChange={(event) => toggle(row.analysis_id, event.nativeEvent.shiftKey)} /></td>
                 <td>{row.identity || "Анализ"}</td><td>{row.sample_name || "—"}</td><td>{row.mineral || "—"}</td>
-                <td>{row.method || "—"}</td><td>{row.source_name}</td>
+                <td>{row.method || "—"}</td>
+                {hasCompositionMatches && <td className="search-composition-values">
+                  {row.composition_matches.map(({ measurement_id, field, raw_token, unit }) =>
+                    <div key={measurement_id}>{field} = {raw_token} {unit}</div>)}
+                </td>}
+                <td>{row.source_name}</td>
                 <td><div className="search-row-actions">
                   <button className="outline-button" type="button" disabled={locked}
                     onClick={() => onOpenAnalysis(row.analysis_id)} aria-label={`Открыть анализ ${row.identity}`}>Открыть</button>
@@ -448,6 +456,15 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
         <p><Database size={16} /> <b>{focused.source_name}</b></p>
         <p>{focused.sheet_name} · {focused.source_column_number ? `колонка ${focused.source_column_number}` : `строка ${focused.source_row_number}`}</p>
         {focused.sample_name && <p>Образец: {focused.sample_name}</p>}
+        {focused.composition_matches?.length > 0 && <section aria-label="Совпавшие измерения">
+          <h3>Совпавшие измерения</h3>
+          <dl className="search-publication">
+            {focused.composition_matches.map(({ measurement_id, field, raw_token, unit, source_cell }) =>
+              <div key={measurement_id}>
+                <dt>{field}</dt><dd>{raw_token} {unit}{source_cell && <> · ячейка {source_cell}</>}</dd>
+              </div>)}
+          </dl>
+        </section>}
         {focused.publication_metadata?.length > 0 && <section aria-label="Библиография">
           <h3>Библиография</h3>
           <dl className="search-publication">

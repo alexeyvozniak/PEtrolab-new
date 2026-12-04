@@ -501,13 +501,21 @@ class NdjsonServiceTests(unittest.TestCase):
             imported = call("import.plan.apply", source_path=str(source), recipe=suggest_import_recipe(source)["recipe"])
             self.assertIn("result", imported, imported)
             unfiltered = call("analysis.query")["result"]["analyses"]
+            self.assertTrue(all("composition_matches" not in row for row in unfiltered))
             ids = {row["identity"]: row["analysis_id"] for row in unfiltered}
             predicate = {"composition": "F > 2,1 мас.%", "mineral": "apatite"}
-            for offset, name in enumerate(("A2", "A5")):
+            for offset, (name, raw_token, source_cell) in enumerate((("A2", "2,5", "C3"), ("A5", "3", "C6"))):
                 page = call("analysis.query", **predicate, limit=1, offset=offset)["result"]
                 self.assertEqual(page["total"], 2)
                 self.assertEqual(page["has_more"], offset == 0)
                 self.assertEqual([row["analysis_id"] for row in page["analyses"]], [ids[name]])
+                with self.subTest(name=name):
+                    saved_analysis = call("project.analysis.get", analysis_id=ids[name])["result"]
+                    measurement = next(item for item in saved_analysis["measurement_list"] if item["source_cell"] == source_cell)
+                    self.assertEqual(page["analyses"][0]["composition_matches"], [{
+                        "measurement_id": measurement["measurement_id"], "field": "F",
+                        "unit": "wt.%", "raw_token": raw_token, "source_cell": source_cell,
+                    }])
             whole = call("analysis.query.ids", **predicate)["result"]
             self.assertEqual(whole["analysis_ids"], [ids["A2"], ids["A5"]])
             for term, expected in (("F = 0 wt.%", ["A4"]), ("F ≥ 2 wt.%", ["A1", "A2", "A5", "O1"]),

@@ -1117,6 +1117,11 @@ const { compositionCard, compositionSearch } = await withWindow(async (evaluate,
   const chips = await evaluate(() => [...document.querySelectorAll(".project-search-chips[aria-label='Условия поиска'] button")]
     .map((button) => button.textContent.trim()));
   assert.deepEqual(chips, ["Анализ или образец: Composition", `Условие по составу: ${measuredCondition}`]);
+  const measurementEvidence = await evaluate(() => ({
+    value: document.querySelector(".project-search-table .search-composition-values")?.textContent.trim(),
+    source: document.querySelector(".search-navigation section[aria-label='Совпавшие измерения'] dd")?.textContent.trim(),
+  }));
+  assert.deepEqual(measurementEvidence, { value: "Cl = 2 at.%", source: "2 at.% · ячейка E2" });
   await evaluate(() => document.querySelector(".search-navigation details.search-marking summary").click());
   await click(evaluate, "Выбрать весь результат · 1");
   await until("one result marked with selection unchanged", () => evaluate(() =>
@@ -1145,7 +1150,8 @@ const { compositionCard, compositionSearch } = await withWindow(async (evaluate,
     && !document.querySelector(".search-navigation [role=status]")));
   await screenshot("AT-04-composition-unit-required");
   return { compositionCard: states,
-    compositionSearch: { phrase: compositionPhrase, filters: compositionFilters, chips, marked, analysisIds: compositionSearchIds } };
+    compositionSearch: { phrase: compositionPhrase, filters: compositionFilters, chips, measurementEvidence,
+      marked, analysisIds: compositionSearchIds } };
 }, { projectPath: compositionProject.project_database_path });
 assert.deepEqual(serviceRequest("project.analyses.list", compositionProject).analyses, compositionBefore);
 assert.equal(await readFile(compositionSource, "utf8"), originalComposition);

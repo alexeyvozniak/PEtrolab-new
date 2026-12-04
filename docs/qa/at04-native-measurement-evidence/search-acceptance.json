@@ -1,0 +1,21 @@
+{
+  "phrase": "анализ: Composition, Cl > 1 ат.%",
+  "filters": {
+    "query": "Composition",
+    "composition": "Cl > 1 ат.%"
+  },
+  "chips": [
+    "Анализ или образец: Composition",
+    "Условие по составу: Cl > 1 ат.%"
+  ],
+  "measurementEvidence": {
+    "value": "Cl = 2 at.%",
+    "source": "2 at.% · ячейка E2"
+  },
+  "marked": [
+    "Отметить Composition"
+  ],
+  "analysisIds": [
+    "cbbb907a-8ad5-4264-86af-28ec3d9cec17"
+  ]
+}
