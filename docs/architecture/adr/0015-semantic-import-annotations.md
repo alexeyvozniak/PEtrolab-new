@@ -31,6 +31,11 @@ produce no assignable group. Only the exact selected records without a reported
 sample or an existing assignment can be confirmed. The recipe retains the
 physical heading cell and original token.
 
+A code such as `19KL24` can also be proposed when it occupies one cell on
+the row immediately before a detected table header and follows a blank row
+or starts the sheet. A proposed recipe excludes that heading row from the
+preceding table. Stored recipes keep their explicit boundaries.
+
 ## Semantic ranges
 
 An Import Recipe may contain versioned semantic annotations bound to the source

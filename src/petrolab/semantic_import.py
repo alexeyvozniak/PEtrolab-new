@@ -137,9 +137,17 @@ def _explicit_sample_headings(sheet, section, fingerprint, first_row=1):
 
 
 def block_sample_heading(sheet, section, recipe, fingerprint):
+    from .import_preview import isolated_sample_code
     previous_end = max((block['data_end_row'] for block in recipe['sections']
                         if block['sheet_name'] == sheet.name and block['header_row'] < section['header_row']), default=0)
     candidates = _explicit_sample_headings(sheet, section, fingerprint, previous_end + 1)
+    if not candidates and section['header_row'] - 1 > previous_end:
+        code = isolated_sample_code(sheet, section['header_row'])
+        if code:
+            column, raw = code
+            return {'value': raw.strip(), 'origin': 'suggested', 'confidence': 'isolated_sample_code',
+                    'row': section['header_row'] - 1, 'column': column, 'raw_token': raw,
+                    'sheet_name': sheet.name, 'source_fingerprint': fingerprint}
     names = {candidate['value'].strip() for candidate in candidates}
     return candidates[-1] if len(names) == 1 else None
 

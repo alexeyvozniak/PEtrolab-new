@@ -273,15 +273,30 @@ def _last_nonempty_row(rows: tuple[tuple[str | None, ...], ...], start: int, end
     return start
 
 
+def isolated_sample_code(sheet: SheetInspection, header_row: int) -> tuple[int, str] | None:
+    if header_row < 2:
+        return None
+    fields = [(column, value) for column, value in enumerate(sheet.rows[header_row - 2])
+              if value and value.strip()]
+    if len(fields) != 1:
+        return None
+    if header_row > 2 and any(value and value.strip() for value in sheet.rows[header_row - 3]):
+        return None
+    column, value = fields[0]
+    return (column, value) if re.fullmatch(r"\d{2,4}[A-Za-zА-Яа-я]{1,6}\d{1,5}", value.strip()) else None
+
+
 def candidate_blocks(sheet: SheetInspection) -> list[dict[str, Any]]:
     blocks: list[dict[str, Any]] = []
     headers = list(sheet.header_rows)
     for position, header_row in enumerate(headers):
         next_header = headers[position + 1] if position + 1 < len(headers) else len(sheet.rows) + 1
-        data_start = _next_nonempty_row(sheet.rows, header_row + 1, next_header)
+        next_heading = position + 1 < len(headers) and isolated_sample_code(sheet, next_header)
+        boundary = next_header - 1 if next_heading else next_header
+        data_start = _next_nonempty_row(sheet.rows, header_row + 1, boundary)
         if data_start is None:
             continue
-        data_end = _last_nonempty_row(sheet.rows, data_start, next_header - 1)
+        data_end = _last_nonempty_row(sheet.rows, data_start, boundary - 1)
         blocks.append({
             "block_id": f"{sheet.name}:{header_row}",
             "header_row": header_row,

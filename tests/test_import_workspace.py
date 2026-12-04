@@ -599,6 +599,34 @@ class ImportWorkspaceTests(unittest.TestCase):
         self.assertEqual(block_sample_heading(inspection.sheets[0], first, recipe, inspection.fingerprint)['value'], 'North')
         self.assertIsNone(block_sample_heading(inspection.sheets[0], second, recipe, inspection.fingerprint))
 
+    def test_isolated_sample_codes_partition_two_tables_without_importing_the_heading(self):
+        source = write_xlsx(self.source.parent / 'two-samples.xlsx', {'Data': [
+            ['19KL23'], ['Analysis', 'SiO2 (wt.%)', 'MgO (wt.%)'], ['A1', 40, 50], ['A2', 41, 49],
+            [None], ['19KL24'], ['Analysis', 'SiO2 (wt.%)', 'MgO (wt.%)'], ['B1', 42, 48], ['B2', 43, 47],
+        ]})
+        original = source.read_bytes()
+        database = self.source.parent / 'headed.sqlite'
+        self.current = self.store.command('create', {'project_database_path': str(database),
+            'sources': [{'staged_path': str(source)}]})
+        records = self.current['active']['plan']['planned_records']
+        self.assertEqual([row['row_number'] for row in records], [3, 4, 8, 9])
+        for selected, code in ((records[:2], '19KL23'), (records[2:], '19KL24')):
+            state = self.current['session']
+            scope = {'block_id': selected[0]['block_id'], 'group_by': 'heading',
+                     'preview_ids': [row['preview_id'] for row in selected]}
+            preview = self.store.command('preview_sample_groups', {
+                'workspace_id': state['workspace_id'], 'source_id': state['active_source_id'],
+                'expected_revision': state['draft_revision'], **scope})
+            self.assertEqual(preview['groups'], [{'name': code, 'count': 2}])
+            self.assertEqual(preview['heading']['confidence'], 'isolated_sample_code')
+            self.call('apply_decision', decision={'kind': 'sample_groups', **scope,
+                'confirmation_fingerprint': preview['confirmation_fingerprint']})
+        self.call('commit')
+        rows = list_project_analyses(database)['analyses']
+        self.assertEqual([row['sample_association']['assignment']['sample_name'] for row in rows],
+                         ['19KL23', '19KL23', '19KL24', '19KL24'])
+        self.assertEqual(source.read_bytes(), original)
+
     def test_transposed_sample_groups_use_physical_row_and_analysis_column(self):
         source = write_xlsx(self.source.parent / 'transposed.xlsx', {'Data': [
             ['All results in weight%'], ['Field', 'A-1', 'A-2'],
