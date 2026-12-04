@@ -396,6 +396,9 @@ test("overview opens a project source and global search opens an exact analysis 
   await screen.findByText(/Найдено анализов: 0\. Отмечено: 0\. В отборе: 1/);
   await user.click(await enabledButton("Год: 2022"));
   await screen.findByText(/Найдено анализов: 1\. Отмечено: 0\. В отборе: 1/);
+  expect(screen.getByRole("columnheader", { name: "По составу" })).toBeTruthy();
+  expect(screen.getByText("F = 3 wt.%")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Совпавшие измерения" })).getByText("3 wt.% · ячейка E2")).toBeTruthy();
   const bibliography = within(await screen.findByRole("region", { name: "Библиография" }));
   expect(bibliography.getByText("Северный массив")).toBeTruthy();
   const citation = bibliography.getByRole("link", { name: "10.1234/apatite" });

@@ -136,11 +136,14 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                 return number is not None and compare(number, threshold)
 
             connection.create_function("matches_composition", 3, matches_composition, deterministic=True)
-            composition_filter = """
+            composition_predicate = """
+                m.canonical_field = :composition_field AND m.unit = :composition_unit
+                AND matches_composition(m.raw_token, m.qualifier, m.value_status)
+            """
+            composition_filter = f"""
                   AND EXISTS (
                       SELECT 1 FROM measurement m WHERE m.analysis_id = c.analysis_id
-                        AND m.canonical_field = :composition_field AND m.unit = :composition_unit
-                        AND matches_composition(m.raw_token, m.qualifier, m.value_status)
+                        AND {composition_predicate}
                   )
             """
         connection.execute("BEGIN")
@@ -191,6 +194,17 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
         rows = connection.execute(projection + """
             SELECT * FROM matches
         """ + order + " LIMIT :limit OFFSET :offset", {**parameters, "limit": limit, "offset": offset}).fetchall()
+        page_ids = json.dumps([row["analysis_id"] for row in rows])
+        composition_matches = {}
+        if condition and rows:
+            for entry in connection.execute(f"""
+                SELECT m.analysis_id, m.measurement_id, m.canonical_field AS field, m.raw_token, m.unit, m.source_cell
+                FROM measurement m
+                WHERE m.analysis_id IN (SELECT value FROM json_each(:ids)) AND {composition_predicate}
+                ORDER BY m.source_column_index, m.rowid
+            """, {**parameters, "ids": page_ids}):
+                measurement = dict(entry)
+                composition_matches.setdefault(measurement.pop("analysis_id"), []).append(measurement)
         publications = {}
         for entry in connection.execute("""
             SELECT analysis_id, canonical_field, raw_token, source_cell FROM analysis_source_metadata
@@ -198,7 +212,7 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
               AND canonical_field IN (SELECT value FROM json_each(:fields))
               AND trim(raw_token) <> ''
             ORDER BY source_row_number, source_column_index
-        """, {"ids": json.dumps([row["analysis_id"] for row in rows]), "fields": _PUBLICATION_FIELDS}):
+        """, {"ids": page_ids, "fields": _PUBLICATION_FIELDS}):
             field, value = entry["canonical_field"], entry["raw_token"]
             publications.setdefault(entry["analysis_id"], []).append({
                 "field": field, "value": value, "source_cell": entry["source_cell"], "url": _publication_link(field, value),
@@ -211,6 +225,8 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
             record.pop("identity_json")
             record.pop("selection_position")
             record["publication_metadata"] = publications.get(row["analysis_id"], [])
+            if condition:
+                record["composition_matches"] = composition_matches[row["analysis_id"]]
             analyses.append(record)
         return {"analyses": analyses, "total": total, "offset": offset, "has_more": offset + len(analyses) < total}
 
