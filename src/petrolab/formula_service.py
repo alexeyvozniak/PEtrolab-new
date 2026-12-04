@@ -6,14 +6,14 @@ import json
 from .analyte_dictionary import COMPONENTS
 from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
-from .import_preview import ImportCommandError, value_status
+from .import_preview import ImportCommandError, _qualifier, _UNQUANTIFIED_DETECTION_LIMIT, value_status
 from .mineral_formulae import (
     AMPHIBOLE, ANALCIME, APATITE, BADDELEYITE, BARITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
     MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
     EPIDOTE, MONAZITE, TITANITE, XENOTIME, ZIRCON,
     calculate_mineral_formula,
 )
-from .li_pcr import LI_PCR_METHODS, calculate_li_pcr
+from .li_pcr import LI_PCR_DETECTION_LIMIT_METHODS, LI_PCR_METHODS, calculate_li_pcr
 from .olivine_formula import OLIVINE, calculate_olivine
 from .plot_data import _selection
 from .statistics_service import _fingerprint
@@ -22,7 +22,7 @@ from .statistics_service import _fingerprint
 _OXIDE_METHODS = {method["method_id"]: method for method in (
     FELDSPAR, PYROXENE, SPINEL, ILMENITE, ZIRCON, PEROVSKITE, CARBONATE_1CAT, CARBONATE_2CAT, GARNET, NEPHELINE,
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
-    TITANIAN_GARNET, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS,
+    TITANIAN_GARNET, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS, *LI_PCR_DETECTION_LIMIT_METHODS,
 )}
 _FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
 _DERIVED_UNITS = {
@@ -54,6 +54,41 @@ def _calculate(values, method):
     return calculate_mineral_formula(values, method)
 
 
+def _formula_input(measurement, field, method):
+    number = _measurement_numeric_value(measurement)
+    if number is not None:
+        return number, None
+    policy = method.get("detection_limit_policy")
+    if (not policy or field not in policy["eligible_components"]
+            or measurement["value_status"] != "below_detection_limit"):
+        return None, None
+    token = measurement["raw_token"]
+    qualifier, limit = _qualifier(token)
+    if qualifier != "below_detection_limit":
+        return None, None
+    if limit is None:
+        # Invalid numerical limits (overflow, underflow) are not unknown BDLs.
+        if "".join(token.casefold().split()) not in _UNQUANTIFIED_DETECTION_LIMIT:
+            return None, None
+        number, rule = 0.0, policy["without_limit"]
+    elif 0 < limit <= 100:
+        number, rule = limit / 2, policy["with_limit"]
+        if number == 0:
+            return None, None
+    else:
+        return None, None
+    return number, {"kind": "below_detection_substitution", "field": field, "raw_token": token,
+                    "detection_limit": limit, "effective_value": number, "rule": rule}
+
+
+def _calculate_with_inputs(values, method, inputs):
+    result = _calculate(values, method)
+    assumptions = [row["calculation_assumption"] for row in inputs if "calculation_assumption" in row]
+    if assumptions:
+        result["warnings"] = [*result["warnings"], *assumptions]
+    return result
+
+
 def review_import_formula(record, method_id):
     method = _method(method_id)
     inputs = []
@@ -62,7 +97,7 @@ def review_import_formula(record, method_id):
     contexts = set()
     for measurement in record["measurements"]:
         field = measurement["field"]
-        value = _measurement_numeric_value(measurement)
+        value, assumption = _formula_input(measurement, field, method)
         reason = None
         if field not in method["components"]:
             reason = "unsupported_component"
@@ -79,7 +114,8 @@ def review_import_formula(record, method_id):
             raise ImportCommandError("FORMULA_AMBIGUOUS_COMPONENT", "В строке несколько измерений одного оксида.")
         contexts.add((measurement["method"], measurement["measurement_set"]))
         values[field] = value
-        inputs.append({**measurement, "effective_value": value})
+        inputs.append({**measurement, "effective_value": value,
+                       **({"calculation_assumption": assumption} if assumption else {})})
     if len(contexts) > 1:
         raise ImportCommandError("FORMULA_MIXED_INPUT", "Для пересчёта нужен один аналитический метод и набор.")
     if method.get("reject_unresolved_iron") and any(
@@ -111,7 +147,7 @@ def review_import_formula(record, method_id):
                 if field not in method["required_components"] and row["reason"] == "non_quantitative":
                     raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
                                              f"{field}: требуется определённое числовое измерение.")
-        result = _calculate(values, method)
+        result = _calculate_with_inputs(values, method, inputs)
     except ImportCommandError as error:
         missing = [field for field in method["required_components"] if field not in values]
         if not missing:
@@ -119,7 +155,7 @@ def review_import_formula(record, method_id):
         unusable = [{key: row[key] for key in ("field", "source_cell", "raw_token", "value_status", "reason")}
                     for row in excluded if row["field"] in missing]
         message = error.message
-        if (method["method_id"] == TITANIAN_GARNET["method_id"]
+        if ((method["method_id"] == TITANIAN_GARNET["method_id"] or method.get("pcr_model"))
                 and error.code == "FORMULA_UNSUPPORTED_COMPONENTS" and not error.details):
             below_detection = {row["field"] for row in unusable if row["value_status"] == "below_detection_limit"}
             inputs_needed = [f"{field} (ниже предела обнаружения)" if field in below_detection else field for field in missing]
@@ -176,10 +212,11 @@ def _read_input(connection, analysis_id, measurement_ids, method):
         correction = corrections.get(row["measurement_id"])
         effective = measurement if correction is None else {**measurement, "raw_token": correction["raw_token"],
             "qualifier": None, "value_status": value_status(correction["raw_token"])}
-        number = _measurement_numeric_value(effective)
+        number, assumption = _formula_input(effective, oxide, method)
         if number is None:
             raise ImportCommandError("FORMULA_INVALID_MEASUREMENT", f"{oxide}: требуется определённое числовое измерение.")
-        inputs.append({**measurement, "correction": correction, "effective_value": number})
+        inputs.append({**measurement, "correction": correction, "effective_value": number,
+                       **({"calculation_assumption": assumption} if assumption else {})})
         values[oxide] = number
     fingerprint = _fingerprint({"analysis_id": analysis_id, "source": dict(source), "measurements": inputs})
     return {"analysis_id": analysis_id, "source": dict(source), "measurements": inputs, "input_fingerprint": fingerprint}, values
@@ -190,7 +227,7 @@ def review_formula(database_path, method_id, analysis_id, measurement_ids):
     with closing(open_project(database_path)) as connection:
         connection.execute("BEGIN")
         review, values = _read_input(connection, analysis_id, measurement_ids, method)
-        result = _calculate(values, method)
+        result = _calculate_with_inputs(values, method, review["measurements"])
     return {**review, "method_definition": method, "method_definition_fingerprint": _fingerprint(method), "preview": result}
 
 
@@ -207,7 +244,7 @@ def run_formula(database_path, method_id, analysis_id, measurement_ids, input_fi
 
 
 def _persist_formula_run(connection, reviewed, values, method):
-    result = _calculate(values, method)
+    result = _calculate_with_inputs(values, method, reviewed["measurements"])
     run_id = _id()
     derived = [{"id": _id(), "run_id": run_id, "analysis_id": reviewed["analysis_id"],
                 "field": f"{series}.{key}", "unit": unit, "value": value}

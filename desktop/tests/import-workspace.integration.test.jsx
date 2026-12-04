@@ -2509,3 +2509,37 @@ test("statistics reviews mixed domains before clustering and preserves saved clu
   expect(zip.includes(Buffer.from("manifest.json"))).toBe(true);
   expect(zip.includes(Buffer.from("data/derived_values.csv"))).toBe(true);
 }, 20000);
+
+test("Li PCR below-detection variant shows substitutions and persists original values", async () => {
+  const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),Al2O3 (wt.%),Cr2O3 (wt.%),FeOt (wt.%),MnO (wt.%),MgO (wt.%),BaO (wt.%),CaO (wt.%),Na2O (wt.%),K2O (wt.%),F (wt.%),Cl (wt.%)\n"
+    + 'Mica1,38.2,2.3,14.4,0.86,6.47,0.047,21.82,0.20,0.038,0.76,9.53,"<0,02",bdl\n';
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("2 · Проверить минералы"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const formula = within(await screen.findByRole("form", { name: "Предпросмотр формулы" }));
+  const method = "formula.biotite.li2020.pcr.bdl";
+  await user.selectOptions(formula.getByRole("combobox"), method);
+  await user.click(formula.getByRole("button", { name: "Рассчитать", exact: true }));
+  await formula.findByText("F: <0,02 → 0,01 мас.% (половина указанного предела)");
+  await formula.findByText("Cl: bdl → 0 мас.% (предел не указан)");
+  await user.click(formula.getByRole("button", { name: "Принять расчёт" }));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const [run] = (await invokePetrolab("formula.runs.list", database)).result;
+  const saved = (await invokePetrolab("formula.run.open", { ...database, run_id: run.id })).result;
+  expect(saved).toMatchObject({ status: "current", method_id: method });
+  expect(saved.result_manifest.warnings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: "below_detection_substitution", field: "F", effective_value: 0.01 }),
+    expect.objectContaining({ kind: "below_detection_substitution", field: "Cl", effective_value: 0 }),
+  ]));
+  const [analysis] = (await invokePetrolab("project.analyses.list", database)).result.analyses;
+  expect(analysis.measurements.F).toMatchObject({ raw_token: "<0,02", detection_limit: 0.02 });
+  expect(analysis.measurements.Cl.raw_token).toBe("bdl");
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);

@@ -59,6 +59,26 @@ LI_PCR_METHODS = (
 )
 
 
+def _detection_limit_variant(method):
+    # Identifiable opt-in variant: keep all old versions and fingerprints intact.
+    quantitative_only = {"SiO2", "Al2O3", "MgO", "FeOt"}
+    if method["pcr_model"] == "amphibole_li_bearing":
+        quantitative_only.add("Li2O")
+    return {
+        **method,
+        "method_id": method["method_id"] + ".bdl",
+        "name": method["name"] + " · с пределом обнаружения",
+        "missing_policy": "Explicit below-detection inputs use half their stated limit, or zero when no limit is given. Missing and undetermined required inputs are not substituted.",
+        "detection_limit_policy": {
+            "eligible_components": sorted(method["components"].keys() - quantitative_only),
+            "with_limit": "half_limit", "without_limit": "zero",
+        },
+    }
+
+
+LI_PCR_DETECTION_LIMIT_METHODS = tuple(map(_detection_limit_variant, LI_PCR_METHODS))
+
+
 def _amphibole(x, p, li_bearing):
     si, al_site, f3, f2, mn, mg, ti, *tail = p
     if li_bearing:
