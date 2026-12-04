@@ -24,6 +24,32 @@ _OXIDE_METHODS = {method["method_id"]: method for method in (
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
     TITANIAN_GARNET, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS, *LI_PCR_DETECTION_LIMIT_METHODS,
 )}
+def _stoichiometric_detection_limit_variant(method):
+    required = set(method["required_components"])
+    groups = method.get("positive_groups", ())
+    if method["method_id"] == OLIVINE["method_id"]:
+        # Forsteritic/fayalitic members can have one of the divalent oxides BDL,
+        # but the two cannot both come entirely from substitutions.
+        required -= {"MgO", "FeO"}
+        groups = [["MgO", "FeO"]]
+    return {
+        **method,
+        "method_id": method["method_id"] + ".bdl",
+        "name": method["name"] + " · с пределом обнаружения",
+        "missing_policy": "Explicit below-detection inputs use half their stated limit, or zero when no limit is given. Missing and undetermined inputs are not substituted.",
+        "detection_limit_policy": {
+            "eligible_components": sorted(method["components"].keys() - required),
+            "positive_measured_groups": groups,
+            "with_limit": "half_limit", "without_limit": "zero",
+        },
+    }
+
+
+_STOICHIOMETRIC_BDL_METHODS = tuple(
+    _stoichiometric_detection_limit_variant(method)
+    for method in (OLIVINE, *_OXIDE_METHODS.values()) if not method.get("pcr_model")
+)
+_OXIDE_METHODS.update({method["method_id"]: method for method in _STOICHIOMETRIC_BDL_METHODS})
 _FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
 _DERIVED_UNITS = {
     "apfu": "APFU", "divalent_component_mol_percent": "mol.%", "end_member_mol_percent": "mol.%",
@@ -47,7 +73,7 @@ def _method(method_id):
 
 
 def _calculate(values, method):
-    if method["method_id"] == OLIVINE["method_id"]:
+    if method["method_id"] in {OLIVINE["method_id"], OLIVINE["method_id"] + ".bdl"}:
         return calculate_olivine(values, method)
     if "pcr_model" in method:
         return calculate_li_pcr(values, method)
@@ -82,8 +108,16 @@ def _formula_input(measurement, field, method):
 
 
 def _calculate_with_inputs(values, method, inputs):
-    result = _calculate(values, method)
     assumptions = [row["calculation_assumption"] for row in inputs if "calculation_assumption" in row]
+    if assumptions:
+        substituted = {assumption["field"] for assumption in assumptions}
+        quantified = {field for field, value in values.items() if field not in substituted and value > 0}
+        for group in method["detection_limit_policy"].get("positive_measured_groups", ()):
+            if quantified.isdisjoint(group):
+                raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
+                    "Нужно хотя бы одно положительное измерение без подстановки: " + ", ".join(group) + ".",
+                    {"quantitative_component_group": list(group)})
+    result = _calculate(values, method)
     if assumptions:
         result["warnings"] = [*result["warnings"], *assumptions]
     return result
@@ -130,7 +164,7 @@ def review_import_formula(record, method_id):
     fingerprint = _fingerprint({"preview_id": record["preview_id"], "method": method,
                                 "measurements": record["measurements"]})
     try:
-        if method["method_id"] == TITANIAN_GARNET["method_id"]:
+        if method["method_id"] in {TITANIAN_GARNET["method_id"], TITANIAN_GARNET["method_id"] + ".bdl"}:
             for row in excluded:
                 field = row["field"]
                 if (field not in _FORMULA_COMPOSITION_FIELDS or row["unit"] != method["input_unit"]
@@ -155,7 +189,8 @@ def review_import_formula(record, method_id):
         unusable = [{key: row[key] for key in ("field", "source_cell", "raw_token", "value_status", "reason")}
                     for row in excluded if row["field"] in missing]
         message = error.message
-        if ((method["method_id"] == TITANIAN_GARNET["method_id"] or method.get("pcr_model"))
+        if ((method["method_id"] == TITANIAN_GARNET["method_id"] or method.get("pcr_model")
+                or method.get("detection_limit_policy"))
                 and error.code == "FORMULA_UNSUPPORTED_COMPONENTS" and not error.details):
             below_detection = {row["field"] for row in unusable if row["value_status"] == "below_detection_limit"}
             inputs_needed = [f"{field} (ниже предела обнаружения)" if field in below_detection else field for field in missing]
