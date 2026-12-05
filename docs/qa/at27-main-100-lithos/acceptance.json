@@ -1,0 +1,125 @@
+{
+  "build": {
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "run_id": "47474845260"
+  },
+  "native": {
+    "plot": [
+      {
+        "kind": "ree_pattern",
+        "reference": "Хондрит C1",
+        "series": [
+          "218cd12d-c417-4d45-ad03-6144c7f08cea",
+          "56b2b752-a196-4c63-b3a7-40201dda2419",
+          "f94e512d-2cd2-404b-8c77-a4510a85d43f"
+        ]
+      },
+      {
+        "kind": "spider",
+        "reference": "Примитивная мантия",
+        "series": [
+          "218cd12d-c417-4d45-ad03-6144c7f08cea",
+          "56b2b752-a196-4c63-b3a7-40201dda2419",
+          "f94e512d-2cd2-404b-8c77-a4510a85d43f"
+        ]
+      }
+    ],
+    "sourceSha256": "e5af8b3a59c2b965cd65ea8674a35d6f17b69dcb68c26b9d073de4aac7547ea4",
+    "zipSha256": "c21ab08cfc73d448d971b7bc556bcfd61bb9ea10cba3131baaa6b4d886e766c7",
+    "blockedAt180": true,
+    "savedAt90": true
+  },
+  "publication": {
+    "manifest": {
+      "analysis_count": 3,
+      "figure_width_mm": 90,
+      "files": [
+        {
+          "path": "materials/01-plot_capture.json",
+          "sha256": "0d80fddd49ff720e75c71803ed9bf7d776020203138ec97a21dc73f88ff43822",
+          "size": 62806
+        },
+        {
+          "path": "data/01-plot_capture.csv",
+          "sha256": "5d19644aa423fda4af775b26f9aa765d202d23c02877b10710d18e3fe6d36fe4",
+          "size": 10674
+        },
+        {
+          "path": "figures/Figure_01.pdf",
+          "sha256": "9ee922f01f1fa8d2619e19e6e0a86bce389b17369361ef26b9c345a064042ba8",
+          "size": 33200
+        },
+        {
+          "path": "figures/captions.txt",
+          "sha256": "8f46d52e9b2e626bfe3d9f1e1fd70d8c06a2f9d3411003945fb29b6e8c8ff0b2",
+          "size": 96
+        },
+        {
+          "path": "data/analyses.jsonl",
+          "sha256": "2b40e7dabe2fa4e7f567d9bb120654e73d08e1b9e2b95d1b7dbd25f5db501abd",
+          "size": 1731
+        },
+        {
+          "path": "data/measurements.jsonl",
+          "sha256": "d59652ac5819157d19854c2e3db8b5e4ffbec038cc547cf7dc6a21211b9c9a1a",
+          "size": 18632
+        },
+        {
+          "path": "README.md",
+          "sha256": "2bff05fcf85151962b0e3650e47e336da4128af661011309c8ce0cc036d83fb5",
+          "size": 153
+        }
+      ],
+      "items": [
+        {
+          "analysis_ids": [
+            "218cd12d-c417-4d45-ad03-6144c7f08cea",
+            "56b2b752-a196-4c63-b3a7-40201dda2419",
+            "f94e512d-2cd2-404b-8c77-a4510a85d43f"
+          ],
+          "caption": "Гранаты Val dAla. Diella et al., Minerals 9, 728, таблица 6, CC BY 4.0.",
+          "figure": {
+            "format": "PDF",
+            "number": 1,
+            "page_width_mm": 90.0,
+            "target_width_mm": 90
+          },
+          "kind": "plot_capture",
+          "label": "PetroLab-plot",
+          "order": 1,
+          "paths": [
+            "materials/01-plot_capture.json",
+            "data/01-plot_capture.csv",
+            "figures/Figure_01.pdf"
+          ],
+          "reference_id": "96bede49e424983ee9c8835e28cfdede1b169cee401a4606c16982bca8101c31"
+        }
+      ],
+      "name": "Спектры гранатов для Lithos",
+      "profile": "lithos",
+      "project_id": "640ab2d2-316b-4215-8a86-f839844d97e1",
+      "schema_version": 1,
+      "warnings": []
+    },
+    "verifiedRawCells": 54,
+    "rowsByPanel": {
+      "panel-a": 42,
+      "panel-b": 54
+    },
+    "pdfWidthMm": 90.0,
+    "embeddedFonts": [
+      "/AAAAAA+DejaVuSans"
+    ],
+    "extractablePanelLabels": [
+      "a",
+      "b"
+    ]
+  }
+}
