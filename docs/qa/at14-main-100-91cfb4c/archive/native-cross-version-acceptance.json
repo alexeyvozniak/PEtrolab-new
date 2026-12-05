@@ -1,0 +1,27 @@
+{
+  "archiveProducedBy": "PetroLab_0.1.8_x64_en-US.msi",
+  "archiveSha256": "1b4cfe1048bd61934a7afb612b408a3df6fa3195a5315cac6f0f1916a2a82ce4",
+  "releasedInstaller": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "91cfb4cb6b29ae9ec1e7b3b03bd17d4ebb0c0458",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "40093b566d034e278cb259043e9bbe1742652b803970af0570b9064dec8c5555",
+    "attempt": "1",
+    "run_id": "47556988718"
+  },
+  "snapshotId": "e4c4a568-6082-4c15-94f2-fd3a84c71ab5",
+  "visibleAnalysisIdsPerPanel": [
+    [
+      "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+      "e6d7f8d9-954e-4090-a814-6b22c5875084"
+    ],
+    [
+      "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+      "e6d7f8d9-954e-4090-a814-6b22c5875084"
+    ]
+  ],
+  "restoredSelectionCount": 2
+}
