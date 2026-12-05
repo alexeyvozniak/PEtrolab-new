@@ -1,0 +1,8 @@
+{
+  "analyses": 10000,
+  "cells_matched_to_original": 120000,
+  "below_detection": 4,
+  "source_sha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592",
+  "provenance_projection_sha256": "8de2280320ec4b9cf079c651990f5109348be546c05da6fd0db9ab90ad79c70d",
+  "integrity": "ok"
+}
