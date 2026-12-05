@@ -689,6 +689,9 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
     return {"source_fingerprint": inspection.fingerprint, "sections": normalized_sections, "warnings": []}
 
 
+BELOW_DETECTION_MARKERS = frozenset({"<dl", "<dl>", "bdl", "b.d."})
+
+
 def _qualifier(token: str | None) -> tuple[str | None, float | None]:
     if token is None or not token.strip():
         return "missing", None
@@ -700,7 +703,7 @@ def _qualifier(token: str | None) -> tuple[str | None, float | None]:
         mantissa = re.split(r"[eE]", numeric_token, maxsplit=1)[0]
         underflow = limit == 0 and any(char in "123456789" for char in mantissa)
         return "below_detection_limit", limit if math.isfinite(limit) and not underflow else None
-    if token.strip().lower() in {"<dl", "<dl>", "bdl"}:
+    if token.strip().lower() in BELOW_DETECTION_MARKERS:
         return "below_detection_limit", None
     return None, None
 

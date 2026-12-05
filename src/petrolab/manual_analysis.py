@@ -7,7 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .import_apply import _now, _persist_import, _persist_samples, _validated_import, open_project
-from .import_preview import ImportCommandError, _preview_id, _qualifier, inspect_source, semantic_fingerprint, value_status
+from .import_preview import (
+    BELOW_DETECTION_MARKERS, ImportCommandError, _preview_id, _qualifier,
+    inspect_source, semantic_fingerprint, value_status,
+)
 from .media_import import _text, _uuid, write_point_journal
 
 
@@ -37,7 +40,7 @@ def create_manual_analysis(database_path, point_id, entry):
     for field, token in values.items():
         if not isinstance(token, str) or len(token) > 64 or value_status(token) not in {"numeric", "below_detection_limit"}:
             raise ImportCommandError("INVALID_MANUAL_MEASUREMENT", f"{field}: введите число или значение ниже предела обнаружения.")
-        if _qualifier(token) == ("below_detection_limit", None) and token.strip().lower() not in {"<dl", "<dl>", "bdl"}:
+        if _qualifier(token) == ("below_detection_limit", None) and token.strip().lower() not in BELOW_DETECTION_MARKERS:
             raise ImportCommandError("INVALID_MANUAL_MEASUREMENT", f"{field}: укажите конечное числовое значение предела обнаружения.")
 
     managed_files = []
