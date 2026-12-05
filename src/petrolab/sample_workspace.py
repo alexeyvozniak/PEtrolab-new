@@ -23,16 +23,35 @@ _ACTIVE_SAMPLE_ANALYSES = """
 """
 
 
-def list_project_samples(database_path):
+def list_project_samples(database_path, include_thin_sections=False):
+    if type(include_thin_sections) is not bool:
+        raise ValueError("include_thin_sections")
     with closing(open_project(database_path)) as connection:
-        rows = connection.execute(f"""
+        connection.execute("BEGIN")
+        samples = [dict(row) for row in connection.execute(f"""
             WITH active AS ({_ACTIVE_SAMPLE_ANALYSES}),
                  totals AS (SELECT sample_id, COUNT(*) AS analysis_count FROM active GROUP BY sample_id)
             SELECT s.sample_id, s.sample_name, COALESCE(t.analysis_count, 0) AS analysis_count
             FROM sample s LEFT JOIN totals t USING (sample_id)
             ORDER BY s.sample_name, s.sample_id
-        """)
-        return [dict(row) for row in rows]
+        """)]
+        if include_thin_sections:
+            by_id = {sample["sample_id"]: sample for sample in samples}
+            for sample in samples:
+                sample["thin_sections"] = []
+            for row in connection.execute("""
+                SELECT ts.sample_id, ts.thin_section_id, ts.thin_section_name,
+                       COUNT(sa.spatial_annotation_id) AS point_count
+                FROM thin_section ts
+                LEFT JOIN spatial_annotation sa
+                  ON sa.thin_section_id = ts.thin_section_id AND sa.geometry_kind = 'point'
+                WHERE ts.sample_id IS NOT NULL
+                GROUP BY ts.thin_section_id
+                ORDER BY ts.thin_section_name, ts.thin_section_id
+            """):
+                item = dict(row)
+                by_id[item.pop("sample_id")]["thin_sections"].append(item)
+        return samples
 
 
 def _sample_id(sample_id):

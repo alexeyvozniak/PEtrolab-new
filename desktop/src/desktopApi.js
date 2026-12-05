@@ -148,8 +148,8 @@ export const saveProjectWorkPlanTask = (projectDatabasePath, { id, title, comple
 export const listProjectPoints = (projectDatabasePath, filters) =>
   invokePetrolab("project.points.list", { project_database_path: projectDatabasePath, filters });
 
-export const listProjectSamples = (projectDatabasePath) =>
-  invokePetrolab("project.samples.list", { project_database_path: projectDatabasePath });
+export const listProjectSamples = (projectDatabasePath, includeThinSections = false) =>
+  invokePetrolab("project.samples.list", { project_database_path: projectDatabasePath, include_thin_sections: includeThinSections });
 export const reviewStatistics = (projectDatabasePath, input, features) => invokePetrolab("statistics.review", {
   project_database_path: projectDatabasePath, input, features,
 });

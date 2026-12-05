@@ -714,7 +714,8 @@ export function App() {
   const loadStatisticsRuns = useCallback(async () => databasePath ? unwrap(await listCalculationRuns(databasePath)) : [], [databasePath]);
   const loadPublication = useCallback(async () => databasePath ? unwrap(await getPublicationCatalog(databasePath))
     : { groups: [], layouts: [], runs: [] }, [databasePath]);
-  const loadSamples = useCallback(async () => databasePath ? unwrap(await listProjectSamples(databasePath)) : [], [databasePath]);
+  const loadSamples = useCallback(async (includeThinSections = false) =>
+    databasePath ? unwrap(await listProjectSamples(databasePath, includeThinSections)) : [], [databasePath]);
   const loadPointRegistry = useCallback(async (filters) => unwrap(await listProjectPoints(databasePath, filters)), [databasePath]);
   const loadSample = useCallback(async (id) => unwrap(await getProjectSample(databasePath, id)), [databasePath]);
   const loadPhotoPlotLinks=useCallback(async id=>unwrap(await listAnalysisPhotos(databasePath,id)),[databasePath]);

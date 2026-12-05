@@ -473,7 +473,8 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         _project_database_path(params), params.get("task_id"), params.get("title"), params.get("completed"),
         params.get("expected_revision"),
     )},
-    "project.samples.list": lambda params: {"result": list_project_samples(_project_database_path(params))},
+    "project.samples.list": lambda params: {"result": list_project_samples(
+        _project_database_path(params), params.get("include_thin_sections", False))},
     "project.points.list": _dispatch_point_registry,
     "project.sample.get": lambda params: {"result": get_project_sample(_project_database_path(params), params.get("sample_id"))},
     "project.sample.context.save": lambda params: {"result": save_sample_context(
