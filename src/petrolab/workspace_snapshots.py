@@ -212,6 +212,8 @@ def save_analysis_template(database_path, name, plot_id=None, table_view_id=None
         run = open_calculation_run(database_path, calculation_run_id)
         if run.get("status") != "current":
             raise ImportCommandError("TEMPLATE_METHOD_UNAVAILABLE", "Исходный расчёт устарел.")
+        if run["method_id"] != _METHOD["method_id"]:
+            raise ImportCommandError("TEMPLATE_METHOD_UNAVAILABLE", "Для сравнения групп требуется явно выбрать две новые группы.")
         params = run["parameters"]
         methods.append({"method_id": run["method_id"], "method_version": run["method_version"],
                         "parameters": {**{key: params[key] for key in _METHOD_PARAMETERS}, "features": fields(params["features"])}})

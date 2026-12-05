@@ -157,7 +157,16 @@ export const runClustering = (projectDatabasePath, review, parameters) => invoke
   project_database_path: projectDatabasePath, input: review.input, features: review.features,
   review_fingerprint: review.input_fingerprint, parameters,
 });
-export const listCalculationRuns = (projectDatabasePath) => invokePetrolab("statistics.runs.list", { project_database_path: projectDatabasePath });
+export const reviewGroupComparison = (projectDatabasePath, workGroupIds, features) => invokePetrolab("statistics.comparison.review", {
+  project_database_path: projectDatabasePath, work_group_ids: workGroupIds, features,
+});
+export const runGroupComparison = (projectDatabasePath, review, independent) => invokePetrolab("statistics.comparison.run", {
+  project_database_path: projectDatabasePath, work_group_ids: review.groups.map(({ input }) => input.work_group_id),
+  features: review.features, review_fingerprint: review.input_fingerprint, independent,
+});
+export const listCalculationRuns = (projectDatabasePath) => invokePetrolab("statistics.runs.list", {
+  project_database_path: projectDatabasePath, include_comparisons: true,
+});
 export const openCalculationRun = (projectDatabasePath, runId) =>
   invokePetrolab("statistics.run.open", { project_database_path: projectDatabasePath, run_id: runId });
 export const saveCalculatedCluster = (projectDatabasePath, runId, cluster, name, actor) =>

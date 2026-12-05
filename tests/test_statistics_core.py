@@ -3,10 +3,15 @@ from math import log, sqrt
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+from zipfile import ZipFile
+import json
 
 import numpy as np
 
-from petrolab.statistics_core import fit_kmeans, pca_projection, review_feature_domains, scale_values, transform_values
+from petrolab.statistics_core import (
+    compare_independent_samples, fit_kmeans, five_number_summary, holm_adjust, pca_projection,
+    review_feature_domains, scale_values, transform_values,
+)
 from petrolab.desktop_workflow import suggest_import_recipe
 from petrolab.ndjson_service import handle_request
 
@@ -16,6 +21,87 @@ def feature(field, unit, method=None):
 
 
 class StatisticsCoreTests(unittest.TestCase):
+    def test_independent_comparison_matches_enumerated_rank_allocations(self):
+        # Two of 20 allocations of the pooled ranks are as extreme as separation.
+        actual = compare_independent_samples([1, 2, 3], [4, 5, 6])
+        self.assertEqual(actual, {"u": 0.0, "cliffs_delta": -1.0, "p_value": 0.1, "inference": "exact_permutation"})
+        # Tied midranks give sums 3.5, 3.5, 5, 5, 6.5, 6.5 over six allocations.
+        tied = compare_independent_samples([1, 2], [2, 3])
+        self.assertEqual(tied, {"u": 0.5, "cliffs_delta": -0.75, "p_value": 4 / 6, "inference": "exact_permutation"})
+        reversed_groups = compare_independent_samples([2, 3], [1, 2])
+        self.assertEqual(reversed_groups["cliffs_delta"], 0.75)
+        self.assertEqual(reversed_groups["p_value"], tied["p_value"])
+        self.assertEqual(compare_independent_samples([0, 0], [0, 0])["p_value"], 1.0)
+        self.assertIsNone(compare_independent_samples([1, 2], list(range(3, 400)))["p_value"])
+        asymptotic = compare_independent_samples(list(range(10)), list(range(10, 20)))
+        self.assertAlmostEqual(asymptotic["p_value"], 0.00018267179110955002)
+        self.assertEqual(asymptotic["inference"], "normal_tie_and_continuity_corrected")
+        for invalid in ([1], [1, float("nan")]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                compare_independent_samples(invalid, [2, 3])
+        self.assertEqual(five_number_summary([-1e308, 1e308]), [-1e308, -5e307, 0, 5e307, 1e308])
+
+    def test_holm_preserves_input_order_and_missing_tests(self):
+        self.assertEqual(holm_adjust([0.04, None, 0.01, 0.03]), [0.06, None, 0.03, 0.06])
+
+    def test_comparison_keeps_two_snapshots_and_exports_exact_measurements(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "comparison.csv"
+            csv = "Analysis,SiO2 [wt.%],MgO [wt.%]\nA,1,1\nB,2,2\nC,3,3\nD,4,4\nE,<1,5\nF,6,6\n"
+            source.write_text(csv, encoding="utf-8")
+
+            def call(command, **parameters):
+                return handle_request({"protocol_version": "1.0", "request_id": str(uuid4()), "command": command,
+                    "payload": {"project_database_path": str(root / "project.sqlite"), **parameters}})
+
+            self.assertIn("result", call("import.plan.apply", source_path=str(source), recipe=suggest_import_recipe(source)["recipe"]))
+            analyses = call("project.analyses.list")["result"]["analyses"]
+            ids = {row["identity"]["Analysis"]: row["analysis_id"] for row in analyses}
+            groups = [
+                call("work_group.create", name=f"Группа {labels}", analysis_ids=[ids[label] for label in labels],
+                     created_by="Иванов")["result"] for labels in ("ABE", "CDF", "BDF")
+            ]
+            features = [feature("SiO2", "wt.%"), feature("MgO", "wt.%")]
+            request = {"work_group_ids": [group["id"] for group in groups[:2]], "features": features}
+            overlapping = call("statistics.comparison.review", **{**request, "work_group_ids": [groups[0]["id"], groups[2]["id"]]})
+            self.assertEqual(overlapping["error"]["code"], "STATISTICS_GROUPS_OVERLAP")
+            review = call("statistics.comparison.review", **request)["result"]
+            self.assertEqual([group["name"] for group in review["groups"]], [group["name"] for group in groups[:2]])
+            self.assertEqual(review["groups"][0]["rows"][2]["observations"][0]["reason"], "censored")
+            independent = {**request, "independent": True, "review_fingerprint": review["input_fingerprint"]}
+            self.assertEqual(call("statistics.comparison.run", **{**independent, "independent": False})["error"]["code"],
+                             "STATISTICS_INDEPENDENCE_REQUIRED")
+            self.assertEqual(call("statistics.comparison.run", **{**independent, "review_fingerprint": "changed"})["error"]["code"],
+                             "STATISTICS_INPUT_CHANGED")
+            run = call("statistics.comparison.run", **independent)["result"]
+            first, second = run["result_manifest"]["features"]
+            self.assertEqual([[row["analysis_id"] for row in rows] for rows in first["groups"]],
+                             [[ids["A"], ids["B"]], [ids["C"], ids["D"], ids["F"]]])
+            self.assertEqual((first["u"], first["cliffs_delta"], first["p_value"], first["p_adjusted"]), (0, -1, 0.2, 0.4))
+            self.assertEqual(len(second["groups"][0]), 3)
+            self.assertEqual(run["excluded"][0]["raw_token"], "<1")
+            self.assertEqual(len(run["input_measurement_ids"]), 12)
+            self.assertEqual(call("statistics.run.open", run_id=run["id"])["result"], run)
+            self.assertEqual(call("statistics.runs.list")["result"], [])
+            self.assertEqual(call("statistics.runs.list", include_comparisons=True)["result"][0]["id"], run["id"])
+            self.assertEqual(call("statistics.cluster.save_group", run_id=run["id"], cluster=0, name="Ошибка", actor="Иванов")
+                             ["error"]["code"], "STATISTICS_CLUSTER_UNAVAILABLE")
+            items = [{"kind": "calculation_run", "id": run["id"], "caption": ""}]
+            prepared = call("publication.prepare", name="Сравнение", items=items)["result"]
+            destination = root / "comparison.zip"
+            exported = call("publication.export", name="Сравнение", items=items, expected_fingerprint=prepared["fingerprint"],
+                            output_path=str(destination))
+            self.assertIn("result", exported, exported)
+            with ZipFile(destination) as package:
+                snapshots = [json.loads(package.read(path)) for path in package.namelist() if path.endswith(".json")]
+                self.assertIn(run, snapshots)
+            self.assertIn("result", call("project.last_import.retract"))
+            stale = call("statistics.run.open", run_id=run["id"])["result"]
+            self.assertEqual(stale["status"], "stale")
+            self.assertEqual(stale["result_manifest"], run["result_manifest"])
+            self.assertEqual(source.read_text(encoding="utf-8"), csv)
+
     def test_clr_and_ilr_exact_two_part_reference_and_scale_invariance(self):
         result = transform_values([[1, 4], [3, 12]], "clr")
         np.testing.assert_allclose(result, [[-log(2), log(2)]] * 2)

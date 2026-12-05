@@ -13,6 +13,8 @@
 .statistics-card li { padding-block: 3px; }
 .statistics-form, .statistics-features { display: grid; gap: 7px; margin-bottom: 10px; }
 .statistics-form label { display: grid; gap: 3px; }
+.statistics-form .statistics-independence { display: flex; align-items: baseline; gap: 6px; }
+.statistics-actions [aria-pressed="true"], .statistics-table [aria-pressed="true"] { border-color: #356349; background: #e7f1e9; }
 .statistics-form input, .statistics-form select { padding: 5px; color: inherit; border: 1px solid #b2c4b6; border-radius: 5px; }
 .statistics-features { display: flex; flex-wrap: wrap; max-height: 160px; overflow: auto; }
 .statistics-features label { padding: 4px 5px; border: 1px solid #dce5df; border-radius: 4px; }
@@ -24,6 +26,8 @@
 .statistics-table th { background: #edf3ef; }
 .statistics-scatter { width: 100%; height: auto; }
 .statistics-scatter text { font-size: 11px; fill: #25382d; }
+.statistics-distribution { margin: 12px 0 0; }
+.statistics-distribution figcaption { font-weight: 650; }
 .statistics-cluster { margin-block: 6px; }
 .statistics-dot { width: 9px; height: 9px; border-radius: 50%; }
 .statistics-members { max-height: 220px; overflow: auto; }

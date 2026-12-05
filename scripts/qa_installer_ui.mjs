@@ -1037,6 +1037,80 @@ assert.deepEqual(serviceRequest("project.analyses.list", launchProject).analyses
 assert.deepEqual(serviceRequest("project.analyses.list").analyses, analyses);
 assert.deepEqual(await readFile(source), finalSource);
 
+const comparisonProject = { project_database_path: join(workspace, "AT-12-Comparison.sqlite") };
+const comparisonSource = join(workspace, "at12-comparison.csv");
+const comparisonCsv = "Analysis,SiO2 [wt.%]\nA,1\nB,2\nC,3\nD,4\nE,<1\nF,6\n";
+await writeFile(comparisonSource, comparisonCsv);
+const { recipe: comparisonRecipe } = serviceRequest("import.recipe.suggest", { source_path: comparisonSource });
+serviceRequest("import.plan.apply", { ...comparisonProject, source_path: comparisonSource, recipe: comparisonRecipe });
+const comparisonIds = Object.fromEntries(serviceRequest("project.analyses.list", comparisonProject).analyses
+  .map(({ analysis_id, identity }) => [identity.Analysis, analysis_id]));
+const comparisonGroups = [["Север", "ABE"], ["Юг", "CDF"]].map(([name, labels]) =>
+  serviceRequest("work_group.create", { ...comparisonProject, name,
+    analysis_ids: Array.from(labels, (label) => comparisonIds[label]), created_by: "Иванов" }));
+await withWindow(async (evaluate, screenshot) => {
+  await click(evaluate, "Статистика");
+  await click(evaluate, "Сравнить рабочие группы");
+  await until("both Work Group options", () => evaluate((groups) => {
+    const controls = [...document.querySelectorAll(".statistics-task select")];
+    if (controls.length !== 2 || !controls.every((node) => node.options.length >= 3)) return false;
+    controls.forEach((select, index) => {
+      select.value = groups[index].id;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    return true;
+  }, comparisonGroups));
+  await click(evaluate, "Проверить данные");
+  await until("choose exact feature", () => evaluate(() => {
+    const control = document.querySelector(".statistics-features input");
+    if (!control) return false;
+    control.click();
+    return true;
+  }));
+  await click(evaluate, "Проверить состав");
+  await until("included measurements counted separately", () => evaluate(() =>
+    document.body.innerText.includes("SiO2 · wt.% · метод не указан · 2 из 3 / 3 из 3")));
+  await screenshot("AT-12-comparison-input");
+  await click(evaluate, "К выбору метода");
+  assert(await evaluate(() => [...document.querySelectorAll("button")]
+    .find((button) => button.textContent.trim() === "Запустить расчёт")?.disabled));
+  await evaluate(() => document.querySelector(".statistics-independence input").click());
+  await click(evaluate, "Запустить расчёт");
+  await until("saved comparison and excluded observation", () => evaluate(() =>
+    document.body.innerText.includes("Точное по перестановкам") && document.body.innerText.includes("Использовано · 2. Исключено · 1.")));
+  await screenshot("AT-12-comparison-result");
+  await click(evaluate, "Обзор");
+  await click(evaluate, "Статистика");
+  await until("reopen comparison run", () => evaluate(() => {
+    const entry = [...document.querySelectorAll(".statistics-task aside button")]
+      .find((button) => !button.disabled && button.textContent.trim().startsWith("Сравнение групп ·"));
+    if (!entry) return false;
+    entry.click();
+    return true;
+  }));
+  await click(evaluate, "Добавить расчёт в публикацию");
+  await until("comparison in publication contents", () => evaluate(() =>
+    document.querySelector(".publication-items b")?.textContent === "Сравнение групп"));
+  await screenshot("AT-12-comparison-publication");
+}, { projectPath: comparisonProject.project_database_path });
+const [comparisonHistory] = serviceRequest("statistics.runs.list", { ...comparisonProject, include_comparisons: true });
+assert(comparisonHistory);
+const comparisonRun = serviceRequest("statistics.run.open", { ...comparisonProject, run_id: comparisonHistory.id });
+const [comparedFeature] = comparisonRun.result_manifest.features;
+assert.equal(comparisonRun.status, "current");
+assert.deepEqual(comparisonRun.input.groups.map(({ analysis_ids }) => analysis_ids),
+  comparisonGroups.map(({ analysis_ids }) => analysis_ids));
+assert.deepEqual([comparedFeature.u, comparedFeature.cliffs_delta, comparedFeature.p_value], [0, -1, 0.2]);
+assert.equal(comparisonRun.excluded[0].analysis_id, comparisonIds.E);
+assert.equal(comparisonRun.excluded[0].raw_token, "<1");
+assert.equal(await readFile(comparisonSource, "utf8"), comparisonCsv);
+const comparisonItems = [{ kind: "calculation_run", id: comparisonRun.id, caption: "" }];
+const comparisonPublication = { ...comparisonProject, name: "Сравнение групп", items: comparisonItems };
+const comparisonCheck = serviceRequest("publication.prepare", comparisonPublication);
+const comparisonExport = serviceRequest("publication.export", { ...comparisonPublication,
+  expected_fingerprint: comparisonCheck.fingerprint, output_path: join(evidence, "AT-12-comparison.zip") });
+assert.deepEqual(comparisonExport.manifest.items[0].analysis_ids, comparisonRun.input.analysis_ids);
+
 const outlineInput = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><g id="panel-a">'
   + '<text x="10" y="20" font-size="12">А · SiO₂</text><circle cx="60" cy="20" r="3" /></g></svg>';
 const outlinePath = join(evidence, "AT-27-text-curves.svg");
@@ -1159,7 +1233,8 @@ assert.equal(await readFile(compositionSource, "utf8"), originalComposition);
 await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   scenarios: ["AT-01", "AT-01 (open an existing project)", "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
     "AT-02 (composition summary)", "AT-03", "AT-04/26 (search phrase and measured composition)", "AT-06", "AT-07", "AT-09",
-    "AT-17 (zoom, pan and reset)", "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
+    "AT-12 (independent groups and publication)", "AT-17 (zoom, pan and reset)",
+    "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
@@ -1168,6 +1243,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
   workbookImport: { measurements: importMeasurements, sourceSha256: sha256(importedBytes) },
+  comparison: { run: comparisonRun, publicationFingerprint: comparisonExport.fingerprint, sourceSha256: sha256(comparisonCsv) },
   compositionCard: { states: compositionCard, sourceSha256: sha256(originalComposition) },
   compositionSearch,
   sourceSha256: sha256(finalSource),
