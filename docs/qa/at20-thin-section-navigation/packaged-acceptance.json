@@ -1,0 +1,18 @@
+{
+  "selectedExport": {
+    "sample": "Образец K-18",
+    "files": [
+      "alternate-section.png"
+    ],
+    "active": "K-17 TS1K-18 · точек: 0",
+    "outputSha256": "1a5d8638fa3ea43ffc12f9536e3fd9e34b0747fac280435cfd6c3f9acbd4fdf1",
+    "byteExactOriginal": true
+  },
+  "run": 47510823018,
+  "msiSha256": "a2443d6289dac8f0b2bcad41e9d560c67372607f02e89c6f6f7df11309db6908",
+  "isolatedLocalProjectUnchanged": true,
+  "headSha": "33d26095634efcae8a142ddb0c6c5fe9655a5b4d",
+  "artifact": 15930150047,
+  "archiveSha256": "613d30a6a867c34729881e54b3ba17fb956ab346009145fb21eb4d8e407b2d1e",
+  "testedMergeSha": "57901a3e914b78345f6e0eb804293d38df9ce9d3"
+}
