@@ -1,0 +1,65 @@
+{
+  "plotting-layers-fields-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 326,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 351402,
+    "damagedFileSha256": "4bf51fe7ae7ad76f16ee012e5bdbdbea9ebe67337c83ed54c78e1e9b86b1fb55",
+    "recoveredFragmentSha256": "425b59a42a664ec692e4333ee8af7a05379115d772f26f9381ef5d19c903607c"
+  },
+  "statistics-task-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 305,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 349629,
+    "damagedFileSha256": "feecc5ff1cf6a8338f59f22aa5b9802a9210f5d4b699214c71a5aa0340f9d898",
+    "recoveredFragmentSha256": "8b738a825c72fb63920b87eb2ca616c9fd7bf386c516721c99521381f965bbd5"
+  },
+  "statistics-data-review-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 253,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 351402,
+    "damagedFileSha256": "7b7f5bef7a2f88d65b0c57a79cd7af9cde039ab7a6e3b4e76528dd5c6edbfe66",
+    "recoveredFragmentSha256": "1ba2a647394d65fe67f3ee88f79a4f09c054e26d2c776e82a3476bd884e22708"
+  },
+  "statistics-data-review-domain-guard-approved-v1": {
+    "width": 1485,
+    "originalHeight": 1059,
+    "restoredTopRows": 287,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 351402,
+    "damagedFileSha256": "b82698a5411c01905384d2b241793f85dc473d0ecda98d7fb25a2b9e1c79d879",
+    "recoveredFragmentSha256": "a937ecb5ab250e96fedb840a4c083613585d3f0747e661b3c458264b766654a6"
+  },
+  "statistics-guided-method-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 349,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 349629,
+    "damagedFileSha256": "31745f9af3b42511f9c906140e7fea9671ad754cf425727635b742102d1332db",
+    "recoveredFragmentSha256": "acda00c214944523c51492022766e8162da856cdd0b761074ba8f9b7fb853022"
+  },
+  "statistics-comparison-result-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 293,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 349629,
+    "damagedFileSha256": "a8a597d94f20a2b3aad5626472ed5e690e1385bf8ee9ccef8cadf4f087393538",
+    "recoveredFragmentSha256": "9ce4a79e0503e49f66bf6f907779ad9bef9bcd931fac26406fb3cbb0134a01dc"
+  },
+  "statistics-clustering-result-approved-v1": {
+    "width": 1487,
+    "originalHeight": 1058,
+    "restoredTopRows": 344,
+    "validIdatChunks": 5,
+    "firstDamagedChunkOffset": 351402,
+    "damagedFileSha256": "79745dce4caaebfe7b53215011c9a49889987af534327edb32251be1c10f7ead",
+    "recoveredFragmentSha256": "e4ee6f21b7b1b55c6575ff8df1dd282e2deaedd31bd5f4352a4a720a9edea7a0"
+  }
+}
