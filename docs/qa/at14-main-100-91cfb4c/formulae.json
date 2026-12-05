@@ -1,0 +1,94 @@
+{
+  "build": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "91cfb4cb6b29ae9ec1e7b3b03bd17d4ebb0c0458",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "40093b566d034e278cb259043e9bbe1742652b803970af0570b9064dec8c5555",
+    "attempt": "1",
+    "run_id": "47556988718"
+  },
+  "methods": [
+    {
+      "methodId": "formula.garnet.12o.grew_mco4",
+      "analysisId": "08bd585e-d2f3-4ef0-9c1d-44db948ff56f",
+      "runId": "6b00e1a1-5721-4821-a548-918cb0ccb4a0",
+      "maximumDeviation": 0.0005304578898214368
+    },
+    {
+      "methodId": "formula.baddeleyite.2o",
+      "analysisId": "8cc9a264-550c-4c9a-b84c-a604679d6ab1",
+      "runId": "5d68cec9-3858-4904-a879-0524a4d20b44",
+      "maximumDeviation": 0.0
+    },
+    {
+      "methodId": "formula.epidote.12_5oeq",
+      "analysisId": "39d92ead-0a4e-40f7-9aaa-6bf02232cbaa",
+      "runId": "af65822f-04a4-4ad8-89ee-ebf769b036ed",
+      "maximumDeviation": 2.220446049250313e-16
+    },
+    {
+      "methodId": "formula.barite.4o",
+      "analysisId": "2b478ba9-c2c4-4a80-be46-e16ab3c65187",
+      "runId": "0c1fbb95-3c1d-4a48-8a11-a65e85cb0242",
+      "maximumDeviation": 0.0004664929162000453
+    },
+    {
+      "methodId": "formula.analcime.6o",
+      "analysisId": "2a45cdbe-18fd-4ec8-bdc5-c8c67cf54077",
+      "runId": "62ffdafb-750b-4586-ae3f-cd20f6e56ff1",
+      "maximumDeviation": 8.779167635486473e-05
+    },
+    {
+      "methodId": "formula.monazite.4o",
+      "analysisId": "6afe5b52-7822-4ae5-b8d1-e45fd0afcce4",
+      "runId": "b10e7804-21db-4d6f-86f0-381b02a338d4",
+      "maximumDeviation": 0.0005693726294838941
+    },
+    {
+      "methodId": "formula.xenotime.4o",
+      "analysisId": "976d4da3-cbbe-4525-92b0-b0ddc7b11329",
+      "runId": "ade44336-c6d1-4a87-b860-627dc8a74fbd",
+      "maximumDeviation": 0.00043209524458527604
+    },
+    {
+      "methodId": "formula.amphibole.li.free.li2020.pcr",
+      "analysisId": "99ab8113-6399-4d95-ab94-690844ecfeb5",
+      "runId": "e0625e96-8047-4507-8b9c-33af6db864ee",
+      "maximumDeviation": 8.881784197001252e-16
+    },
+    {
+      "methodId": "formula.amphibole.li.bearing.li2020.pcr",
+      "analysisId": "00b390a9-cff4-4f98-a0f4-ffc91cf98404",
+      "runId": "025a2e5c-248c-4fd4-9552-22b407594327",
+      "maximumDeviation": 5.329070518200751e-15
+    },
+    {
+      "methodId": "formula.biotite.li2020.pcr",
+      "analysisId": "b5531793-c0f1-4b36-a26f-b9512b696fb5",
+      "runId": "3adb3c3e-69e8-4565-8f8d-3cd759e4f160",
+      "maximumDeviation": 1.7763568394002505e-15
+    }
+  ],
+  "mco4Rejections": [
+    {
+      "code": "FORMULA_UNRESOLVED_IRON",
+      "message": "\u0414\u043b\u044f \u043c\u043e\u0434\u0435\u043b\u0438 \u0442\u0438\u0442\u0430\u043d\u0438\u0441\u0442\u043e\u0433\u043e \u0433\u0440\u0430\u043d\u0430\u0442\u0430 \u043d\u0443\u0436\u043d\u044b \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f FeO \u0438 Fe\u2082O\u2083.",
+      "details": {}
+    },
+    {
+      "code": "FORMULA_INVALID_MEASUREMENT",
+      "message": "FeO: \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0451\u043d\u043d\u043e\u0435 \u0447\u0438\u0441\u043b\u043e\u0432\u043e\u0435 \u0438\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u0435.",
+      "details": {}
+    },
+    {
+      "code": "FORMULA_UNSUPPORTED_COMPONENTS",
+      "message": "\u0412\u043d\u0435 \u043c\u043e\u0434\u0435\u043b\u0438 \u0442\u0438\u0442\u0430\u043d\u0438\u0441\u0442\u043e\u0433\u043e \u0433\u0440\u0430\u043d\u0430\u0442\u0430: H2O.",
+      "details": {}
+    }
+  ],
+  "sourcesUnchanged": true,
+  "measurementsUnchanged": true
+}
