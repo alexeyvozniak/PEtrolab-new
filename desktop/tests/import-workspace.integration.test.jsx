@@ -2471,7 +2471,7 @@ test("mineral formula batch uses the highlighted range and leaves censored rows 
 }, 20000);
 
 test("statistics compares two groups, opens the saved run and adds it to publication", async () => {
-  const raw = "Analysis,SiO2 [wt.%]\nA,1\nB,2\nC,3\nD,4\nE,<1\nF,6\n";
+  const raw = "Analysis,SiO2 [wt.%],MgO [wt.%]\nA,1,1\nB,2,2\nC,3,3\nD,4,4\nE,<1,5\nF,6,6\n";
   await writeFile(second, raw);
   const database = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
@@ -2494,15 +2494,25 @@ test("statistics compares two groups, opens the saved run and adds it to publica
   await user.selectOptions(screen.getByLabelText("Вторая рабочая группа"), groups[1]);
   await user.click(await enabledButton("Проверить данные"));
   await user.click(await screen.findByRole("checkbox", { name: "SiO2 · wt.%" }));
+  await user.click(screen.getByRole("checkbox", { name: "MgO · wt.%" }));
   await user.click(await enabledButton("Проверить состав"));
   await screen.findByText(/SiO2 · wt\.% .*2 из 3 \/ 3 из 3/);
   await user.click(await enabledButton("К выбору метода"));
+  const preview = screen.getByRole("img", { name: "Предпросмотр распределения: SiO2 · wt.%" });
+  expect(preview.querySelectorAll("rect")).toHaveLength(8);
+  expect(screen.getByText("Север · n = 2")).toBeTruthy();
+  expect(screen.getByText("Юг · n = 3")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Признак"), "1");
+  expect(screen.getByRole("img", { name: "Предпросмотр распределения: MgO · wt.%" })).toBeTruthy();
+  expect(screen.getByText("Север · n = 3")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Признак"), "0");
+  expect(requests.some(({ command }) => command === "statistics.comparison.run")).toBe(false);
   expect(screen.getByRole("button", { name: "Запустить расчёт" }).disabled).toBe(true);
   await user.click(screen.getByRole("checkbox", { name: "Подтверждаю независимость наблюдений обеих групп" }));
   await user.click(await enabledButton("Запустить расчёт"));
   await screen.findByRole("heading", { name: "Сравнение групп" });
   expect(screen.getByRole("img", { name: "Распределения измерений в двух группах" })).toBeTruthy();
-  expect(screen.getByText("Точное по перестановкам")).toBeTruthy();
+  expect(screen.getAllByText("Точное по перестановкам")).toHaveLength(2);
   expect(screen.getByText("Использовано · 2. Исключено · 1.")).toBeTruthy();
   expect(screen.getByText("Ниже предела обнаружения")).toBeTruthy();
   await user.click(await enabledButton("Обзор"));

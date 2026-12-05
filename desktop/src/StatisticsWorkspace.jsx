@@ -17,6 +17,7 @@ const fieldName = (feature) => [feature.field, feature.unit, feature.measurement
 const keyFor = (feature) => JSON.stringify([feature.field, feature.unit, feature.measurement_set, feature.method]);
 const PAGE = 30;
 const COMPARISON_METHOD = "statistics.compare.mann_whitney";
+const formatShare = new Intl.NumberFormat("ru", { style: "percent", maximumFractionDigits: 2 }).format;
 const INFERENCE = {
   exact_permutation: "Точное по перестановкам",
   normal_tie_and_continuity_corrected: "Нормальное приближение с поправками",
@@ -104,6 +105,49 @@ function ComparisonDistribution({ comparison, groups }) {
       <text x="20" y="95">{low}</text><text x="360" y="95" textAnchor="end">{high}</text>
     </svg>
   </figure>;
+}
+
+function ComparisonMethodPreview({ review }) {
+  const [featureIndex, setFeatureIndex] = useState(0);
+  const feature = review.features[featureIndex];
+  const preview = review.distribution_previews?.[featureIndex];
+  return <aside className="statistics-card">
+    <h3>Предпросмотр распределения</h3>
+    {review.features.length > 1 && <label className="statistics-form">Признак
+      <select value={featureIndex} onChange={(event) => setFeatureIndex(Number(event.target.value))}>
+        {review.features.map((item, index) => <option key={keyFor(item)} value={index}>{fieldName(item)}</option>)}
+      </select>
+    </label>}
+    <figure className="statistics-distribution">
+      <figcaption>{fieldName(feature)}</figcaption>
+      <ul className="statistics-preview-legend">{review.groups.map((group, index) =>
+        <li key={group.input.work_group_id} style={{ borderInlineStartColor: COLORS[index] }}>
+          {group.name} · n = {review.available_counts[featureIndex][index]}
+        </li>)}</ul>
+      {preview?.bins.length ? <>
+        <p>Доля измерений внутри группы</p>
+        <svg viewBox="0 0 350 154" className="statistics-scatter" role="img"
+          aria-label={`Предпросмотр распределения: ${fieldName(feature)}`}>
+          <path d="M30 22v105h300" stroke="currentColor" fill="none" />
+          <text x="30" y="16">{formatShare(preview.maximum_share)}</text>
+          {preview.bins.map((bin) => {
+            const left = 30 + 300 * bin.left;
+            const width = 150 * (bin.right - bin.left);
+            return <g key={bin.left}>{bin.shares.map((share, index) => {
+              const height = 100 * share / preview.maximum_share;
+              return <rect key={review.groups[index].input.work_group_id} x={left + index * width} y={127 - height}
+                width={width} height={height} fill={COLORS[index]}>
+                <title>{review.groups[index].name} · {bin.lower}–{bin.upper} · {formatShare(share)}</title>
+              </rect>;
+            })}</g>;
+          })}
+          <text x="30" y="148">{preview.bins[0].lower}</text>
+          {preview.bins.at(-1).upper !== preview.bins[0].lower &&
+            <text x="330" y="148" textAnchor="end">{preview.bins.at(-1).upper}</text>}
+        </svg>
+      </> : <p>Для этого признака нет числовых измерений.</p>}
+    </figure>
+  </aside>;
 }
 
 function ComparisonResult({ run }) {
@@ -408,7 +452,11 @@ export function StatisticsWorkspace({ selectedIds, loadGroups, loadCatalog, load
     </>}
     {step === 2 && <>
       <button className="outline-button" type="button" disabled={pending} onClick={() => setStep(1)}>Назад к данным</button>
-      <div className="statistics-task">
+      <div className={isComparison ? "statistics-task statistics-comparison-method" : "statistics-task"}>
+        {isComparison && <aside className="statistics-card"><h3>Что проверяем</h3>
+          <p>Отличаются ли две группы?</p>
+          <ComparisonChecks review={review} />
+        </aside>}
         {isComparison ? <form className="statistics-card statistics-form" onSubmit={calculate}>
           <h3>{review.method.name}</h3>
           <p>Двусторонний тест, Cliff’s δ и поправка Холма.</p>
@@ -433,9 +481,8 @@ export function StatisticsWorkspace({ selectedIds, loadGroups, loadCatalog, load
           <button className="primary-button" disabled={pending || !Number.isInteger(clusterNumber) || clusterNumber < 2 || clusterNumber > 12
             || clusterNumber > rowCount || !seed || !Number.isInteger(seedNumber) || seedNumber < 0 || seedNumber > 4294967295}>Запустить расчёт</button>
         </form>}
-        <aside className="statistics-card"><h3>Проверки перед расчётом</h3>
-          {isComparison ? <ComparisonChecks review={review} /> : <DataChecks review={review} />}
-        </aside>
+        {isComparison ? <ComparisonMethodPreview review={review} />
+          : <aside className="statistics-card"><h3>Проверки перед расчётом</h3><DataChecks review={review} /></aside>}
       </div>
     </>}
     {step === 3 && run && <>
