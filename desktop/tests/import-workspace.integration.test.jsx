@@ -1083,6 +1083,9 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   await user.type(screen.getByLabelText("Название слоя"), "Серия");
   await user.click(await enabledButton("Только облако выделения · 3"));
   const layer = within(screen.getByRole("group", { name: "Серия · 3" }));
+  const exportButton = () => screen.getByRole("button", { name: "Выгрузить раскладку" });
+  const fieldCount = () => document.getElementById(exportButton().getAttribute("aria-describedby"))?.textContent;
+  expect(fieldCount()).toBe("Полей включено · 1");
   expect(layer.getByLabelText("Метод поля").value).toBe("convex_hull");
   expect(layer.getByRole("checkbox", { name: "Точки" }).checked).toBe(false);
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(2));
@@ -1111,8 +1114,10 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   await user.click(await enabledButton("Скрыть все поля"));
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(0));
+  expect(fieldCount()).toBe("Полей включено · 0");
   await user.click(await enabledButton("Показать все поля"));
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(2));
+  expect(fieldCount()).toBe("Полей включено · 1");
   const evidenceDirectory = process.env.PETROLAB_QA_SVG_DIRECTORY;
   if (evidenceDirectory) {
     await user.click(layer.getByRole("checkbox", { name: "Точки" }));

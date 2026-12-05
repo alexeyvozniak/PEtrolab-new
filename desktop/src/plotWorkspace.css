@@ -13,6 +13,8 @@
 .plot-workspace aside a { display: block; padding: 6px; color: #235641; overflow-wrap: anywhere; }
 .plot-workspace > main { min-width: 0; padding: 10px 10px 0 0; }
 .plot-toolbar, .plot-selection-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px; background: #fff; border: 1px solid #d9e3da; border-radius: 7px; }
+.plot-layout-export { display: grid; justify-items: center; gap: 2px; }
+.plot-layout-export small { color: #235641; }
 .plot-toolbar select, .plot-panel select { max-width: 100%; padding: 5px; border: 1px solid #bacbbd; border-radius: 5px; background: #fff; color: inherit; }
 .plot-panel-controls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .plot-panel-controls select { min-width: 70px; flex: 1; font-size: 11px; }

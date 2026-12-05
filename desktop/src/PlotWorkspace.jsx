@@ -1076,7 +1076,8 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     [ordered[index], ordered[index + offset]] = [ordered[index + offset], ordered[index]];
     return ordered;
   });
-  const hasVisibleFields = layers.some((layer) => layer.field?.visible);
+  const visibleFieldCount = layers.filter((layer) => layer.field?.visible).length;
+  const hasFields = layers.some((layer) => layer.field);
   const displayedPanels = photoView ? panels.filter(panel => photoView.panel_ids.includes(panel.id)) : panels;
   const openExport = (panelId) => {
     if (!colorReady) return;
@@ -1296,10 +1297,10 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
       </section>
       <details className="plot-layers">
         <summary>Слои и поля</summary>
-        {layers.some((layer) => layer.field) && <button className="outline-button" type="button" onClick={() =>
+        {hasFields && <button className="outline-button" type="button" onClick={() =>
           setLayers((current) => current.map((layer) => layer.field
-            ? { ...layer, field: { ...layer.field, visible: !hasVisibleFields } } : layer))}>
-          {hasVisibleFields ? "Скрыть все поля" : "Показать все поля"}
+            ? { ...layer, field: { ...layer.field, visible: visibleFieldCount === 0 } } : layer))}>
+          {visibleFieldCount ? "Скрыть все поля" : "Показать все поля"}
         </button>}
         {layers.map((layer, index) => <fieldset key={layer.id}>
           <legend>{layer.name} · {layer.analysis_ids.length}</legend>
@@ -1382,8 +1383,12 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
           <option value="replace">Новый отбор</option><option value="union">Добавить к отбору</option><option value="subtract">Исключить из отбора</option>
         </select></label>
         <button className="primary-button" type="button" onClick={add} disabled={!axes.length || panels.length >= 32}>Добавить диаграмму</button>
-        {onExport && <button className="outline-button" type="button" disabled={exportBusy || loading || !colorReady || !panels.length}
-          onClick={() => openExport(null)}>Выгрузить раскладку</button>}
+        {onExport && <div className="plot-layout-export">
+          <button className="outline-button" type="button" disabled={exportBusy || loading || !colorReady || !panels.length}
+            aria-describedby={hasFields ? "plot-export-field-count" : undefined}
+            onClick={() => openExport(null)}>Выгрузить раскладку</button>
+          {hasFields && <small id="plot-export-field-count" role="status">Полей включено · {visibleFieldCount}</small>}
+        </div>}
       </header>
       {exportStatus && <p role={exportStatus.error ? "alert" : "status"}>{exportStatus.error || exportStatus.notice}</p>}
       {loading && <p role="status">Загружаю поля проекта…</p>}
