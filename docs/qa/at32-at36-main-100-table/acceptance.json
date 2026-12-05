@@ -1,0 +1,143 @@
+{
+  "build": {
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "run_id": "47474845260"
+  },
+  "selection": {
+    "input": 502,
+    "expectedNames": [
+      "Head001",
+      "Head002",
+      "Head003",
+      "Head004",
+      "Head005",
+      "Head006",
+      "Head007",
+      "Head008",
+      "Head009",
+      "Head010",
+      "Head011",
+      "Head012",
+      "Head013",
+      "Head014",
+      "Head015",
+      "Tail501",
+      "Tail502"
+    ],
+    "sourceSha256": "c82c879f07520731f16a464d75338a4a96fe759397b59f65d13c1f98334beaee",
+    "xlsxSha256": "f0eef1b193783d88560d59791f2f640d3513702acb30b4cf52383df2f924fda4",
+    "filter": "Tail",
+    "selectionCount": 17,
+    "hiddenByFilter": 15,
+    "tableViewId": "1ecd4db4-bfe4-4c7a-8819-1631d30d3a46",
+    "analysisIds": [
+      "e9df4961-4070-4552-a681-41d4beb7b38a",
+      "702e2cb8-7b4c-4b09-a1b9-a364944afbe8",
+      "94e31888-ab04-43ba-9e41-bb4d2e987fb7",
+      "d9175928-aaf5-43ec-a997-8b12e52c73a2",
+      "d5f90c70-6b32-4b24-8e3e-5afa8d3e6c41",
+      "862174c3-9768-42b2-bb60-5fdabc956344",
+      "a45387f5-efad-425c-a12f-890db1dff31a",
+      "db2e09a3-b847-49db-95e2-22732630db2f",
+      "ad8bb0f0-e3ef-4d4e-aaa0-bd79809fbf35",
+      "315221dd-855a-4db2-8bdf-38417a7e2cfb",
+      "b5cfda8b-5f38-4639-b877-27c72fc4aad0",
+      "7ffd4a8a-8c9e-490a-af46-bb018d5cb960",
+      "301460cd-f165-4c0c-9097-80d0ec72f551",
+      "5ceaa0da-1547-4d53-b98b-1759074327a8",
+      "0f074d09-2be5-4d37-9096-af1cbcf2a080",
+      "6ffccebb-6f75-4c96-a73d-b0dff5597989",
+      "17b81061-729f-4288-a60b-e80b3c370f6a"
+    ],
+    "measurementsCompared": 34,
+    "belowDetection": {
+      "analysis_id": "17b81061-729f-4288-a60b-e80b3c370f6a",
+      "measurement_id": "28bdd7e2-9c23-4ffc-81d3-69217253ea93",
+      "canonical_field": "MgO",
+      "raw_token": "<0.5",
+      "unit": "wt.%",
+      "value_status": "below_detection_limit",
+      "qualifier": "below_detection_limit",
+      "detection_limit": 0.5,
+      "source_header": "MgO [wt.%]",
+      "source_row_number": 503,
+      "physical_source_column_index": 2,
+      "source_cell": "C503",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null
+    }
+  },
+  "installedCorrection": {
+    "conflict": {
+      "draft": {
+        "id": "4c8370d8-1a3f-4126-8904-67c87bfa220b",
+        "project_id": "a1838139-a7b1-4fa9-89ad-71ef2bd51884",
+        "source_id": "f87870cf-cfaf-4338-9eec-9a4d1ae19e85",
+        "source_fingerprint_at_start": "c0aa44e68b182c19881fdd96ac042e6061d4a43e6270a633e804394a2c1af7d3",
+        "changes": [
+          {
+            "analysis_id": "84563751-b3cb-42b8-bfe1-514c1c2e6976",
+            "field": "F",
+            "old_value": "4.5",
+            "new_value": "6.5",
+            "unit": "wt.%"
+          }
+        ],
+        "status": "conflict",
+        "created_at": "2026-12-05T04:03:48Z",
+        "updated_at": "2026-12-05T04:03:53Z",
+        "conflict": {
+          "kind": "source_changed",
+          "current_source_fingerprint": "1b64d747e0768044f4899d93f3862d41800e9e5b6cd5f9e43e4fe214d9d3508f",
+          "current_values": [
+            {
+              "analysis_id": "84563751-b3cb-42b8-bfe1-514c1c2e6976",
+              "field": "F",
+              "current_value": "99"
+            }
+          ],
+          "detected_at": "2026-12-05T04:03:53Z"
+        }
+      },
+      "external_file_unchanged": true
+    },
+    "confirmed_write": {
+      "draft": {
+        "id": "21d208a2-ccca-4f3d-a885-c15166172164",
+        "project_id": "a1838139-a7b1-4fa9-89ad-71ef2bd51884",
+        "source_id": "3d9b6ae8-6451-4041-8e7f-ca2b69e24912",
+        "source_fingerprint_at_start": "be9d785ee4cd622099f7f178ef629e7b467a93bdf4ad462e65a7fb5d6ca75977",
+        "changes": [
+          {
+            "analysis_id": "20661c14-3539-471d-9270-c9da3bffbda4",
+            "field": "MgO",
+            "old_value": "47.971",
+            "new_value": "46.5",
+            "unit": "wt.%"
+          }
+        ],
+        "status": "committed",
+        "created_at": "2026-12-05T04:03:54Z",
+        "updated_at": "2026-12-05T04:03:57Z",
+        "conflict": {
+          "kind": "none",
+          "detected_at": null,
+          "current_source_fingerprint": null,
+          "current_values": []
+        }
+      },
+      "backup_sha256": "be9d785ee4cd622099f7f178ef629e7b467a93bdf4ad462e65a7fb5d6ca75977",
+      "value": 46.5
+    },
+    "imported_measurements_unchanged": true
+  }
+}
