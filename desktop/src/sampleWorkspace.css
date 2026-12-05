@@ -10,6 +10,12 @@
 .sample-tabs button[aria-current="page"] { border-color: #365b49; font-weight: 600; }
 .sample-tabs button:disabled { opacity: .55; cursor: default; }
 .sample-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+.thin-section-browser { display: grid; grid-template-columns: 195px minmax(0, 1fr); gap: 12px; align-items: start; }
+.thin-section-list label { display: grid; gap: 4px; }
+.thin-section-list input { min-width: 0; padding: 6px; border: 1px solid #bccbbf; border-radius: 5px; font: inherit; }
+.thin-section-list ul { max-height: 55vh; overflow-y: auto; margin-top: 6px; }
+.thin-section-list li > button { display: grid; gap: 3px; width: 100%; text-align: left; }
+.thin-section-list li > button[aria-pressed="true"] { background: #e7f0e9; border-color: #729180; }
 .sample-image-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .sample-image-groups button[aria-pressed="true"] { background: #e7f0e9; border-color: #729180; color: #234737; }
 .sample-card { margin-bottom: 10px; padding: 14px; border: 1px solid #e0e8e3; border-radius: 7px; }

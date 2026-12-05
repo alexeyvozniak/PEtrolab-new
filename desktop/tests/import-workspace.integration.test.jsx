@@ -1618,20 +1618,27 @@ test("numeric filters distinguish blanks, detection limits and zero without clea
   expect(table.getByRole("checkbox", { name: "Выбрать A-HIGH" }).checked).toBe(true);
 }, 20000);
 
-test("sample overview opens one field photo and switches to a thin section without changing the original", async () => {
+test("sample overview and the project thin-section list open the intended image without changing originals", async () => {
   const original = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAUElEQVR4nM3OMQEAIAzAsFJleEAI/j/+GaBRkLXvoURiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJEZiJMbfgekBmXUBQky7dlsAAAAASUVORK5CYII=", "base64");
   const fieldPhoto = join(folder, "field-photo.png");
   const thinSection = join(folder, "thin-section.png");
+  const otherSection = join(folder, "other-section.png");
   const sectionPixels = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAGklEQVR4nO3BAQEAAACCIP+vbkhAAQAAAPBsEiAAAZJII8cAAAAASUVORK5CYII=", "base64");
+  const otherPixels = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACwAAAAgCAIAAADmJA0tAAAAT0lEQVR4nM3OAREAIAyAQCSsOaxgY88U4wvAumczTQIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkwOmB3399wwG3BT2UZQAAAABJRU5ErkJggg==", "base64");
   await writeFile(fieldPhoto, original);
   await writeFile(thinSection, sectionPixels);
+  await writeFile(otherSection, otherPixels);
   const database = { project_database_path: join(folder, "project.sqlite") };
   expect((await invokePetrolab("project.overview", database)).error).toBeUndefined();
-  const { result: plan } = await invokePetrolab("media.import.plan", { ...database, assignments: [
+  const { result: plan, error: planError } = await invokePetrolab("media.import.plan", { ...database, assignments: [
     { source_path: thinSection, ownership_mode: "managed_copy", media_type: "BSE", sample_name: "SM-02", thin_section_name: "TS-01", placements: [] },
     { source_path: fieldPhoto, ownership_mode: "managed_copy", media_type: "Полевое фото", sample_name: "SM-02", thin_section_name: null, placements: [] },
+    { source_path: otherSection, ownership_mode: "managed_copy", media_type: "XPL", sample_name: "SM-03", thin_section_name: "TS-01", placements: [] },
   ] });
-  expect((await invokePetrolab("media.import.apply", { ...database, plan })).result.created_media_asset_count).toBe(2);
+  expect(planError).toBeUndefined();
+  const applied = await invokePetrolab("media.import.apply", { ...database, plan });
+  expect(applied.error).toBeUndefined();
+  expect(applied.result.created_media_asset_count).toBe(3);
   const user = userEvent.setup();
   render(<App />);
   await user.click(await enabledButton("Образцы"));
@@ -1646,8 +1653,23 @@ test("sample overview opens one field photo and switches to a thin section witho
     plan.items.find(item => item.media_type === "Полевое фото").media_asset_id,
     plan.items.find(item => item.media_type === "BSE").media_asset_id,
   ]);
+  await user.click(screen.getByTitle("Изображения"));
+  const sections = within(await screen.findByRole("complementary", { name: "Шлифы проекта" }));
+  expect(sections.getAllByRole("button", { name: /TS-01/ })).toHaveLength(2);
+  await user.type(sections.getByRole("searchbox"), "SM-03");
+  const section = sections.getByRole("button", { name: /TS-01 SM-03/ });
+  expect(sections.queryByRole("button", { name: /SM-02/ })).toBeNull();
+  await user.click(section);
+  await screen.findByRole("heading", { name: "Образец SM-03" });
+  await screen.findByRole("img", { name: "Изображение шлифа" });
+  expect(requests.filter(({ command }) => command === "media.preview").at(-1).payload.media_asset_id)
+    .toBe(plan.items.find(item => item.media_type === "XPL").media_asset_id);
+  expect(screen.queryByText("thin-section.png")).toBeNull();
+  await user.click(await enabledButton("Все изображения образца"));
+  expect(screen.queryByRole("img", { name: "Изображение шлифа" })).toBeNull();
   expect(await readFile(fieldPhoto)).toEqual(original);
   expect(await readFile(thinSection)).toEqual(sectionPixels);
+  expect(await readFile(otherSection)).toEqual(otherPixels);
 }, 20000);
 
 test("opens field context and exports a byte-for-byte photo original and a decorated copy without annotations", async () => {

@@ -1,0 +1,44 @@
+{
+  "nativeDevWindow": true,
+  "files": [
+    {
+      "file": "project.sqlite",
+      "sha256": "faa6e1efd3d2d6f08bb791f5b93fba12a928c7cbe9ddeffcf94c35d2f4b9b26d"
+    },
+    {
+      "file": "c9f6f973-e21a-4dd8-9292-34794e1c2a81.png",
+      "sha256": "1a5d8638fa3ea43ffc12f9536e3fd9e34b0747fac280435cfd6c3f9acbd4fdf1"
+    },
+    {
+      "file": "d9ee9960-2662-46d9-a4a2-ca95e3ba6dfe.png",
+      "sha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e"
+    }
+  ],
+  "sections": {
+    "K-17": {
+      "sample_id": "7e3ba455-1d2f-45f0-82a4-015e61e830b6",
+      "sample_name": "K-17",
+      "analysis_count": 2,
+      "thin_sections": [
+        {
+          "thin_section_id": "533346a1-46b4-4b3a-ba31-8c2d526e6fea",
+          "thin_section_name": "K-17 TS1",
+          "point_count": 1
+        }
+      ]
+    },
+    "K-18": {
+      "sample_id": "9970923f-9723-4e8c-a977-6d1d12f1b87d",
+      "sample_name": "K-18",
+      "analysis_count": 0,
+      "thin_sections": [
+        {
+          "thin_section_id": "76a13950-e71c-4428-8512-de00453b299d",
+          "thin_section_name": "K-17 TS1",
+          "point_count": 0
+        }
+      ]
+    }
+  },
+  "unchanged": true
+}
