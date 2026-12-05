@@ -1,0 +1,318 @@
+{
+  "build": {
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "run_id": "47474845260"
+  },
+  "native": {
+    "files": {
+      "panel-b.svg": "d9bab4249970c6c4a4c84f70400663b21c48c0980d0352b6d04afbaec0ccede6",
+      "four-panels.svg": "1959e21d3b39a7f8a89ad0504d3c0ea1d1ac73b9748273d50ac49697d85cf88b",
+      "four-panels-curves.svg": "3067898adcf427b5e38262328cf06b8cb70762bd74d1a8b5765f01c38d9cfca1"
+    },
+    "sourceSha256": "e5af8b3a59c2b965cd65ea8674a35d6f17b69dcb68c26b9d073de4aac7547ea4",
+    "sharedSelection": "6b2299b9-c9d5-4450-b036-e712514f9dbb"
+  },
+  "coreldraw": {
+    "panel-b.svg": {
+      "application": "CorelDRAW",
+      "version": "Версия 23.1.0.389",
+      "sha256": "d9bab4249970c6c4a4c84f70400663b21c48c0980d0352b6d04afbaec0ccede6",
+      "topLevelGroups": 1,
+      "editablePanelLabels": "b",
+      "panels": [
+        {
+          "editableText": [
+            "Отношение к эталону",
+            "Хондрит C1 · Sun и McDonough, 1989",
+            "100",
+            "10",
+            "1",
+            "0.1",
+            "0.01",
+            "Lu",
+            "Yb",
+            "Tm",
+            "Er",
+            "Ho",
+            "Dy",
+            "Tb",
+            "Gd",
+            "Eu",
+            "Sm",
+            "Nd",
+            "Pr",
+            "Ce",
+            "La",
+            "b"
+          ],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 23
+            },
+            {
+              "Name": "6",
+              "Count": 22
+            }
+          ],
+          "powerClips": 0
+        }
+      ]
+    },
+    "four-panels.svg": {
+      "application": "CorelDRAW",
+      "version": "Версия 23.1.0.389",
+      "sha256": "1959e21d3b39a7f8a89ad0504d3c0ea1d1ac73b9748273d50ac49697d85cf88b",
+      "topLevelGroups": 4,
+      "editablePanelLabels": "abcd",
+      "panels": [
+        {
+          "editableText": [
+            "Отношение к эталону",
+            "Примитивная мантия · Sun и McDonough, 1989",
+            "100",
+            "10",
+            "1",
+            "0.1",
+            "0.01",
+            "0.001",
+            "Lu",
+            "Yb",
+            "Tm",
+            "Er",
+            "Y",
+            "Ho",
+            "Dy",
+            "Tb",
+            "Gd",
+            "Ti",
+            "Eu",
+            "Sm",
+            "Zr",
+            "Nd",
+            "Sr",
+            "Pr",
+            "Ce",
+            "La",
+            "d"
+          ],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 54
+            },
+            {
+              "Name": "3",
+              "Count": 28
+            },
+            {
+              "Name": "6",
+              "Count": 27
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [
+            "Отношение к эталону",
+            "Хондрит C1 · Sun и McDonough, 1989",
+            "100",
+            "10",
+            "1",
+            "0.1",
+            "0.01",
+            "Lu",
+            "Yb",
+            "Tm",
+            "Er",
+            "Ho",
+            "Dy",
+            "Tb",
+            "Gd",
+            "Eu",
+            "Sm",
+            "Nd",
+            "Pr",
+            "Ce",
+            "La",
+            "c"
+          ],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 23
+            },
+            {
+              "Name": "6",
+              "Count": 22
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [
+            "Отношение к эталону",
+            "Хондрит C1 · Sun и McDonough, 1989",
+            "100",
+            "10",
+            "1",
+            "0.1",
+            "0.01",
+            "Lu",
+            "Yb",
+            "Tm",
+            "Er",
+            "Ho",
+            "Dy",
+            "Tb",
+            "Gd",
+            "Eu",
+            "Sm",
+            "Nd",
+            "Pr",
+            "Ce",
+            "La",
+            "b"
+          ],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 23
+            },
+            {
+              "Name": "6",
+              "Count": 22
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [
+            "Отношение к эталону",
+            "Хондрит C1 · Sun и McDonough, 1989",
+            "100",
+            "10",
+            "1",
+            "0.1",
+            "0.01",
+            "Lu",
+            "Yb",
+            "Tm",
+            "Er",
+            "Ho",
+            "Dy",
+            "Tb",
+            "Gd",
+            "Eu",
+            "Sm",
+            "Nd",
+            "Pr",
+            "Ce",
+            "La",
+            "a"
+          ],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 23
+            },
+            {
+              "Name": "6",
+              "Count": 22
+            }
+          ],
+          "powerClips": 0
+        }
+      ]
+    },
+    "four-panels-curves.svg": {
+      "application": "CorelDRAW",
+      "version": "Версия 23.1.0.389",
+      "sha256": "3067898adcf427b5e38262328cf06b8cb70762bd74d1a8b5765f01c38d9cfca1",
+      "topLevelGroups": 4,
+      "editablePanelLabels": "",
+      "panels": [
+        {
+          "editableText": [],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 54
+            },
+            {
+              "Name": "3",
+              "Count": 55
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 45
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 45
+            }
+          ],
+          "powerClips": 0
+        },
+        {
+          "editableText": [],
+          "shapeTypes": [
+            {
+              "Name": "2",
+              "Count": 42
+            },
+            {
+              "Name": "3",
+              "Count": 45
+            }
+          ],
+          "powerClips": 0
+        }
+      ]
+    }
+  },
+  "identicalNonTextGeometry": true
+}
