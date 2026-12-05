@@ -308,6 +308,28 @@ PYROXENE_DROOP = _droop_definition(PYROXENE, "Пироксен 6 O с оценк
                                     "Droop (1987), Tables 1 and 3, pyroxene")
 GARNET_DROOP = _droop_definition(GARNET, "Гранат 12 O с оценкой Fe³⁺ по Droop", 8,
                                   "Droop (1987), Table 3, ferrian uvarovite", extra_components=("ZnO",))
+_FERRIC_TOTAL_AS_FERROUS = {**_component("Fe_total", 55.845, 2, 3), "oxygens": 2}
+TITANIAN_GARNET_DROOP = {
+    **TITANIAN_GARNET,
+    "method_id": "formula.garnet.12o.grew_mco4.droop",
+    "name": "Титанистый гранат · суммарное Fe (Droop)",
+    "required_components": ["SiO2", "TiO2", "CaO"],
+    "positive_groups": [["FeOt", "Fe2O3t"]],
+    "components": {
+        **{oxide: spec for oxide, spec in TITANIAN_GARNET["components"].items() if oxide not in {"FeO", "Fe2O3"}},
+        "FeOt": _COMPONENTS["FeOt"],
+        "Fe2O3t": _FERRIC_TOTAL_AS_FERROUS,
+    },
+    "explicit_zero_allowed": [],
+    "droop_ideal_cations": 8,
+    "applicability_checks": {"oxide_sum_wt_pct": TITANIAN_GARNET["applicability_checks"]["oxide_sum_wt_pct"]},
+    "iron_policy": "Fe²⁺ и Fe³⁺ оцениваются по Droop из FeOt или Fe₂O₃t. Исходная форма суммарного железа "
+                   "сохраняется. Модель предполагает Ti⁴⁺, Mn²⁺, 12 O и восемь катионов без вакансий.",
+    "oh_basis": "Кислород без OH. Заселённости позиций X, Y, Z рассчитаны по модели Grew.",
+    "references": [_DROOP_REFERENCE, *TITANIAN_GARNET["references"],
+                   "https://www.eas.ualberta.ca/eml/files/Garnet_nomenclature_2013_formatted.pdf#page=54"],
+    "independent_benchmarks": ["Grew et al. (2013), appendix Tables 5–6, MCO4, iron recombined by mass"],
+}
 SPINEL_DROOP = _droop_definition(SPINEL, "Шпинель 4 O с оценкой Fe³⁺ по Droop", 3,
                                   "Droop (1987), Table 3, pleonaste; rescaled from 32 O",
                                   positive_groups=[])
@@ -471,8 +493,11 @@ def calculate_mineral_formula(values, method):
     garnet_sites = method["end_member_rules"].get("garnet_sites")
     if method.get("reject_unresolved_iron") and {"FeOt", "Fe2O3t"} & values.keys():
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для эпидота укажите форму железа; суммарное Fe не делится по валентностям.")
-    if garnet_sites and {"FeOt", "Fe2O3t"} & values.keys():
+    total_iron = {"FeOt", "Fe2O3t"} & values.keys()
+    if garnet_sites and "droop_ideal_cations" not in method and total_iron:
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
+    if garnet_sites and total_iron and (len(total_iron) > 1 or {"FeO", "Fe2O3"} & values.keys()):
+        raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для расчёта выберите одну форму суммарного железа или раздельные FeO и Fe₂O₃.")
     if "FeOt" in values and {"FeO", "Fe2O3"} & values.keys():
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Выберите либо суммарное железо, либо раздельно заданные формы.")
     required = set(method["required_components"])
@@ -493,9 +518,18 @@ def calculate_mineral_formula(values, method):
             raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
                                      "Нужен хотя бы один положительный компонент: " + ", ".join(alternatives) + ".")
     result = normalize_oxide_formula(values, method)
-    if garnet_sites:
-        return _titanian_garnet_sites(result, garnet_sites)
     if "droop_ideal_cations" in method and not _partition_iron_by_droop(result, method):
+        if garnet_sites:
+            raise ImportCommandError("FORMULA_OUTSIDE_MODEL",
+                                     "Баланс заряда требует Fe³⁺ вне диапазона от нуля до суммарного железа.",
+                                     result["droop_diagnostics_apfu"])
+        return result
+    if garnet_sites:
+        result = _titanian_garnet_sites(result, garnet_sites)
+        if total_iron and "site_occupancy_apfu" not in result:
+            raise ImportCommandError("FORMULA_OUTSIDE_MODEL",
+                                     "Сумма оксидов или заселённость позиций X, Y, Z вне области модели.",
+                                     {"warnings": result["warnings"]})
         return result
     apfu = result["apfu"]
     rules = method["end_member_rules"]
