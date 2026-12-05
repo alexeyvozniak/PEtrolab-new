@@ -25,12 +25,22 @@ const droopDiagnosticLabels = {
   'unconstrained_Fe3+': 'Оценка Fe³⁺ до проверки', normalized_total_Fe: 'Суммарное Fe после нормировки',
 };
 
+function formulaWarning({ kind, field, missing_species, raw_token, effective_value, rule }) {
+  if (kind === 'below_detection_substitution') {
+    const reason = rule === 'half_limit' ? 'половина указанного предела' : 'предел не указан';
+    return field + ': ' + raw_token + ' → ' + number.format(effective_value) + ' мас.% (' + reason + ')';
+  }
+  return (diagnosticLabels[field] || field) + (missing_species?.length ? ' · ' + missing_species.join(', ') : '');
+}
+
 function FormulaBatchResult({ result }) {
   const [limit, setLimit] = useState(20);
   const rejected = result.rows.length - result.eligible_count;
+  const adjusted = result.rows.filter((row) => row.warnings?.some((warning) => warning.kind === 'below_detection_substitution')).length;
   const rows = [...result.rows.filter((row) => row.error), ...result.rows.filter((row) => !row.error)];
   return <>
     <p role="status">Готово к подтверждению · {result.eligible_count} из {result.rows.length}{rejected > 0 && ` · Без расчёта ${rejected}`}</p>
+    {adjusted > 0 && <p>Анализов с подстановкой: {adjusted}. Исходные значения не изменены.</p>}
     {result.replacement_count > 0 && <p>Будут заменены подтверждения в черновике · {result.replacement_count}</p>}
     <details open={rejected > 0 || undefined}>
       <summary>Результаты по анализам</summary>
@@ -43,7 +53,7 @@ function FormulaBatchResult({ result }) {
           </p>)}
         </> : <>
           <p>APFU · {Object.entries(row.apfu).map(([field, value]) => `${field} ${number.format(value)}`).join(' · ')}</p>
-          {row.warnings.map(({ kind, field, missing_species }) => <p key={`${kind}:${field}`}>{diagnosticLabels[field] || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
+          {row.warnings.map((warning) => <p key={warning.kind + ":" + warning.field}>{formulaWarning(warning)}</p>)}
         </>}
       </div>)}
       {rows.length > limit && <button type="button" onClick={() => setLimit((count) => count + 20)}>Показать ещё · осталось {rows.length - limit}</button>}
@@ -52,11 +62,15 @@ function FormulaBatchResult({ result }) {
 }
 
 function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept, onClose }) {
-  const [methodId, setMethodId] = useState('');
+  const [baseMethodId, setBaseMethodId] = useState('');
+  const [useDetectionLimits, setUseDetectionLimits] = useState(false);
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const detectionLimitMethod = methods.find((item) => item.method_id === baseMethodId + '.bdl');
+  const methodId = useDetectionLimits && detectionLimitMethod ? detectionLimitMethod.method_id : baseMethodId;
   const method = methods.find((item) => item.method_id === methodId);
+  const quantitative = method?.required_components.filter((field) => !method.detection_limit_policy?.eligible_components.includes(field)) ?? [];
   const batch = Array.isArray(selection);
   const iron = record?.measurements.filter((item) => item.reported_fe_form) ?? [];
   async function calculate(event) {
@@ -83,22 +97,34 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
   ].filter(([, values]) => values && Object.keys(values).length);
   return <form aria-label={batch ? 'Предпросмотр формул для выделения' : 'Предпросмотр формулы'} className="mineral-formula-preview" onSubmit={calculate}>
     {batch && <b>Выбрано анализов · {selection.length}</b>}
-    <label>Метод пересчёта<select value={methodId} disabled={busy || pending} onChange={(event) => {
-      setMethodId(event.target.value);
+    <label>Метод пересчёта<select value={baseMethodId} disabled={busy || pending} onChange={(event) => {
+      setBaseMethodId(event.target.value);
       setResult(null);
       setError('');
     }}>
       <option value="">Выберите метод</option>
-      {methods.map((item) => <option key={item.method_id} value={item.method_id}>{item.name}</option>)}
+      {methods.filter((item) => !item.detection_limit_policy).map((item) => <option key={item.method_id} value={item.method_id}>{item.name}</option>)}
     </select></label>
+    {detectionLimitMethod && <label><input type="checkbox" checked={useDetectionLimits} disabled={busy || pending} onChange={(event) => {
+      setUseDetectionLimits(event.target.checked);
+      setResult(null);
+      setError('');
+    }} /> Учитывать значения ниже предела обнаружения</label>}
     {method && <p>Версия {method.version} · {method.pcr_model ? 'PCR, модельная оценка' : method.oxygen_basis ? `${method.oxygen_basis} O` : `${method.cation_basis} кат.`}</p>}
-    {method && <details key={methodId} open={Boolean(method.pcr_model) || method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
+    {method && <details key={methodId} open={Boolean(method.pcr_model || method.detection_limit_policy) || method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
       <p>{method.required_components.join(' · ')} · {method.input_unit}</p>
       {method.droop_ideal_cations != null ? <>
         <p>Для оценки Fe³⁺ по Droop нужен FeOt — суммарное железо, выраженное как FeO.</p>
         <p>Целевая сумма — {method.droop_ideal_cations} катионов. Модель предполагает заполненные позиции, кислород как единственный анион и Fe как единственный элемент переменной валентности.</p>
       </> : <p>{method.iron_policy}</p>}
       <p>{method.oh_basis}</p>
+      {method.detection_limit_policy && <>
+        <p>Только для расчёта: bdl без порога = 0, а &lt;число = половина порога. Пустые ячейки и «не определено» не заменяются.</p>
+        {quantitative.length > 0 && <p>Нужны числовые значения: {quantitative.join(' · ')}.</p>}
+        {method.detection_limit_policy.positive_measured_groups?.map((group) => <p key={group.join(',')}>
+          Хотя бы одно положительное измерение без подстановки: {group.join(' / ')}.
+        </p>)}
+      </>}
       {iron.map(({ source_cell, field, raw_token, unit, reported_fe_form }) => <p key={source_cell}>
         {source_cell} · {field} · {raw_token ?? 'пусто'} {unit}
         {reported_fe_form === 'unresolved' ? ' · форма Fe не определена' : reported_fe_form !== field && ` · форма в источнике ${reported_fe_form}`}
@@ -122,8 +148,8 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
       {series.map(([label, values]) => <section key={label}><b>{label}</b><dl>
         {Object.entries(values).map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{number.format(value)}</dd></div>)}
       </dl></section>)}
-      {result.preview.warnings.map(({ field, missing_species }) =>
-        <p key={field}>{diagnosticLabels[field] || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
+      {result.preview.warnings.map((warning) =>
+        <p key={warning.kind + ":" + warning.field}>{formulaWarning(warning)}</p>)}
       {result.preview.droop_diagnostics_apfu && <details><summary>Проверка допущений Droop, APFU</summary><dl>
         {Object.entries(result.preview.droop_diagnostics_apfu).map(([field, value]) => <div key={field}>
           <dt>{droopDiagnosticLabels[field] || field}</dt><dd>{number.format(value)}</dd>

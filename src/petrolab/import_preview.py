@@ -689,10 +689,15 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
     return {"source_fingerprint": inspection.fingerprint, "sections": normalized_sections, "warnings": []}
 
 
+_UNQUANTIFIED_DETECTION_LIMIT = frozenset({
+    "bdl", "b.d.l.", "<dl", "<dl>", "<lod", "<lod>", "<по", "<п.о.",
+})
+
+
 def _qualifier(token: str | None) -> tuple[str | None, float | None]:
     if token is None or not token.strip():
         return "missing", None
-    match = re.fullmatch(r"\s*<\s*((?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)\s*", token)
+    match = re.fullmatch(r"\s*(?:<=|<|≤)\s*((?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)\s*", token)
     if match:
         numeric_token = match.group(1).replace(",", ".")
         limit = float(numeric_token)
@@ -700,7 +705,7 @@ def _qualifier(token: str | None) -> tuple[str | None, float | None]:
         mantissa = re.split(r"[eE]", numeric_token, maxsplit=1)[0]
         underflow = limit == 0 and any(char in "123456789" for char in mantissa)
         return "below_detection_limit", limit if math.isfinite(limit) and not underflow else None
-    if token.strip().lower() in {"<dl", "<dl>", "bdl"}:
+    if "".join(token.casefold().split()) in _UNQUANTIFIED_DETECTION_LIMIT:
         return "below_detection_limit", None
     return None, None
 

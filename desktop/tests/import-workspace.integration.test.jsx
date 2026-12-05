@@ -2588,3 +2588,79 @@ test("statistics reviews mixed domains before clustering and preserves saved clu
   expect(zip.includes(Buffer.from("manifest.json"))).toBe(true);
   expect(zip.includes(Buffer.from("data/derived_values.csv"))).toBe(true);
 }, 20000);
+
+test("Li PCR below-detection variant shows substitutions and persists original values", async () => {
+  const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),Al2O3 (wt.%),Cr2O3 (wt.%),FeOt (wt.%),MnO (wt.%),MgO (wt.%),BaO (wt.%),CaO (wt.%),Na2O (wt.%),K2O (wt.%),F (wt.%),Cl (wt.%)\n"
+    + 'Mica1,38.2,2.3,14.4,0.86,6.47,0.047,21.82,0.20,0.038,0.76,9.53,"<0,02",bdl\n';
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("2 · Проверить минералы"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const formula = within(await screen.findByRole("form", { name: "Предпросмотр формулы" }));
+  const method = "formula.biotite.li2020.pcr.bdl";
+  await user.selectOptions(formula.getByRole("combobox"), "formula.biotite.li2020.pcr");
+  await user.click(formula.getByRole("checkbox", { name: "Учитывать значения ниже предела обнаружения" }));
+  await user.click(formula.getByRole("button", { name: "Рассчитать", exact: true }));
+  await formula.findByText("F: <0,02 → 0,01 мас.% (половина указанного предела)");
+  await formula.findByText("Cl: bdl → 0 мас.% (предел не указан)");
+  await user.click(formula.getByRole("button", { name: "Принять расчёт" }));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const [run] = (await invokePetrolab("formula.runs.list", database)).result;
+  const saved = (await invokePetrolab("formula.run.open", { ...database, run_id: run.id })).result;
+  expect(saved).toMatchObject({ status: "current", method_id: method });
+  expect(saved.result_manifest.warnings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: "below_detection_substitution", field: "F", effective_value: 0.01 }),
+    expect.objectContaining({ kind: "below_detection_substitution", field: "Cl", effective_value: 0 }),
+  ]));
+  const [analysis] = (await invokePetrolab("project.analyses.list", database)).result.analyses;
+  expect(analysis.measurements.F).toMatchObject({ raw_token: "<0,02", detection_limit: 0.02 });
+  expect(analysis.measurements.Cl.raw_token).toBe("bdl");
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);
+
+test("detection limit toggle enables olivine in batch without accepting unmeasured rows", async () => {
+  const raw = "Analysis,Mineral,SiO2 (wt.%),MgO (wt.%),FeO (wt.%)\nA1,olivine,42,57,bdl\nA2,olivine,42,<0.04,bdl\nA3,olivine,41,52,5\n";
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("2 · Проверить минералы"));
+  await user.click(await enabledButton("Выделить строку 2"));
+  await user.keyboard("{Shift>}");
+  await user.click(await enabledButton("Выделить строку 4"));
+  await user.keyboard("{/Shift}");
+  await user.click(await enabledButton("Рассчитать формулы · 3"));
+  const form = within(await screen.findByRole("form", { name: "Предпросмотр формул для выделения" }));
+  await user.selectOptions(form.getByRole("combobox"), "formula.olivine.4o");
+  await user.click(form.getByRole("button", { name: "Рассчитать", exact: true }));
+  await form.findByText("Готово к подтверждению · 1 из 3 · Без расчёта 2");
+  await user.click(form.getByRole("checkbox", { name: "Учитывать значения ниже предела обнаружения" }));
+  expect(form.queryByText("Готово к подтверждению · 1 из 3 · Без расчёта 2")).toBeNull();
+  await user.click(form.getByRole("button", { name: "Рассчитать", exact: true }));
+  await form.findByText("Готово к подтверждению · 2 из 3 · Без расчёта 1");
+  await form.findByText("Анализов с подстановкой: 1. Исходные значения не изменены.");
+  await form.findByText("FeO: bdl → 0 мас.% (предел не указан)");
+  await user.click(form.getByRole("button", { name: "Принять расчёты · 2" }));
+  await user.click(await enabledButton("Сохранить импорт в проект"));
+  await screen.findByRole("heading", { name: "Анализы" });
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const runs = (await invokePetrolab("formula.runs.list", database)).result;
+  expect(runs.map(({ analysis_label, method_id }) => [analysis_label, method_id]).sort()).toEqual([
+    ["A1", "formula.olivine.4o.bdl"], ["A3", "formula.olivine.4o.bdl"],
+  ]);
+  const saved = (await invokePetrolab("formula.run.open", {
+    ...database, run_id: runs.find(({ analysis_label }) => analysis_label === "A1").id,
+  })).result;
+  expect(saved).toMatchObject({ status: "current" });
+  expect(saved.result_manifest.warnings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: "below_detection_substitution", field: "FeO", raw_token: "bdl" }),
+  ]));
+  expect(await readFile(second, "utf8")).toBe(raw);
+}, 20000);
