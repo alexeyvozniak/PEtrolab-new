@@ -1,0 +1,153 @@
+{
+  "msiIdenticalToCleanTest": true,
+  "build": {
+    "sha256": "a2443d6289dac8f0b2bcad41e9d560c67372607f02e89c6f6f7df11309db6908",
+    "run_id": "47510823018",
+    "commit": "57901a3e914b78345f6e0eb804293d38df9ce9d3",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal"
+    ]
+  },
+  "queue": {
+    "rolledBack": {
+      "counts": {
+        "source_file": 0,
+        "analysis": 0,
+        "measurement": 0,
+        "import_batch": 0,
+        "source_cell_provenance": 0
+      },
+      "integrity": "ok",
+      "foreign_keys": [],
+      "commits": [],
+      "rows": []
+    },
+    "committed": {
+      "counts": {
+        "source_file": 2,
+        "analysis": 4,
+        "measurement": 8,
+        "import_batch": 2,
+        "source_cell_provenance": 8
+      },
+      "integrity": "ok",
+      "foreign_keys": [],
+      "commits": [
+        "22912ae1-b96c-4361-900b-ea7b44a003a9",
+        "22912ae1-b96c-4361-900b-ea7b44a003a9"
+      ],
+      "rows": [
+        [
+          "queue-a.csv",
+          2,
+          "FeO",
+          "wt.%",
+          "<DL",
+          "below_detection_limit"
+        ],
+        [
+          "queue-a.csv",
+          2,
+          "SiO2",
+          "wt.%",
+          "41",
+          "numeric"
+        ],
+        [
+          "queue-a.csv",
+          3,
+          "FeO",
+          "wt.%",
+          "5",
+          "numeric"
+        ],
+        [
+          "queue-a.csv",
+          3,
+          "SiO2",
+          "wt.%",
+          "42",
+          "numeric"
+        ],
+        [
+          "queue-b.csv",
+          2,
+          "FeO",
+          "wt.%",
+          "6",
+          "numeric"
+        ],
+        [
+          "queue-b.csv",
+          2,
+          "SiO2",
+          "wt.%",
+          "45",
+          "numeric"
+        ],
+        [
+          "queue-b.csv",
+          3,
+          "FeO",
+          "wt.%",
+          "7",
+          "numeric"
+        ],
+        [
+          "queue-b.csv",
+          3,
+          "SiO2",
+          "wt.%",
+          "46",
+          "numeric"
+        ]
+      ]
+    },
+    "restoredSkipDecision": true,
+    "sourcesVerified": [
+      "d895b5b64102a3e18021f3a611adac1a59807d1a66c5ea4d8132a7ec6102cf9c",
+      "6c5d7f545c4d5b784d481cf3cc1c3aa27ac5c42975781c9abc685a7d472d7efc"
+    ],
+    "managedCopiesMatch": true
+  },
+  "upgrade": {
+    "expectedIds": [
+      "3d25bf56-d6ce-448d-9b31-d1f2c70cbf80",
+      "860f409b-9434-4c23-a41d-cb1de2249838",
+      "a9403c6f-e168-4ea4-a8ac-59a8fe2429fa",
+      "d3710838-4a1c-4990-9c40-542180678cdb",
+      "dd877314-3c00-4948-a4b8-805d4ed7d550"
+    ],
+    "expectedLabels": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "panels": [
+      {
+        "kind": "binary",
+        "ids": [
+          "3d25bf56-d6ce-448d-9b31-d1f2c70cbf80",
+          "860f409b-9434-4c23-a41d-cb1de2249838",
+          "a9403c6f-e168-4ea4-a8ac-59a8fe2429fa",
+          "d3710838-4a1c-4990-9c40-542180678cdb",
+          "dd877314-3c00-4948-a4b8-805d4ed7d550"
+        ]
+      },
+      {
+        "kind": "ternary",
+        "ids": [
+          "3d25bf56-d6ce-448d-9b31-d1f2c70cbf80",
+          "860f409b-9434-4c23-a41d-cb1de2249838",
+          "a9403c6f-e168-4ea4-a8ac-59a8fe2429fa",
+          "d3710838-4a1c-4990-9c40-542180678cdb",
+          "dd877314-3c00-4948-a4b8-805d4ed7d550"
+        ]
+      }
+    ]
+  }
+}
