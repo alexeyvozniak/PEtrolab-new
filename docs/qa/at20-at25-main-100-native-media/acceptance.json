@@ -1,0 +1,87 @@
+{
+  "build": {
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "run_id": "47474845260"
+  },
+  "native": {
+    "rows": [
+      {
+        "name": "A1 · K-17",
+        "selected": false
+      },
+      {
+        "name": "S1 · K-17",
+        "selected": false
+      }
+    ],
+    "selectedAnalysis": "A1 · K-17",
+    "reopened": true,
+    "sourceSha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e"
+  },
+  "sampleId": "7e3ba455-1d2f-45f0-82a4-015e61e830b6",
+  "pointId": "523001e7-fc92-4199-968d-472edd7f7771",
+  "analysisIds": [
+    "e9081d70-8a94-4b40-bac8-fcbeb36da6f7",
+    "0eccf77e-34b3-46e3-8449-bf0bd07afb41"
+  ],
+  "analysisRecordsUnchanged": true,
+  "originalExportByteExact": true,
+  "annotations": [
+    {
+      "id": "d5a300bb-6516-4ce5-9b46-2f90166ce691",
+      "position": [
+        124.5,
+        160.25
+      ]
+    },
+    {
+      "id": "7b713d44-4fe0-4c04-b8f3-843de01c8714",
+      "position": [
+        220.0,
+        190.0
+      ]
+    }
+  ],
+  "export": {
+    "version": 2,
+    "media_asset_id": "d9ee9960-2662-46d9-a4a2-ca95e3ba6dfe",
+    "source_sha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+    "annotation_ids": [
+      "7b713d44-4fe0-4c04-b8f3-843de01c8714",
+      "d5a300bb-6516-4ce5-9b46-2f90166ce691"
+    ],
+    "options": {
+      "annotation_ids": [
+        "7b713d44-4fe0-4c04-b8f3-843de01c8714",
+        "d5a300bb-6516-4ce5-9b46-2f90166ce691"
+      ],
+      "calibration": {
+        "reference_length": 50,
+        "reference_pixels": 200,
+        "unit": "µm"
+      },
+      "labels": true,
+      "legend": true,
+      "points": true,
+      "regions": true,
+      "scale_bar": true
+    },
+    "rendered_scale": {
+      "pixels": 160,
+      "length": 40.0,
+      "unit": "µm"
+    },
+    "rendered_legend": {
+      "points": 1,
+      "regions": 1
+    }
+  },
+  "annotatedSha256": "bbc228db4740311b3bcafcfbc4ff0155b71dc43ed16db6cb8210db04694444d7"
+}
