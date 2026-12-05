@@ -1599,7 +1599,7 @@ test("sample groups are previewed by physical column and stored only after confi
 }, 20000);
 
 test("numeric filters distinguish blanks, detection limits and zero without clearing selection", async () => {
-  await writeFile(second, "Analysis,F (wt.%)\nA-ZERO,0\nA-CENSORED,<1\nA-MISSING,\nA-HIGH,10\n");
+  await writeFile(second, "Analysis,F (wt.%)\nA-ZERO,0\nA-CENSORED,<1\nA-BD,b.d.\nA-ND,n.d.\nA-MISSING,\nA-HIGH,10\n");
   queue = [second];
   const user = userEvent.setup();
   render(<App />);
@@ -1609,11 +1609,14 @@ test("numeric filters distinguish blanks, detection limits and zero without clea
   const table = within(await screen.findByRole("table"));
   await user.click(await table.findByRole("checkbox", { name: "Выбрать A-HIGH" }));
   const filter = table.getByRole("textbox", { name: "Фильтр F" });
-  for (const [expression, expected] of [["=0", "A-ZERO"], ["ниже предела", "A-CENSORED"], ["пусто", "A-MISSING"], ["9,5..10", "A-HIGH"]]) {
+  for (const [expression, expected] of [["=0", ["A-ZERO"]], ["ниже предела", ["A-CENSORED", "A-BD"]],
+    ["пусто", ["A-MISSING"]], ["9,5..10", ["A-HIGH"]]]) {
     fireEvent.change(filter, { target: { value: expression } });
-    expect(table.getAllByRole("row")).toHaveLength(expected === "A-HIGH" ? 4 : 3);
-    expect(table.getByText(expected)).toBeTruthy();
-    if (expected === "A-HIGH") expect(table.getByText("Текущий отбор · 1")).toBeTruthy();
+    const selected = expected.includes("A-HIGH");
+    expect(table.getAllByRole("row")).toHaveLength(expected.length + (selected ? 3 : 2));
+    for (const label of expected) expect(table.getByText(label)).toBeTruthy();
+    if (expression === "ниже предела") expect(table.getByText("b.d.")).toBeTruthy();
+    if (selected) expect(table.getByText("Текущий отбор · 1")).toBeTruthy();
     else {
       expect(table.queryByText(/Текущий отбор/)).toBeNull();
       expect(screen.getByText("Скрыто фильтром: 1")).toBeTruthy();

@@ -291,8 +291,9 @@ class ImportHardeningTests(unittest.TestCase):
             self.assertEqual(plan["issues"][0]["row_number"], 2)
 
     def test_tokens_survive_plan_sqlite_and_cell_provenance(self):
-        tokens = ['<0.01', '<1e-3', '<.02', '<DL', 'bdl', 'BDL', 'n.d.', 'N.D.', 'nd', '', '0', 'bad', '1e-999']
-        expected = ['below_detection_limit'] * 6 + ['not_determined'] * 3 + ['missing', 'numeric', 'non_numeric', 'numeric']
+        tokens = ['<0.01', '<1e-3', '<.02', '<DL', 'bdl', 'BDL', 'b.d.', 'B.D.',
+                  'n.d.', 'N.D.', 'nd', '', '0', 'bad', '1e-999']
+        expected = ['below_detection_limit'] * 8 + ['not_determined'] * 3 + ['missing', 'numeric', 'non_numeric', 'numeric']
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "tokens.csv"
             source.write_text('Analysis,F (wt.%)\n' + ''.join(f'A{i},{token}\n' for i, token in enumerate(tokens)), encoding="utf-8")
