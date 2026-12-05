@@ -1,0 +1,102 @@
+{
+  "build": {
+    "sha256": "a2443d6289dac8f0b2bcad41e9d560c67372607f02e89c6f6f7df11309db6908",
+    "run_id": "47510823018",
+    "commit": "57901a3e914b78345f6e0eb804293d38df9ce9d3",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal"
+    ]
+  },
+  "native": {
+    "scenario": "AT-05 sample grouping packaged Windows window",
+    "selectedSourceSha256": "722c65ed26233afccbe4f48b01abe580f9dbc1be43169f6518ac3ee73b834216",
+    "conflictBlockedWholeDecision": true,
+    "emptyFieldsUnassigned": true,
+    "reopenedAssignments": {
+      "S1": {
+        "name": "K-17",
+        "id": "e4964a55-e425-49ee-abde-b869e170dca3"
+      },
+      "A1": {
+        "name": null,
+        "id": null
+      },
+      "A2": {
+        "name": "North",
+        "id": "54230ab2-908a-472a-ae90-ad15af0b5604"
+      },
+      "A3": {
+        "name": "North",
+        "id": "54230ab2-908a-472a-ae90-ad15af0b5604"
+      },
+      "A4": {
+        "name": "South",
+        "id": "2f384dd6-eb6e-432a-9eac-d4ac78ffe282"
+      },
+      "A5": {
+        "name": null,
+        "id": null
+      }
+    },
+    "sourcesUnchanged": true
+  },
+  "managedSourceCopiesMatch": {
+    "seed.csv": "7c6bdb3672da3392a15affbec1f721e5a4745d16c62a0a52f8cb6e5493852074",
+    "other-source.xlsx": "722c65ed26233afccbe4f48b01abe580f9dbc1be43169f6518ac3ee73b834216"
+  },
+  "rows": {
+    "S1": {
+      "row": 2,
+      "sampleId": "e4964a55-e425-49ee-abde-b869e170dca3",
+      "groupingEvidence": null
+    },
+    "A1": {
+      "row": 2,
+      "sampleId": null,
+      "groupingEvidence": null
+    },
+    "A2": {
+      "row": 3,
+      "sampleId": "54230ab2-908a-472a-ae90-ad15af0b5604",
+      "groupingEvidence": {
+        "block_id": "Sheet:1",
+        "raw_value": "North",
+        "row_number": 3,
+        "sheet_name": "Sheet",
+        "source_column_index": 1,
+        "source_sha256": "722c65ed26233afccbe4f48b01abe580f9dbc1be43169f6518ac3ee73b834216"
+      }
+    },
+    "A3": {
+      "row": 4,
+      "sampleId": "54230ab2-908a-472a-ae90-ad15af0b5604",
+      "groupingEvidence": {
+        "block_id": "Sheet:1",
+        "raw_value": "North",
+        "row_number": 4,
+        "sheet_name": "Sheet",
+        "source_column_index": 1,
+        "source_sha256": "722c65ed26233afccbe4f48b01abe580f9dbc1be43169f6518ac3ee73b834216"
+      }
+    },
+    "A4": {
+      "row": 5,
+      "sampleId": "2f384dd6-eb6e-432a-9eac-d4ac78ffe282",
+      "groupingEvidence": {
+        "block_id": "Sheet:1",
+        "raw_value": "South",
+        "row_number": 5,
+        "sheet_name": "Sheet",
+        "source_column_index": 1,
+        "source_sha256": "722c65ed26233afccbe4f48b01abe580f9dbc1be43169f6518ac3ee73b834216"
+      }
+    },
+    "A5": {
+      "row": 6,
+      "sampleId": null,
+      "groupingEvidence": null
+    }
+  }
+}
