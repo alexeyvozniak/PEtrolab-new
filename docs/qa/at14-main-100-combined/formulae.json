@@ -1,0 +1,68 @@
+{
+  "build": {
+    "run_id": "47474845260",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "status": "clean_install_verified"
+  },
+  "methods": [
+    {
+      "methodId": "formula.baddeleyite.2o",
+      "analysisId": "807d2097-292f-4ddf-9854-ed1230df4313",
+      "runId": "2a274d80-96e8-4a11-a908-b98fc2649c6f",
+      "maximumDeviation": 0.0
+    },
+    {
+      "methodId": "formula.epidote.12_5oeq",
+      "analysisId": "19cfcdbb-56ee-4bd7-b684-3167c0174e83",
+      "runId": "266c3de4-6bac-497d-b314-3d1303ca7761",
+      "maximumDeviation": 2.220446049250313e-16
+    },
+    {
+      "methodId": "formula.barite.4o",
+      "analysisId": "c60b195d-fcd1-4622-a0e4-4fed7b77ba5d",
+      "runId": "56f506a4-2ea7-45e5-9b42-9ba3d0ce9de0",
+      "maximumDeviation": 0.0004664929162000453
+    },
+    {
+      "methodId": "formula.analcime.6o",
+      "analysisId": "832aa064-e69e-4410-ad9b-e61aec8812c5",
+      "runId": "267bf847-16b8-4311-9a21-c6ba5c3934c6",
+      "maximumDeviation": 8.779167635486473e-05
+    },
+    {
+      "methodId": "formula.monazite.4o",
+      "analysisId": "4e34e846-9396-4a4d-b4e5-d1f367006c59",
+      "runId": "77cdf5e3-4929-4a8f-8e9b-9cd2790a4395",
+      "maximumDeviation": 0.0005693726294838941
+    },
+    {
+      "methodId": "formula.xenotime.4o",
+      "analysisId": "fee5e448-0429-4e89-8dde-9b83967f5f0f",
+      "runId": "42994d6e-2c12-45c8-809f-cf94c7384c4d",
+      "maximumDeviation": 0.00043209524458527604
+    },
+    {
+      "methodId": "formula.amphibole.li.free.li2020.pcr",
+      "analysisId": "cbae6ee4-4799-47ee-ad1f-21c7b27616e0",
+      "runId": "fd1a589d-acd1-412f-85b4-a61d085ebd80",
+      "maximumDeviation": 8.881784197001252e-16
+    },
+    {
+      "methodId": "formula.amphibole.li.bearing.li2020.pcr",
+      "analysisId": "22d9387f-b0de-4e7e-860b-57c09aa43368",
+      "runId": "2152f7c9-4e42-4543-bf7c-7aaddca5efd4",
+      "maximumDeviation": 5.329070518200751e-15
+    },
+    {
+      "methodId": "formula.biotite.li2020.pcr",
+      "analysisId": "859c2c5d-01ef-4c2e-be2f-3e444f494f7c",
+      "runId": "2398d623-fe70-4475-bce0-9992bc64636e",
+      "maximumDeviation": 1.7763568394002505e-15
+    }
+  ],
+  "sourcesUnchanged": true,
+  "measurementsUnchanged": true
+}
