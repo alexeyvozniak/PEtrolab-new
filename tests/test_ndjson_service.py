@@ -529,6 +529,43 @@ class NdjsonServiceTests(unittest.TestCase):
             self.assertEqual(call("analysis.query.ids")["result"]["analysis_ids"], list(ids.values()))
             self.assertEqual(source.read_bytes(), original)
 
+    def test_isotope_composition_uses_matching_explicit_units(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "isotopes.csv"
+            source.write_text(
+                "Analysis,87Sr/86Sr [ratio],εNd(t) [epsilon],F [wt.%]\n"
+                "A,0.72,4,3\nB,0.69,6,1\nC,<0.80,<5,0\nD,0.73,2,2\n",
+                encoding="utf-8",
+            )
+            original = source.read_bytes()
+
+            def call(command, **payload):
+                return handle_request({"protocol_version": PROTOCOL_VERSION, "request_id": str(uuid.uuid4()),
+                    "command": command, "payload": {"project_database_path": str(root / "test.sqlite"), **payload}})
+
+            recipe = call("import.recipe.suggest", source_path=str(source))["result"]["recipe"]
+            imported = call("import.plan.apply", source_path=str(source), recipe=recipe)
+            self.assertIn("result", imported, imported)
+            rows = call("analysis.query")["result"]["analyses"]
+            ids = {row["identity"]: row["analysis_id"] for row in rows}
+            for term, expected in (("87Sr/86Sr > 0.7 ratio", ["A", "D"]),
+                                   ("εNd(t) ≥ 4 epsilon", ["A", "B"]),
+                                   ("F > 2 мас.%", ["A"])):
+                with self.subTest(term=term):
+                    self.assertEqual(call("analysis.query.ids", composition=term)["result"]["analysis_ids"],
+                                     [ids[name] for name in expected])
+                    for offset, name in enumerate(expected):
+                        page = call("analysis.query", composition=term, limit=1, offset=offset)["result"]
+                        self.assertEqual(page["total"], len(expected))
+                        self.assertEqual([row["analysis_id"] for row in page["analyses"]], [ids[name]])
+            for term in ("87Sr/86Sr > 0.7 ppm", "87Sr/86Sr > 0.7", "εNd(t) > 4 ratio",
+                         "F [wt.%] > 2 wt.%", "87Sr/86Sr [ratio] > 0.7 ratio"):
+                with self.subTest(term=term):
+                    self.assertEqual(call("analysis.query", composition=term)["error"]["code"],
+                                     "SEARCH_COMPOSITION_INVALID")
+            self.assertEqual(source.read_bytes(), original)
+
     def test_work_plan_rejects_stale_revision_and_keeps_task_identity(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             database = str(Path(directory) / "test-project.sqlite")

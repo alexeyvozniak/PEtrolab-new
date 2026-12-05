@@ -599,6 +599,47 @@ class ImportWorkspaceTests(unittest.TestCase):
         self.assertEqual(block_sample_heading(inspection.sheets[0], first, recipe, inspection.fingerprint)['value'], 'North')
         self.assertIsNone(block_sample_heading(inspection.sheets[0], second, recipe, inspection.fingerprint))
 
+    def test_whitespace_only_excel_rows_do_not_block_workspace_import(self):
+        source = write_xlsx(self.source.parent / 'whitespace.xlsx', {'Mica': [
+            ['Sample', 'Point', 'SiO2', 'F', 'Cl'],
+            [None, None, None, None, '\u00a0'],
+            ['S-1', 'A', 40, ' <DL ', ' '],
+            [' ', None, None, '\t ', None],
+            ['S-1', 'B', 41, 0, None],
+            [None, None, None, None, ' '],
+        ]})
+        original = source.read_bytes()
+        database = self.source.parent / 'whitespace.sqlite'
+        self.current = self.store.command('create', {'project_database_path': str(database),
+            'sources': [{'staged_path': str(source)}]})
+        section = self.current['active']['recipe']['sections'][0]
+        self.assertEqual((section['data_start_row'], section['data_end_row']), (3, 5))
+        # A previous or manual recipe may still include the whitespace at both ends.
+        self.call('apply_decision', decision={'kind': 'sections', 'decisions': [
+            {'block_id': section['block_id'], 'data_start_row': 2, 'data_end_row': 6}]})
+        scope, = self.current['active']['bulk_unit_scopes']
+        self.call('apply_bulk_decision', decision={'kind': 'unit', 'unit': 'wt.%',
+            'bulk_scope_id': scope['bulk_scope_id']})
+        self.assertTrue(self.current['session']['readiness']['ready_to_commit'])
+        self.assertEqual([row['row_number'] for row in self.current['active']['plan']['planned_records']], [3, 5])
+        session = self.current['session']
+        with patch('petrolab.ndjson_service.WORKSPACES', self.store):
+            saved = handle_request({'protocol_version': '1.0', 'request_id': str(uuid.uuid4()),
+                'command': 'import.workspace.commit', 'payload': {'workspace_id': session['workspace_id'],
+                'expected_revision': session['draft_revision']}})
+        self.assertNotIn('error', saved)
+        first, second = list_project_analyses(database)['analyses']
+        first_f = first['measurements']['F']
+        self.assertEqual((first_f['raw_token'], first_f['value_status'], first_f['source_cell']),
+                         (' <DL ', 'below_detection_limit', 'D3'))
+        self.assertEqual(first['measurements']['Cl']['raw_token'], ' ')
+        second_f = second['measurements']['F']
+        self.assertEqual((second_f['raw_token'], second_f['value_status'], second_f['source_cell']),
+                         ('0', 'numeric', 'D5'))
+        self.assertEqual(source.read_bytes(), original)
+        copied, = (database.parent / 'sources').glob('*.xlsx')
+        self.assertEqual(copied.read_bytes(), original)
+
     def test_isolated_sample_codes_partition_two_tables_without_importing_the_heading(self):
         source = write_xlsx(self.source.parent / 'two-samples.xlsx', {'Data': [
             ['19KL23'], ['Analysis', 'SiO2 (wt.%)', 'MgO (wt.%)'], ['A1', 40, 50], ['A2', 41, 49],

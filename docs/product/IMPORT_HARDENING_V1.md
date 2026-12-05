@@ -6,6 +6,8 @@ Fe conversion, mineral assignment or new Sample identity rule is introduced.
 An empty identity after mapping blocks planning readiness and apply. Existing
 source-row recipe identity remains a provenance label, not an invented Sample.
 Both row- and column-oriented records are checked after mapping and exclusions.
+A row or column containing only whitespace is not an Analysis. Whitespace atoms
+are ignored for record presence, not stripped from the raw tokens of real records.
 
 `value_status` records notation: `numeric`, `missing`, `below_detection_limit`,
 `not_determined` (literal n.d./nd, not an assertion of below detection), or

@@ -8,7 +8,7 @@ import re
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
-from .analyte_dictionary import UNIT_PATTERNS, recognize_analyte
+from .analyte_dictionary import UNIT_PATTERNS, recognize_analyte, split_unit
 from .desktop_workflow import _measurement_numeric_value, analysis_identities
 from .import_apply import _id, open_project
 from .import_preview import ImportCommandError
@@ -59,10 +59,13 @@ def _composition_condition(value):
             return None
         match = _COMPOSITION_CONDITION.fullmatch(value)
         if match:
-            analyte = recognize_analyte(match[1].strip())
+            field_text = match[1].strip()
+            _, field_suffix_unit = split_unit(field_text)
+            analyte = recognize_analyte(field_text)
             unit = next((name for name, pattern in UNIT_PATTERNS if re.fullmatch(pattern, match[4], re.I)), None)
             threshold = _measurement_numeric_value({"raw_token": match[3], "qualifier": None, "value_status": "numeric"})
-            if analyte["canonical_field"] and not analyte["unit"] and unit and threshold is not None:
+            if (analyte["canonical_field"] and not field_suffix_unit and unit
+                    and analyte["unit"] in (None, unit) and threshold is not None):
                 return analyte["canonical_field"], unit, _COMPOSITION_OPERATORS[match[2]], threshold
     raise ImportCommandError("SEARCH_COMPOSITION_INVALID", "Укажите компонент, знак сравнения, число и единицу. Пример: F > 2 мас.%.")
 
