@@ -1,0 +1,38 @@
+{
+  "expectedIds": [
+    "8234e79a-161e-40a7-b562-88e74607dade",
+    "93bac6d6-3836-437f-9a72-fe7cab62026e",
+    "b57b8edd-b41d-46ac-ab0f-d0eb10bdeff5",
+    "b6476808-d975-4091-b05b-c0f4f0201172",
+    "f7ebe682-8b23-46b8-98b9-b8916676c576"
+  ],
+  "expectedLabels": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5"
+  ],
+  "panels": [
+    {
+      "kind": "binary",
+      "ids": [
+        "8234e79a-161e-40a7-b562-88e74607dade",
+        "93bac6d6-3836-437f-9a72-fe7cab62026e",
+        "b57b8edd-b41d-46ac-ab0f-d0eb10bdeff5",
+        "b6476808-d975-4091-b05b-c0f4f0201172",
+        "f7ebe682-8b23-46b8-98b9-b8916676c576"
+      ]
+    },
+    {
+      "kind": "ternary",
+      "ids": [
+        "8234e79a-161e-40a7-b562-88e74607dade",
+        "93bac6d6-3836-437f-9a72-fe7cab62026e",
+        "b57b8edd-b41d-46ac-ab0f-d0eb10bdeff5",
+        "b6476808-d975-4091-b05b-c0f4f0201172",
+        "f7ebe682-8b23-46b8-98b9-b8916676c576"
+      ]
+    }
+  ]
+}
