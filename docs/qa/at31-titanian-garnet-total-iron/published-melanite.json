@@ -1,0 +1,140 @@
+{
+  "citation": "https://www.scielo.br/j/bjgeo/a/B7grJsmhwnvr5fVwg5yfXXS/?lang=en",
+  "table": "Table 1, four melanite garnet points",
+  "sourceSha256": "71356831e56df12ccacfd80d13f02bb7542f6d148d462824fc5faf6fd4c904b5",
+  "points": [
+    {
+      "label": "i1.1",
+      "full": "FORMULA_INVALID_MEASUREMENT",
+      "chromiumValueStatus": "non_numeric",
+      "illustrativeSubset": "accepted",
+      "excludedChromium": "b.d.",
+      "ferricFraction": 0.8973967828836165,
+      "ironAPFU": {
+        "Fe2+": 0.1766056681649344,
+        "Fe3+": 1.5446431691362328
+      },
+      "independentlyCalculatedFerricAPFU": 1.5446431691362328,
+      "sites": {
+        "X": 2.989740700505474,
+        "Y": 2.0,
+        "Z": 3.0102592994945256
+      }
+    },
+    {
+      "label": "i.2.1",
+      "full": "FORMULA_INVALID_MEASUREMENT",
+      "chromiumValueStatus": "non_numeric",
+      "illustrativeSubset": "outside scope",
+      "error": {
+        "code": "FORMULA_OUTSIDE_MODEL",
+        "message": "\u0421\u0443\u043c\u043c\u0430 \u043e\u043a\u0441\u0438\u0434\u043e\u0432 \u0438\u043b\u0438 \u0437\u0430\u0441\u0435\u043b\u0451\u043d\u043d\u043e\u0441\u0442\u044c \u043f\u043e\u0437\u0438\u0446\u0438\u0439 X, Y, Z \u0432\u043d\u0435 \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u043c\u043e\u0434\u0435\u043b\u0438.",
+        "details": {
+          "warnings": [
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_X",
+              "value": 2.96043937053587,
+              "range": [
+                2.98,
+                3.02
+              ]
+            },
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Y",
+              "value": 1.9479696816320256,
+              "range": [
+                1.98,
+                2.02
+              ]
+            },
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Z",
+              "value": 3.0915909478321035,
+              "range": [
+                2.98,
+                3.02
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "b.2.1",
+      "full": "FORMULA_INVALID_MEASUREMENT",
+      "chromiumValueStatus": "non_numeric",
+      "illustrativeSubset": "outside scope",
+      "error": {
+        "code": "FORMULA_OUTSIDE_MODEL",
+        "message": "\u0421\u0443\u043c\u043c\u0430 \u043e\u043a\u0441\u0438\u0434\u043e\u0432 \u0438\u043b\u0438 \u0437\u0430\u0441\u0435\u043b\u0451\u043d\u043d\u043e\u0441\u0442\u044c \u043f\u043e\u0437\u0438\u0446\u0438\u0439 X, Y, Z \u0432\u043d\u0435 \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u043c\u043e\u0434\u0435\u043b\u0438.",
+        "details": {
+          "warnings": [
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_X",
+              "value": 2.959584130352945,
+              "range": [
+                2.98,
+                3.02
+              ]
+            },
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Y",
+              "value": 1.8637870070806093,
+              "range": [
+                1.98,
+                2.02
+              ]
+            },
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Z",
+              "value": 3.1766288625664463,
+              "range": [
+                2.98,
+                3.02
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "i.3.2",
+      "full": "FORMULA_INVALID_MEASUREMENT",
+      "chromiumValueStatus": "non_numeric",
+      "illustrativeSubset": "outside scope",
+      "error": {
+        "code": "FORMULA_OUTSIDE_MODEL",
+        "message": "\u0421\u0443\u043c\u043c\u0430 \u043e\u043a\u0441\u0438\u0434\u043e\u0432 \u0438\u043b\u0438 \u0437\u0430\u0441\u0435\u043b\u0451\u043d\u043d\u043e\u0441\u0442\u044c \u043f\u043e\u0437\u0438\u0446\u0438\u0439 X, Y, Z \u0432\u043d\u0435 \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u043c\u043e\u0434\u0435\u043b\u0438.",
+        "details": {
+          "warnings": [
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Y",
+              "value": 1.9303371189795182,
+              "range": [
+                1.98,
+                2.02
+              ]
+            },
+            {
+              "kind": "outside_model_check",
+              "field": "titanian_garnet_Z",
+              "value": 3.0805837722724516,
+              "range": [
+                2.98,
+                3.02
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "sourceAndMeasurementsUnchanged": true
+}
