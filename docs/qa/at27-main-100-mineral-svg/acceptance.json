@@ -1,0 +1,147 @@
+{
+  "build": {
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "8f6a9870c755e2fb120f5c072a76ca1b0e55ca1e66212e487aae76486b8a0e05",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "98f99551e1c9b834da7e3d7ad34571b42705a124",
+    "run_id": "47474845260"
+  },
+  "native": {
+    "plot": [
+      {
+        "kind": "ree_pattern",
+        "reference": "Хондрит C1",
+        "series": [
+          "71faca0e-c973-4673-a339-7664dee21851",
+          "c2fa68bc-3a7a-4a28-a3bc-4ff667d9be1a",
+          "d675bc95-fc45-42a8-bdd9-88f19f809f0c"
+        ]
+      },
+      {
+        "kind": "spider",
+        "reference": "Примитивная мантия",
+        "series": [
+          "71faca0e-c973-4673-a339-7664dee21851",
+          "c2fa68bc-3a7a-4a28-a3bc-4ff667d9be1a",
+          "d675bc95-fc45-42a8-bdd9-88f19f809f0c"
+        ]
+      }
+    ],
+    "sharedSelection": "71faca0e-c973-4673-a339-7664dee21851",
+    "sourceSha256": "e5af8b3a59c2b965cd65ea8674a35d6f17b69dcb68c26b9d073de4aac7547ea4",
+    "zipSha256": "eba6bb50521d13a3906ec51a659c69d187bb5df5813e594fdd048d6ad15dc9cd",
+    "layoutRestored": true,
+    "sourceCopiedByteForByte": true
+  },
+  "coreldraw": {
+    "application": "CorelDRAW",
+    "version": "Версия 23.1.0.389",
+    "sha256": "33e545d0f3da545426faf8a73cc2f709969afdddaac645cde01b210ef0bdec0d",
+    "topLevelGroups": 2,
+    "panels": [
+      {
+        "editableText": [
+          "Отношение к эталону",
+          "Примитивная мантия · Sun и McDonough, 1989",
+          "100",
+          "10",
+          "1",
+          "0.1",
+          "0.01",
+          "0.001",
+          "Lu",
+          "Yb",
+          "Tm",
+          "Er",
+          "Y",
+          "Ho",
+          "Dy",
+          "Tb",
+          "Gd",
+          "Ti",
+          "Eu",
+          "Sm",
+          "Zr",
+          "Nd",
+          "Sr",
+          "Pr",
+          "Ce",
+          "La",
+          "b"
+        ],
+        "shapeTypes": [
+          {
+            "Name": "2",
+            "Count": 54
+          },
+          {
+            "Name": "3",
+            "Count": 28
+          },
+          {
+            "Name": "6",
+            "Count": 27
+          }
+        ],
+        "powerClips": 0
+      },
+      {
+        "editableText": [
+          "Отношение к эталону",
+          "Хондрит C1 · Sun и McDonough, 1989",
+          "100",
+          "10",
+          "1",
+          "0.1",
+          "0.01",
+          "Lu",
+          "Yb",
+          "Tm",
+          "Er",
+          "Ho",
+          "Dy",
+          "Tb",
+          "Gd",
+          "Eu",
+          "Sm",
+          "Nd",
+          "Pr",
+          "Ce",
+          "La",
+          "a"
+        ],
+        "shapeTypes": [
+          {
+            "Name": "2",
+            "Count": 42
+          },
+          {
+            "Name": "3",
+            "Count": 23
+          },
+          {
+            "Name": "6",
+            "Count": 22
+          }
+        ],
+        "powerClips": 0
+      }
+    ]
+  },
+  "publication": {
+    "manifestFilesVerified": 6,
+    "sourceCellsVerified": 54,
+    "normalizationIds": {
+      "panel-a": "sun_mcdonough_1989_c1_v1",
+      "panel-b": "sun_mcdonough_1989_mantle_diagram_v1"
+    },
+    "csvRowsByPanel": {
+      "panel-a": 42,
+      "panel-b": 54
+    }
+  }
+}
