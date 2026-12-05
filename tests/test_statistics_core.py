@@ -69,6 +69,14 @@ class StatisticsCoreTests(unittest.TestCase):
             review = call("statistics.comparison.review", **request)["result"]
             self.assertEqual([group["name"] for group in review["groups"]], [group["name"] for group in groups[:2]])
             self.assertEqual(review["groups"][0]["rows"][2]["observations"][0]["reason"], "censored")
+            self.assertEqual(review["available_counts"], [[2, 3], [3, 3]])
+            preview = review["distribution_previews"][0]
+            self.assertEqual([(bin_["lower"], bin_["upper"]) for bin_ in preview["bins"]],
+                             [(1, 2.25), (2.25, 3.5), (3.5, 4.75), (4.75, 6)])
+            self.assertEqual([bin_["shares"] for bin_ in preview["bins"]],
+                             [[1, 0], [0, 1 / 3], [0, 1 / 3], [0, 1 / 3]])
+            self.assertEqual(preview["maximum_share"], 1)
+            self.assertEqual(call("statistics.runs.list", include_comparisons=True)["result"], [])
             independent = {**request, "independent": True, "review_fingerprint": review["input_fingerprint"]}
             self.assertEqual(call("statistics.comparison.run", **{**independent, "independent": False})["error"]["code"],
                              "STATISTICS_INDEPENDENCE_REQUIRED")
