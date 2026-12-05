@@ -1,0 +1,41 @@
+{
+  "method": "formula.garnet.12o.grew_mco4.droop",
+  "values": {
+    "X.Ca": "2,90654",
+    "X.Fe2+": "0,0434856",
+    "X.Mn": "0,0349677",
+    "X.Na": "0,0150081",
+    "Y.Fe2+": "0,203739",
+    "Y.Fe3+": "0,517238",
+    "Y.Mg": "0,155144",
+    "Y.Ti": "1,06894",
+    "Y.Zr": "0,0549392",
+    "Z.Al": "0,162187",
+    "Z.Fe3+": "0,587799",
+    "Z.Si": "2,25001"
+  },
+  "policy": "Входные компоненты и допущенияSiO2 · TiO2 · CaO · wt.%Fe²⁺ и Fe³⁺ оцениваются по Droop из FeOt или Fe₂O₃t. Исходная форма суммарного железа сохраняется. Модель предполагает Ti⁴⁺, Mn²⁺, 12 O и восемь катионов без вакансий.Кислород без OH. Заселённости позиций X, Y, Z рассчитаны по модели Grew.F2 · FeOt · 18.799761 wt.%",
+  "iron": {
+    "field": "FeOt",
+    "measurement_id": "20bf84e8-2985-414e-80e2-5ea2799d2e06",
+    "raw_token": "18.799761",
+    "unit": "wt.%",
+    "qualifier": null,
+    "detection_limit": null,
+    "value_status": "numeric",
+    "numeric_value": 18.799761,
+    "reported_fe_form": "FeOt",
+    "fe_handling": "strictly_as_reported_no_conversion",
+    "source_header": "FeOt (wt.%)",
+    "source_index": 5,
+    "source_cell": "F2",
+    "measurement_set": null,
+    "method": null
+  },
+  "partition": {
+    "Fe2+": 0.247225000278827,
+    "Fe3+": 1.1050374434518586
+  },
+  "run_id": "197fa105-f386-4024-b8db-e14a19a94e6a",
+  "original_unchanged": true
+}

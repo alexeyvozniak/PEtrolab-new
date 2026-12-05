@@ -94,7 +94,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
     {method && <p>Версия {method.version} · {method.pcr_model ? 'PCR, модельная оценка' : method.oxygen_basis ? `${method.oxygen_basis} O` : `${method.cation_basis} кат.`}</p>}
     {method && <details key={methodId} open={Boolean(method.pcr_model) || method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
       <p>{method.required_components.join(' · ')} · {method.input_unit}</p>
-      {method.droop_ideal_cations != null ? <>
+      {method.droop_ideal_cations != null && !method.components?.Fe2O3t ? <>
         <p>Для оценки Fe³⁺ по Droop нужен FeOt — суммарное железо, выраженное как FeO.</p>
         <p>Целевая сумма — {method.droop_ideal_cations} катионов. Модель предполагает заполненные позиции, кислород как единственный анион и Fe как единственный элемент переменной валентности.</p>
       </> : <p>{method.iron_policy}</p>}

@@ -10,7 +10,8 @@ from petrolab.import_apply import apply_import_plan
 from petrolab.import_preview import ImportCommandError, value_status
 from petrolab.mineral_formulae import (
     AMPHIBOLE, APATITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
-    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
+    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP,
+    TITANIAN_GARNET, TITANIAN_GARNET_DROOP,
     TITANITE, ZIRCON,
     calculate_mineral_formula,
 )
@@ -19,9 +20,59 @@ from petrolab.ndjson_service import handle_request
 
 _MCO4 = dict(SiO2=26.16, TiO2=16.52, ZrO2=1.31, Al2O3=1.60, Fe2O3=17.07,
              FeO=3.44, MnO=0.48, MgO=1.21, CaO=31.54, Na2O=0.09)
+_MCO4_NON_IRON = {oxide: value for oxide, value in _MCO4.items() if oxide not in {"FeO", "Fe2O3"}}
+_FE_O_MASS = 71.844
+_FE2_O3_MASS = 159.687
+_MCO4_TOTAL_IRON = {
+    "FeOt": 3.44 + 17.07 * (2 * _FE_O_MASS / _FE2_O3_MASS),
+    "Fe2O3t": 17.07 + 3.44 * (_FE2_O3_MASS / (2 * _FE_O_MASS)),
+}
 
 
 class MineralFormulaTests(unittest.TestCase):
+    def test_titanian_garnet_total_iron_recovers_mco4_and_preserves_input_basis(self):
+        baseline = None
+        for field, raw in _MCO4_TOTAL_IRON.items():
+            with self.subTest(field=field):
+                composition = {**_MCO4_NON_IRON, field: raw}
+                measurements = [
+                    {"field": oxide, "unit": "wt.%", "raw_token": str(value), "value_status": "numeric",
+                     "qualifier": None, "method": "EPMA", "measurement_set": "main", "source_cell": f"{number}:2",
+                     "reported_fe_form": oxide if oxide == field else None}
+                    for number, (oxide, value) in enumerate(composition.items(), 1)
+                ]
+                review = review_import_formula({"preview_id": "MCO4", "measurements": measurements},
+                                               TITANIAN_GARNET_DROOP["method_id"])
+                result = review["preview"]
+                self.assertEqual(review["measurements"][-1]["reported_fe_form"], field)
+                self.assertEqual(review["measurements"][-1]["raw_token"], str(raw))
+                self.assertEqual(result["warnings"], [])
+                for species, expected in {"Fe2+": 0.24744, "Fe3+": 1.10484}.items():
+                    self.assertAlmostEqual(result["iron_partition_apfu"][species], expected, delta=0.001)
+                for species, expected in {"Y.Ti": 1.069, "Z.Fe3+": 0.588, "X.Fe2+": 0.043}.items():
+                    self.assertAlmostEqual(result["site_occupancy_apfu"][species], expected, delta=0.001)
+                for site, expected in {"X": 3, "Y": 2, "Z": 3}.items():
+                    self.assertAlmostEqual(result["site_sum_apfu"][site], expected, delta=0.001)
+                if baseline is not None:
+                    for field_name, expected in baseline["apfu"].items():
+                        self.assertAlmostEqual(result["apfu"][field_name], expected, delta=1e-10)
+                baseline = result
+
+    def test_titanian_garnet_total_iron_refuses_incompatible_analyses(self):
+        for extra, code in (
+            ({"FeO": 3.44}, "FORMULA_UNRESOLVED_IRON"),
+            ({"Fe2O3t": 20}, "FORMULA_UNRESOLVED_IRON"),
+            ({"H2O": 0.3}, "FORMULA_UNSUPPORTED_COMPONENTS"),
+            ({"FeOt": "<0.01"}, "FORMULA_INVALID_MEASUREMENT"),
+        ):
+            composition = {**_MCO4_NON_IRON, "FeOt": _MCO4_TOTAL_IRON["FeOt"], **extra}
+            with self.subTest(extra=extra), self.assertRaises(ImportCommandError) as error:
+                calculate_mineral_formula(composition, TITANIAN_GARNET_DROOP)
+            self.assertEqual(error.exception.code, code)
+        with self.assertRaises(ImportCommandError) as outside:
+            calculate_mineral_formula({**_MCO4_NON_IRON, "FeOt": 0.1}, TITANIAN_GARNET_DROOP)
+        self.assertEqual(outside.exception.code, "FORMULA_OUTSIDE_MODEL")
+
     def test_titanian_garnet_grew_appendix_matches_published_site_allocation(self):
         result = calculate_mineral_formula(_MCO4, TITANIAN_GARNET)
         expected = {"X.Ca": 2.907, "X.Mn": 0.035, "X.Na": 0.015, "X.Fe2+": 0.043,
