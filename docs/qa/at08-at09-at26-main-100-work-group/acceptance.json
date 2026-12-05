@@ -1,0 +1,117 @@
+{
+  "scenario": "AT-26",
+  "artifact": {
+    "sha256": "a2443d6289dac8f0b2bcad41e9d560c67372607f02e89c6f6f7df11309db6908",
+    "run_id": "47510823018",
+    "commit": "57901a3e914b78345f6e0eb804293d38df9ce9d3",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal"
+    ]
+  },
+  "scope": {
+    "mineral": "apatite",
+    "source": "https://doi.org/10.1234/qa-north"
+  },
+  "visiblePage": [
+    "d2d9a7a5-0105-4f24-9149-d2014b941d3d",
+    "6a0b297e-58bf-434a-80a5-264e4910d941",
+    "d2ded517-4b74-48c8-922d-4b8ecdf28c8b",
+    "f0bf3cce-f8cb-4fbb-bc93-672decad07c4",
+    "85262dcf-e642-420a-8779-b28666cde7c5",
+    "6cfe534d-324a-475f-ae81-4e3b792ee73e",
+    "a99a1663-20d8-40bd-ad1c-e64b4d1b24f0",
+    "4d0131b2-a920-46f4-89a5-fdf315026003",
+    "a29c42f7-4908-4cdb-a52f-34217062ae80",
+    "a04e4654-c45d-4b34-95de-1e63de2fb758"
+  ],
+  "entireSearchResult": [
+    "d2d9a7a5-0105-4f24-9149-d2014b941d3d",
+    "6a0b297e-58bf-434a-80a5-264e4910d941",
+    "d2ded517-4b74-48c8-922d-4b8ecdf28c8b",
+    "f0bf3cce-f8cb-4fbb-bc93-672decad07c4",
+    "85262dcf-e642-420a-8779-b28666cde7c5",
+    "6cfe534d-324a-475f-ae81-4e3b792ee73e",
+    "a99a1663-20d8-40bd-ad1c-e64b4d1b24f0",
+    "4d0131b2-a920-46f4-89a5-fdf315026003",
+    "a29c42f7-4908-4cdb-a52f-34217062ae80",
+    "a04e4654-c45d-4b34-95de-1e63de2fb758",
+    "03a6e58b-3c64-4112-9206-3edce0a2f640",
+    "0caf6472-9649-47de-bc34-bcb8cf8d5105",
+    "759e307f-ab65-4ca4-87ca-98064006d93f",
+    "d9ef617c-b529-46ce-8bb7-393c78ded859",
+    "1303f3b7-839c-4925-90de-14e7bf79e6e8",
+    "6e1778a7-179d-4f06-9985-8f09697d0022",
+    "f9b5b9a7-1d71-4129-836e-b9d352fbe17e",
+    "d7691749-4173-46b2-9d13-e2033dc45ed9",
+    "9d048c9b-e9c4-4233-be76-5dd68a9941b5",
+    "b5c7b813-59cb-48c7-b6d8-7a75e68ce2dd",
+    "b1287fbc-f15d-4990-8cd1-9880ecc381c0",
+    "d7f86e5a-9356-4ed2-b213-6973b3c019fb",
+    "75ac9dfd-8572-4b3d-b1cc-909d2d1cdae9",
+    "107b595d-3b21-4fc3-8a89-b595755bc493",
+    "97fd762a-1fa0-42c1-acb0-622693565eda",
+    "2a69c04b-b498-4594-bcf6-c23f866002a2",
+    "884592c3-4507-43ba-84a7-202f82ff5442",
+    "e1223ea6-2851-4d2d-ba3e-b5c90c1d7a45",
+    "5099329a-dfc0-4fa2-b64e-be9172f9131f",
+    "f0188ba5-983e-48c6-bd5d-b427299b7050",
+    "a61e116d-b28b-4afe-906f-9f376166dacb",
+    "3aa2a47a-8d91-4073-9e5b-937d4d22d92e",
+    "4e8e68d3-5db6-4eec-81b0-8ec4c2dd5d89",
+    "d73e0968-f330-4c80-a737-3ea69d592821"
+  ],
+  "unaffectedAnalysisIds": [
+    "259bdf64-90b7-48dd-be63-bfe8b885618f",
+    "4bc6b570-da94-41cb-a8cd-a8da5c6e65d2"
+  ],
+  "keyboardSelectionDistinction": "Search marks remained separate from Selection during both saves",
+  "sourceFilesUnchanged": true,
+  "restoredGroupPlottedExactly": true,
+  "visibilityRestoredWithoutChangingSelection": true,
+  "sourceSha256": {
+    "primary.csv": "79fcbbf7060f4b9fd4ee3add9b022a5ce6d583a86211388d2552905b567439af",
+    "neighbor.csv": "e7c93fcf3d28b54b3270c2ee0b3d0b012dec75d650cbca2154268488524f42ed"
+  },
+  "unchangedRows": {
+    "analysis": 36,
+    "measurement": 72,
+    "source_cell_provenance": 72,
+    "analysis_import_semantics": 36
+  },
+  "workGroupIds": {
+    "Native first page": "73dcba6d-5df1-4797-85bd-ba2406cb4ed5",
+    "Native all four pages": "18625289-abbc-4645-a08e-4981a6f9fab5"
+  },
+  "packagedPlotZoom": {
+    "full": [
+      "0 0 460 280",
+      "0 0 460 280"
+    ],
+    "zoomed": [
+      "45.95027027027027 27.84925348282178 368 224",
+      "0 0 460 280"
+    ],
+    "panned": [
+      "26.058378378378382 39.784647832602545 368 224",
+      "0 0 460 280"
+    ],
+    "selected": [
+      [
+        "28724de4-3527-4a48-8571-1c77b05bb8c2",
+        "4bd6f8b5-91c9-483c-882e-4ae56d7296dd",
+        "4fdfc9b6-b402-4b44-b491-3a0e26ebad9d",
+        "69db2d35-916a-4480-94c9-440416edb662",
+        "ce60353c-f3b8-468c-bf40-ea1b40350dc4"
+      ],
+      [
+        "28724de4-3527-4a48-8571-1c77b05bb8c2",
+        "4bd6f8b5-91c9-483c-882e-4ae56d7296dd",
+        "4fdfc9b6-b402-4b44-b491-3a0e26ebad9d",
+        "69db2d35-916a-4480-94c9-440416edb662",
+        "ce60353c-f3b8-468c-bf40-ea1b40350dc4"
+      ]
+    ]
+  }
+}
