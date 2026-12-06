@@ -1,7 +1,14 @@
+.workspace:has(> .analyses-workspace) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
 .analyses-workspace {
   position: relative;
+  flex: 1;
   min-width: 0;
-  min-height: calc(100vh - 76px);
+  min-height: 0;
   display: grid;
   grid-template-columns: 220px minmax(520px, 1fr) 330px;
   grid-template-rows: minmax(0, 1fr);

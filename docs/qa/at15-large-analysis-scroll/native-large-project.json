@@ -1,0 +1,33 @@
+{
+  "candidate": {
+    "build": "native development"
+  },
+  "results": {
+    "first": {
+      "points": 500,
+      "renderedRows": 29,
+      "width": 1440,
+      "height": 977,
+      "docWidth": 1440,
+      "previewCount": 2,
+      "scrollHeight": 712,
+      "loadMoreBottom": 967
+    },
+    "next": {
+      "points": 1000,
+      "renderedRows": 42,
+      "width": 1440,
+      "height": 977,
+      "docWidth": 1440,
+      "previewCount": 2,
+      "scrollHeight": 712,
+      "loadMoreBottom": 967
+    },
+    "scrolled": {
+      "label": "Выбрать A0000029",
+      "pageTop": 0
+    }
+  },
+  "projectSha256": "ad85ea0c2ee5ce404b72805339ec73d64206877e021b6c265adc57183a4f086f",
+  "sourceSha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592"
+}
