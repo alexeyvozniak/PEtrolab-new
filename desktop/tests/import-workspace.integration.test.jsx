@@ -1650,7 +1650,9 @@ test("sample overview and the project thin-section list open the intended image 
   const user = userEvent.setup();
   render(<App />);
   await user.click(await enabledButton("Образцы"));
-  await screen.findByRole("img", { name: "Снимок образца" });
+  const fieldPreview = await screen.findByRole("img", { name: "Снимок образца" });
+  expect(fieldPreview.closest(".media-with-points")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Точки снимка" })).toBeNull();
   const groups = within(screen.getByRole("group", { name: "Категории изображений" }));
   expect(groups.getByRole("button", { name: "Полевые фото · 1", pressed: true })).toBeTruthy();
   expect(screen.queryByText("thin-section.png")).toBeNull();
@@ -2119,7 +2121,8 @@ test("saves a thin section point placed at 20× and reopens its original area af
   await user.click(await enabledButton("Шлифы"));
   await user.click(await screen.findByText("TS1", { exact: true }));
   await user.click(await enabledButton("Открыть"));
-  const point = await enabledButton("P-07");
+  const points = within(await screen.findByRole("region", { name: "Точки снимка" }));
+  const point = points.getByRole("button", { name: "P-07" });
   mockGeometry();
   await user.click(point);
   expect(screen.getByRole("slider", { name: "Масштаб изображения" }).value).toBe("2000");
