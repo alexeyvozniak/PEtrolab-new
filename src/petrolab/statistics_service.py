@@ -10,7 +10,7 @@ import numpy as np
 from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError
-from .plot_data import _axis_key, _selection
+from .plot_data import _axis_key, _histogram, _selection
 from .statistics_core import (
     EXACT_RANK_ALLOCATION_LIMIT, MIN_ASYMPTOTIC_GROUP_SIZE,
     compare_independent_samples, fit_kmeans, five_number_summary, holm_adjust, pca_projection,
@@ -206,7 +206,25 @@ def _comparison_review(connection, work_group_ids, features):
 def review_group_comparison(database_path, work_group_ids, features):
     with closing(open_project(database_path)) as connection:
         connection.execute("BEGIN")
-        return _comparison_review(connection, work_group_ids, features)
+        review = _comparison_review(connection, work_group_ids, features)
+    previews = []
+    for index, counts in enumerate(review["available_counts"]):
+        points = [
+            {"values": [value], "source_id": str(group_index), "analysis_id": row["analysis_id"]}
+            for group_index, group in enumerate(review["groups"])
+            for row in group["rows"]
+            if (value := row["observations"][index]["value"]) is not None
+        ]
+        bars, _ = _histogram(points)
+        bins = []
+        for bar in bars:
+            shares = [0.0, 0.0]
+            for series in bar["series"]:
+                group_index = int(series["source_id"])
+                shares[group_index] = len(series["analysis_ids"]) / counts[group_index]
+            bins.append({**{key: bar[key] for key in ("lower", "upper", "left", "right")}, "shares": shares})
+        previews.append({"bins": bins, "maximum_share": max((max(bin_["shares"]) for bin_ in bins), default=0)})
+    return {**review, "distribution_previews": previews}
 
 
 def run_group_comparison(database_path, work_group_ids, features, review_fingerprint, independent):

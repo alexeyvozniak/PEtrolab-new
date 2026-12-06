@@ -5,6 +5,9 @@
 .statistics-steps [aria-current="step"] { border-color: #356349; color: #24543d; font-weight: 650; }
 .statistics-task, .statistics-review, .statistics-result { display: grid; gap: 10px; margin-top: 9px; align-items: start; }
 .statistics-task { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.statistics-comparison-method { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1.2fr); }
+.statistics-card .statistics-preview-legend { list-style: none; padding: 0; }
+.statistics-preview-legend li { border-inline-start: 4px solid; padding-inline-start: 8px; margin-block: 4px; }
 .statistics-review { grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr) minmax(160px, 1fr); }
 .statistics-result { grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) minmax(210px, 1.35fr); }
 .statistics-card { padding: 12px; border: 1px solid #dce5df; border-radius: 6px; background: #fff; min-width: 0; overflow-wrap: anywhere; }

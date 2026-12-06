@@ -1,0 +1,120 @@
+{
+  "point": "23402951-bccf-42c6-84b1-1281c88f9586",
+  "sample": "37a403f1-d6af-4766-a707-cf38a6cace68",
+  "members": [
+    "5ff1d311-9666-4b1a-ae13-adbd17235182",
+    "c2d32dde-0cfb-460d-9673-e314b1f69277"
+  ],
+  "label": "K-18 · P-17 · Аналитическая точка · 40 / 24",
+  "removed": {
+    "id": "48042979-c6d2-4982-bcf4-c6fb53d6d005",
+    "project_id": "2fe37859-bc80-4f21-8f01-c95ad99ad7d2",
+    "action": "unlink_analytical_point",
+    "category": "domain",
+    "scope": [
+      {
+        "entity_type": "analytical_point",
+        "entity_id": "23402951-bccf-42c6-84b1-1281c88f9586",
+        "expected_revision": null,
+        "result_revision": null
+      },
+      {
+        "entity_type": "analysis",
+        "entity_id": "5ff1d311-9666-4b1a-ae13-adbd17235182",
+        "expected_revision": null,
+        "result_revision": null
+      }
+    ],
+    "parameters": {
+      "analytical_point_id": "23402951-bccf-42c6-84b1-1281c88f9586",
+      "analysis_ids": [
+        "5ff1d311-9666-4b1a-ae13-adbd17235182"
+      ],
+      "link_type": "same_point",
+      "link_created_at": "2026-12-05T17:46:11Z"
+    },
+    "reversible": true,
+    "inverse_action": {
+      "action": "link_analytical_point",
+      "parameters": {
+        "analytical_point_id": "23402951-bccf-42c6-84b1-1281c88f9586",
+        "analysis_ids": [
+          "5ff1d311-9666-4b1a-ae13-adbd17235182"
+        ],
+        "link_type": "same_point",
+        "link_created_at": "2026-12-05T17:46:11Z"
+      }
+    },
+    "state": "undone",
+    "actor": "Локальный пользователь",
+    "created_at": "2026-12-05T17:50:40Z"
+  },
+  "undo": {
+    "id": "52d3e7ed-d14d-4847-b6c4-bf29cf67c5b1",
+    "project_id": "2fe37859-bc80-4f21-8f01-c95ad99ad7d2",
+    "action": "link_analytical_point",
+    "category": "domain",
+    "scope": [
+      {
+        "entity_type": "analytical_point",
+        "entity_id": "23402951-bccf-42c6-84b1-1281c88f9586",
+        "expected_revision": null,
+        "result_revision": null
+      },
+      {
+        "entity_type": "analysis",
+        "entity_id": "5ff1d311-9666-4b1a-ae13-adbd17235182",
+        "expected_revision": null,
+        "result_revision": null
+      }
+    ],
+    "parameters": {
+      "analytical_point_id": "23402951-bccf-42c6-84b1-1281c88f9586",
+      "analysis_ids": [
+        "5ff1d311-9666-4b1a-ae13-adbd17235182"
+      ],
+      "link_type": "same_point",
+      "reverses_operation_id": "48042979-c6d2-4982-bcf4-c6fb53d6d005"
+    },
+    "reversible": false,
+    "inverse_action": null,
+    "state": "applied",
+    "actor": "Локальный пользователь",
+    "created_at": "2026-12-05T17:50:41Z"
+  },
+  "linksAndAnalysesUnchanged": true,
+  "sourceHashes": {
+    "epma.csv": "85e6536fb836243d74af7f7ccf892e86b592f22b5a1a4cfaba69b681503cb961",
+    "trace.csv": "8f6099d6f6cf91c9213bc1673fe15b1e8844f31613e6a513889a3a11c8b3de47"
+  },
+  "axisEvidence": [
+    {
+      "analysisId": "c2d32dde-0cfb-460d-9673-e314b1f69277",
+      "identity": "EPMA-1",
+      "measurementId": "98820e49-3726-40cd-a628-ed2521b9d8d8",
+      "field": "SiO2",
+      "value": "40",
+      "unit": "wt.%",
+      "cell": "C2"
+    },
+    {
+      "analysisId": "5ff1d311-9666-4b1a-ae13-adbd17235182",
+      "identity": "TRACE-1",
+      "measurementId": "bfc40cd9-16c6-42dc-b6c9-c56c17d39ac1",
+      "field": "Li",
+      "value": "24",
+      "unit": "ppm",
+      "cell": "C2"
+    }
+  ],
+  "build": {
+    "sha256": "a2443d6289dac8f0b2bcad41e9d560c67372607f02e89c6f6f7df11309db6908",
+    "run_id": "47510823018",
+    "commit": "57901a3e914b78345f6e0eb804293d38df9ce9d3",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "upgrade_baselines": [
+      "rehearsal"
+    ]
+  }
+}

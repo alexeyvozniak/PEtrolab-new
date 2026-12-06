@@ -1,0 +1,29 @@
+{
+  "checkpoints": {
+    "shown": {
+      "text": "Полей включено · 2",
+      "descriptionLinked": true,
+      "geometry": 4,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    },
+    "hidden": {
+      "text": "Полей включено · 0",
+      "descriptionLinked": true,
+      "geometry": 0,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    },
+    "restored": {
+      "text": "Полей включено · 2",
+      "descriptionLinked": true,
+      "geometry": 4,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    }
+  },
+  "sourceSha256": "a98b39b784d8623743e08cce372b9be8e4938787c1e259e43bfdc6ddf08ce358"
+}

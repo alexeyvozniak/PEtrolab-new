@@ -1083,6 +1083,9 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   await user.type(screen.getByLabelText("Название слоя"), "Серия");
   await user.click(await enabledButton("Только облако выделения · 3"));
   const layer = within(screen.getByRole("group", { name: "Серия · 3" }));
+  const exportButton = () => screen.getByRole("button", { name: "Выгрузить раскладку" });
+  const fieldCount = () => document.getElementById(exportButton().getAttribute("aria-describedby"))?.textContent;
+  expect(fieldCount()).toBe("Полей включено · 1");
   expect(layer.getByLabelText("Метод поля").value).toBe("convex_hull");
   expect(layer.getByRole("checkbox", { name: "Точки" }).checked).toBe(false);
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(2));
@@ -1111,8 +1114,10 @@ test("visible plot fields survive marker hiding and SVG includes their geometry"
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   await user.click(await enabledButton("Скрыть все поля"));
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(0));
+  expect(fieldCount()).toBe("Полей включено · 0");
   await user.click(await enabledButton("Показать все поля"));
   await waitFor(() => expect(container.querySelectorAll(".plot-field")).toHaveLength(2));
+  expect(fieldCount()).toBe("Полей включено · 1");
   const evidenceDirectory = process.env.PETROLAB_QA_SVG_DIRECTORY;
   if (evidenceDirectory) {
     await user.click(layer.getByRole("checkbox", { name: "Точки" }));
@@ -1594,7 +1599,7 @@ test("sample groups are previewed by physical column and stored only after confi
 }, 20000);
 
 test("numeric filters distinguish blanks, detection limits and zero without clearing selection", async () => {
-  await writeFile(second, "Analysis,F (wt.%)\nA-ZERO,0\nA-CENSORED,<1\nA-MISSING,\nA-HIGH,10\n");
+  await writeFile(second, "Analysis,F (wt.%)\nA-ZERO,0\nA-CENSORED,<1\nA-BD,b.d.\nA-ND,n.d.\nA-MISSING,\nA-HIGH,10\n");
   queue = [second];
   const user = userEvent.setup();
   render(<App />);
@@ -1604,11 +1609,14 @@ test("numeric filters distinguish blanks, detection limits and zero without clea
   const table = within(await screen.findByRole("table"));
   await user.click(await table.findByRole("checkbox", { name: "Выбрать A-HIGH" }));
   const filter = table.getByRole("textbox", { name: "Фильтр F" });
-  for (const [expression, expected] of [["=0", "A-ZERO"], ["ниже предела", "A-CENSORED"], ["пусто", "A-MISSING"], ["9,5..10", "A-HIGH"]]) {
+  for (const [expression, expected] of [["=0", ["A-ZERO"]], ["ниже предела", ["A-CENSORED", "A-BD"]],
+    ["пусто", ["A-MISSING"]], ["9,5..10", ["A-HIGH"]]]) {
     fireEvent.change(filter, { target: { value: expression } });
-    expect(table.getAllByRole("row")).toHaveLength(expected === "A-HIGH" ? 4 : 3);
-    expect(table.getByText(expected)).toBeTruthy();
-    if (expected === "A-HIGH") expect(table.getByText("Текущий отбор · 1")).toBeTruthy();
+    const selected = expected.includes("A-HIGH");
+    expect(table.getAllByRole("row")).toHaveLength(expected.length + (selected ? 3 : 2));
+    for (const label of expected) expect(table.getByText(label)).toBeTruthy();
+    if (expression === "ниже предела") expect(table.getByText("b.d.")).toBeTruthy();
+    if (selected) expect(table.getByText("Текущий отбор · 1")).toBeTruthy();
     else {
       expect(table.queryByText(/Текущий отбор/)).toBeNull();
       expect(screen.getByText("Скрыто фильтром: 1")).toBeTruthy();
@@ -1642,7 +1650,9 @@ test("sample overview and the project thin-section list open the intended image 
   const user = userEvent.setup();
   render(<App />);
   await user.click(await enabledButton("Образцы"));
-  await screen.findByRole("img", { name: "Снимок образца" });
+  const fieldPreview = await screen.findByRole("img", { name: "Снимок образца" });
+  expect(fieldPreview.closest(".media-with-points")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Точки снимка" })).toBeNull();
   const groups = within(screen.getByRole("group", { name: "Категории изображений" }));
   expect(groups.getByRole("button", { name: "Полевые фото · 1", pressed: true })).toBeTruthy();
   expect(screen.queryByText("thin-section.png")).toBeNull();
@@ -2111,7 +2121,8 @@ test("saves a thin section point placed at 20× and reopens its original area af
   await user.click(await enabledButton("Шлифы"));
   await user.click(await screen.findByText("TS1", { exact: true }));
   await user.click(await enabledButton("Открыть"));
-  const point = await enabledButton("P-07");
+  const points = within(await screen.findByRole("region", { name: "Точки снимка" }));
+  const point = points.getByRole("button", { name: "P-07" });
   mockGeometry();
   await user.click(point);
   expect(screen.getByRole("slider", { name: "Масштаб изображения" }).value).toBe("2000");
@@ -2411,9 +2422,14 @@ test("pyroxene Droop review exposes the iron assumption and preserves reported F
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
-test("Titanian garnet shows modelled positions and preserves split iron on import", async () => {
-  const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),ZrO2 (wt.%),Al2O3 (wt.%),Fe2O3 (wt.%),FeO (wt.%),MnO (wt.%),MgO (wt.%),CaO (wt.%),Na2O (wt.%)\n"
-    + "MCO4,26.16,16.52,1.31,1.60,17.07,3.44,0.48,1.21,31.54,0.09\n";
+test.each([
+  { method: "formula.garnet.12o.grew_mco4", iron: { Fe2O3: "17.07", FeO: "3.44" } },
+  { method: "formula.garnet.12o.grew_mco4.droop", iron: { FeOt: "18.799761" } },
+  { method: "formula.garnet.12o.grew_mco4.droop", iron: { Fe2O3t: "20.893028" } },
+])("Titanian garnet shows modelled positions and preserves the source iron basis ($iron)", async ({ method, iron }) => {
+  const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),ZrO2 (wt.%),Al2O3 (wt.%),"
+    + Object.keys(iron).map(field => `${field} (wt.%)`).join(",") + ",MnO (wt.%),MgO (wt.%),CaO (wt.%),Na2O (wt.%)\n"
+    + "MCO4,26.16,16.52,1.31,1.60," + Object.values(iron).join(",") + ",0.48,1.21,31.54,0.09\n";
   await writeFile(second, raw);
   queue = [second];
   const user = userEvent.setup();
@@ -2422,11 +2438,12 @@ test("Titanian garnet shows modelled positions and preserves split iron on impor
   await user.click(await enabledButton("2 · Проверить минералы"));
   await user.click(await enabledButton("Рассчитать формулу"));
   const formula = within(await screen.findByRole("form", { name: "Предпросмотр формулы" }));
-  await user.selectOptions(formula.getByRole("combobox"), "formula.garnet.12o.grew_mco4");
+  await user.selectOptions(formula.getByRole("combobox"), method);
   await user.click(formula.getByRole("button", { name: "Рассчитать", exact: true }));
   await formula.findByText("Распределение по модели, APFU");
   expect(formula.getByText("Y.Ti").nextElementSibling.textContent).toMatch(/^1,068/);
-  expect(formula.getByText("Z.Fe3+").nextElementSibling.textContent).toMatch(/^0,587/);
+  expect(Number(formula.getByText("Z.Fe3+").nextElementSibling.textContent.replace(",", "."))).toBeCloseTo(0.588, 3);
+  if (method.endsWith(".droop")) expect(formula.getByText("Проверка допущений Droop, APFU")).toBeTruthy();
   await user.click(formula.getByRole("button", { name: "Принять расчёт" }));
   await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
   await screen.findByRole("heading", { name: "Анализы" });
@@ -2434,11 +2451,13 @@ test("Titanian garnet shows modelled positions and preserves split iron on impor
   const database = { project_database_path: join(folder, "project.sqlite") };
   const [run] = (await invokePetrolab("formula.runs.list", database)).result;
   const saved = (await invokePetrolab("formula.run.open", { ...database, run_id: run.id })).result;
-  expect(saved).toMatchObject({ status: "current", method_id: "formula.garnet.12o.grew_mco4" });
+  expect(saved).toMatchObject({ status: "current", method_id: method });
   expect(saved.result_manifest.site_occupancy_apfu["Z.Fe3+"]).toBeCloseTo(0.588, 3);
   const [analysis] = (await invokePetrolab("project.analyses.list", database)).result.analyses;
-  expect(analysis.measurements.FeO).toMatchObject({ raw_token: "3.44", reported_fe_form: "FeO" });
-  expect(analysis.measurements.Fe2O3).toMatchObject({ raw_token: "17.07", reported_fe_form: "Fe2O3" });
+  expect(Object.keys(analysis.measurements).filter(field => field.startsWith("Fe"))).toEqual(Object.keys(iron));
+  for (const [field, rawToken] of Object.entries(iron)) {
+    expect(analysis.measurements[field]).toMatchObject({ raw_token: rawToken, reported_fe_form: field });
+  }
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
@@ -2471,7 +2490,7 @@ test("mineral formula batch uses the highlighted range and leaves censored rows 
 }, 20000);
 
 test("statistics compares two groups, opens the saved run and adds it to publication", async () => {
-  const raw = "Analysis,SiO2 [wt.%]\nA,1\nB,2\nC,3\nD,4\nE,<1\nF,6\n";
+  const raw = "Analysis,SiO2 [wt.%],MgO [wt.%]\nA,1,1\nB,2,2\nC,3,3\nD,4,4\nE,<1,5\nF,6,6\n";
   await writeFile(second, raw);
   const database = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
@@ -2494,15 +2513,25 @@ test("statistics compares two groups, opens the saved run and adds it to publica
   await user.selectOptions(screen.getByLabelText("Вторая рабочая группа"), groups[1]);
   await user.click(await enabledButton("Проверить данные"));
   await user.click(await screen.findByRole("checkbox", { name: "SiO2 · wt.%" }));
+  await user.click(screen.getByRole("checkbox", { name: "MgO · wt.%" }));
   await user.click(await enabledButton("Проверить состав"));
   await screen.findByText(/SiO2 · wt\.% .*2 из 3 \/ 3 из 3/);
   await user.click(await enabledButton("К выбору метода"));
+  const preview = screen.getByRole("img", { name: "Предпросмотр распределения: SiO2 · wt.%" });
+  expect(preview.querySelectorAll("rect")).toHaveLength(8);
+  expect(screen.getByText("Север · n = 2")).toBeTruthy();
+  expect(screen.getByText("Юг · n = 3")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Признак"), "1");
+  expect(screen.getByRole("img", { name: "Предпросмотр распределения: MgO · wt.%" })).toBeTruthy();
+  expect(screen.getByText("Север · n = 3")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Признак"), "0");
+  expect(requests.some(({ command }) => command === "statistics.comparison.run")).toBe(false);
   expect(screen.getByRole("button", { name: "Запустить расчёт" }).disabled).toBe(true);
   await user.click(screen.getByRole("checkbox", { name: "Подтверждаю независимость наблюдений обеих групп" }));
   await user.click(await enabledButton("Запустить расчёт"));
   await screen.findByRole("heading", { name: "Сравнение групп" });
   expect(screen.getByRole("img", { name: "Распределения измерений в двух группах" })).toBeTruthy();
-  expect(screen.getByText("Точное по перестановкам")).toBeTruthy();
+  expect(screen.getAllByText("Точное по перестановкам")).toHaveLength(2);
   expect(screen.getByText("Использовано · 2. Исключено · 1.")).toBeTruthy();
   expect(screen.getByText("Ниже предела обнаружения")).toBeTruthy();
   await user.click(await enabledButton("Обзор"));

@@ -117,7 +117,7 @@ class MediaImportTests(unittest.TestCase):
             folder = Path(temporary)
             database, point, _ = self._project_with_points(folder)
             entry = {"identity": "EPMA-17", "measurement_date": "2026-08-28", "operator": "Иванов",
-                     "method": "EPMA", "measurements": {"SiO2": "43,25", "FeO": "<0.05", "TiO2": "0"}}
+                     "method": "EPMA", "measurements": {"SiO2": "43,25", "FeO": "<0.05", "TiO2": "0", "Al2O3": "B.D."}}
             result = create_manual_analysis(database, point["analytical_point_id"], entry)
             analysis_id = result["analysis_id"]
             self.assertEqual(result["journal"]["parameters"]["analysis_ids"], [analysis_id])
@@ -125,6 +125,7 @@ class MediaImportTests(unittest.TestCase):
                 rows = connection.execute("""SELECT canonical_field, unit, raw_token, detection_limit, value_status, reported_fe_form
                     FROM measurement WHERE analysis_id = ? ORDER BY canonical_field""", (analysis_id,)).fetchall()
                 self.assertEqual([tuple(row) for row in rows], [
+                    ("Al2O3", "wt.%", "B.D.", None, "below_detection_limit", None),
                     ("FeO", "wt.%", "<0.05", 0.05, "below_detection_limit", "FeO"),
                     ("SiO2", "wt.%", "43,25", None, "numeric", None), ("TiO2", "wt.%", "0", None, "numeric", None),
                 ])

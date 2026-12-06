@@ -1,0 +1,11 @@
+{
+  "upgrade_baselines": [
+    "rehearsal",
+    "historical"
+  ],
+  "commit": "91cfb4cb6b29ae9ec1e7b3b03bd17d4ebb0c0458",
+  "installer": "PetroLab_1.0.0_x64_en-US.msi",
+  "sha256": "40093b566d034e278cb259043e9bbe1742652b803970af0570b9064dec8c5555",
+  "attempt": "1",
+  "run_id": "47556988718"
+}

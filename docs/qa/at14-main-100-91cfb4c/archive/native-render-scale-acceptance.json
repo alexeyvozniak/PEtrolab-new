@@ -1,0 +1,135 @@
+{
+  "candidate": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "commit": "91cfb4cb6b29ae9ec1e7b3b03bd17d4ebb0c0458",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "40093b566d034e278cb259043e9bbe1742652b803970af0570b9064dec8c5555",
+    "attempt": "1",
+    "run_id": "47556988718"
+  },
+  "renderScaleOnly": true,
+  "projectDatabaseUnchanged": true,
+  "checks": [
+    {
+      "viewport": {
+        "width": 1536,
+        "height": 864,
+        "scale": 1.25,
+        "documentWidth": 1521,
+        "clientWidth": 1521
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 438,
+            "right": 970.5,
+            "top": 215,
+            "bottom": 733.734375
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 978.5,
+            "right": 1511,
+            "top": 215,
+            "bottom": 733.734375
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 1045.71875,
+            "right": 1243.171875,
+            "top": 159,
+            "bottom": 197
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 1303.265625,
+            "right": 1501,
+            "top": 159,
+            "bottom": 197
+          }
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "scale": 1.5,
+        "documentWidth": 1265,
+        "clientWidth": 1265
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 405,
+            "right": 826,
+            "top": 261,
+            "bottom": 711.859375
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 834,
+            "right": 1255,
+            "top": 261,
+            "bottom": 711.859375
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 1047.546875,
+            "right": 1245,
+            "top": 159,
+            "bottom": 197
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 415,
+            "right": 612.734375,
+            "top": 205,
+            "bottom": 243
+          }
+        }
+      ],
+      "afterScroll": {
+        "dockTop": 615.859375,
+        "canvasBottoms": [
+          575.859375,
+          575.859375
+        ],
+        "scrollY": 104
+      }
+    }
+  ]
+}

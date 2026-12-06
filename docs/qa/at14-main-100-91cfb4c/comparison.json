@@ -1,0 +1,138 @@
+{
+  "runId": "27aeb3bb-7ffc-4139-afbb-f318a7c1614f",
+  "groups": [
+    {
+      "kind": "work_group_snapshot",
+      "work_group_id": "c22ff9b2-b8ed-4576-8c34-db2feb2f9452",
+      "analysis_ids": [
+        "3cdd316e-cb48-4f1e-94f9-e771f69ac34c",
+        "44b836d5-164f-41a6-b29c-1e7c7682a547",
+        "37a39916-6c92-4f52-a988-22d6212176fe"
+      ],
+      "name": "Север"
+    },
+    {
+      "kind": "work_group_snapshot",
+      "work_group_id": "af5e4fb0-d82a-405e-9764-67b7e424720d",
+      "analysis_ids": [
+        "a0f38d6e-8bd5-48fd-b654-54f20fad72c4",
+        "81397cde-2ad4-4524-a4ba-e728906bea93",
+        "eb027a38-26da-45fd-b3b9-475f83529fde"
+      ],
+      "name": "Юг"
+    }
+  ],
+  "measurementIds": [
+    "af2bbee3-165e-403d-b7fe-cd4a98cf0393",
+    "3e7454cd-9f2f-49a4-9bd0-da5d31ffdca6",
+    "e4e38ab3-22a1-4e9b-95e8-cd4db50c6631",
+    "eedbb0f6-544d-4b07-8492-63759abb3975",
+    "013affaf-123d-42c9-9041-42b6c31ad027",
+    "c6cb5ae4-0e75-41f0-bfc4-b8d3ac8ca8d7"
+  ],
+  "excluded": [
+    {
+      "analysis_id": "37a39916-6c92-4f52-a988-22d6212176fe",
+      "label": "E",
+      "raw_token": "<1",
+      "value": null,
+      "reason": "censored",
+      "measurement_ids": [
+        "e4e38ab3-22a1-4e9b-95e8-cd4db50c6631"
+      ],
+      "work_group_id": "c22ff9b2-b8ed-4576-8c34-db2feb2f9452",
+      "feature": {
+        "field": "SiO2",
+        "measurement_set": null,
+        "method": null,
+        "unit": "wt.%"
+      }
+    }
+  ],
+  "feature": {
+    "feature": {
+      "field": "SiO2",
+      "measurement_set": null,
+      "method": null,
+      "unit": "wt.%"
+    },
+    "groups": [
+      [
+        {
+          "analysis_id": "3cdd316e-cb48-4f1e-94f9-e771f69ac34c",
+          "label": "A",
+          "raw_token": "1",
+          "value": 1,
+          "reason": null,
+          "measurement_ids": [
+            "af2bbee3-165e-403d-b7fe-cd4a98cf0393"
+          ]
+        },
+        {
+          "analysis_id": "44b836d5-164f-41a6-b29c-1e7c7682a547",
+          "label": "B",
+          "raw_token": "2",
+          "value": 2,
+          "reason": null,
+          "measurement_ids": [
+            "3e7454cd-9f2f-49a4-9bd0-da5d31ffdca6"
+          ]
+        }
+      ],
+      [
+        {
+          "analysis_id": "a0f38d6e-8bd5-48fd-b654-54f20fad72c4",
+          "label": "C",
+          "raw_token": "3",
+          "value": 3,
+          "reason": null,
+          "measurement_ids": [
+            "eedbb0f6-544d-4b07-8492-63759abb3975"
+          ]
+        },
+        {
+          "analysis_id": "81397cde-2ad4-4524-a4ba-e728906bea93",
+          "label": "D",
+          "raw_token": "4",
+          "value": 4,
+          "reason": null,
+          "measurement_ids": [
+            "013affaf-123d-42c9-9041-42b6c31ad027"
+          ]
+        },
+        {
+          "analysis_id": "eb027a38-26da-45fd-b3b9-475f83529fde",
+          "label": "F",
+          "raw_token": "6",
+          "value": 6,
+          "reason": null,
+          "measurement_ids": [
+            "c6cb5ae4-0e75-41f0-bfc4-b8d3ac8ca8d7"
+          ]
+        }
+      ]
+    ],
+    "five_number_summaries": [
+      [
+        1,
+        1.25,
+        1.5,
+        1.75,
+        2
+      ],
+      [
+        3,
+        3.4999999999999996,
+        4,
+        5,
+        6
+      ]
+    ],
+    "u": 0,
+    "cliffs_delta": -1,
+    "p_value": 0.2,
+    "inference": "exact_permutation",
+    "p_adjusted": 0.2
+  },
+  "sha256": "497d7a5b298d9b674dfbc353b1b7df13013bda227a3eb4b35dbb2e2730aef7af"
+}

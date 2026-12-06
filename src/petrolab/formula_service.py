@@ -9,7 +9,8 @@ from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError, value_status
 from .mineral_formulae import (
     AMPHIBOLE, ANALCIME, APATITE, BADDELEYITE, BARITE, CARBONATE_1CAT, CARBONATE_2CAT, FELDSPAR, GARNET, GARNET_DROOP, ILMENITE, ILMENITE_DROOP,
-    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP, TITANIAN_GARNET,
+    MICA_11, MICA_22, NEPHELINE, PEROVSKITE, PYROXENE, PYROXENE_DROOP, SPINEL, SPINEL_DROOP,
+    TITANIAN_GARNET, TITANIAN_GARNET_DROOP,
     EPIDOTE, MONAZITE, TITANITE, XENOTIME, ZIRCON,
     calculate_mineral_formula,
 )
@@ -22,9 +23,10 @@ from .statistics_service import _fingerprint
 _OXIDE_METHODS = {method["method_id"]: method for method in (
     FELDSPAR, PYROXENE, SPINEL, ILMENITE, ZIRCON, PEROVSKITE, CARBONATE_1CAT, CARBONATE_2CAT, GARNET, NEPHELINE,
     APATITE, TITANITE, MICA_11, MICA_22, AMPHIBOLE, PYROXENE_DROOP, GARNET_DROOP, SPINEL_DROOP, ILMENITE_DROOP,
-    TITANIAN_GARNET, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS,
+    TITANIAN_GARNET, TITANIAN_GARNET_DROOP, MONAZITE, XENOTIME, BADDELEYITE, BARITE, ANALCIME, EPIDOTE, *LI_PCR_METHODS,
 )}
 _FORMULA_COMPOSITION_FIELDS = (frozenset(COMPONENTS) | {"F", "Cl", "OH"}) - {"Total", "LOI"}
+_IRON_FORMS = {"FeO", "Fe2O3", "FeOt", "Fe2O3t"}
 _DERIVED_UNITS = {
     "apfu": "APFU", "divalent_component_mol_percent": "mol.%", "end_member_mol_percent": "mol.%",
     "quadrilateral_apfu": "APFU", "site_sum_apfu": "APFU", "site_occupancy_apfu": "APFU", "charge_per_formula": "e/f.u.",
@@ -70,7 +72,7 @@ def review_import_formula(record, method_id):
             reason = "incompatible_unit"
         elif value is None:
             reason = "non_quantitative"
-        elif field in {"FeO", "Fe2O3", "FeOt"} and measurement["reported_fe_form"] != field:
+        elif field in _IRON_FORMS and measurement["reported_fe_form"] != field:
             reason = "incompatible_iron_form"
         if reason:
             excluded.append({**measurement, "reason": reason})
@@ -94,12 +96,23 @@ def review_import_formula(record, method_id):
     fingerprint = _fingerprint({"preview_id": record["preview_id"], "method": method,
                                 "measurements": record["measurements"]})
     try:
-        if method["method_id"] == TITANIAN_GARNET["method_id"]:
+        is_titanian_droop = method_id == TITANIAN_GARNET_DROOP["method_id"]
+        if method_id in {TITANIAN_GARNET["method_id"], TITANIAN_GARNET_DROOP["method_id"]}:
             for row in excluded:
                 field = row["field"]
                 if (field not in _FORMULA_COMPOSITION_FIELDS or row["unit"] != method["input_unit"]
                         or (contexts and (row["method"], row["measurement_set"]) not in contexts)
-                        or row["value_status"] == "missing" or _measurement_numeric_value(row) == 0):
+                        or row["value_status"] == "missing"):
+                    continue
+                if is_titanian_droop and field in _IRON_FORMS:
+                    if row["reason"] == "non_quantitative" and field in {"FeOt", "Fe2O3t"} and not (
+                        {"FeOt", "Fe2O3t"} & values.keys()
+                    ):
+                        raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
+                                                 f"{field}: требуется определённое числовое измерение суммарного железа.")
+                    raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                             "Для этого метода нужна одна однозначно заданная форма суммарного железа.")
+                if _measurement_numeric_value(row) == 0:
                     continue
                 if field in {"FeOt", "Fe2O3t"} and row["reason"] == "unsupported_component":
                     raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
@@ -171,7 +184,7 @@ def _read_input(connection, analysis_id, measurement_ids, method):
     for row in rows:
         measurement = dict(row)
         oxide = row["canonical_field"]
-        if oxide in {"FeO", "Fe2O3", "FeOt"} and row["reported_fe_form"] != oxide:
+        if oxide in _IRON_FORMS and row["reported_fe_form"] != oxide:
             raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Форма железа в источнике не соответствует выбранному оксиду.")
         correction = corrections.get(row["measurement_id"])
         effective = measurement if correction is None else {**measurement, "raw_token": correction["raw_token"],

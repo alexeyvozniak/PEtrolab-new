@@ -1,0 +1,26 @@
+{
+  "plotting-layers-fields-approved-v1": {
+    "width": 1487,
+    "firstOriginalRow": 981,
+    "lastOriginalRow": 1058,
+    "verifiedSuffixIdatChunks": 6,
+    "decodedBlockStartsInSuffixBits": [202039],
+    "fragmentSha256": "f9e8c27b9712a751a1ad18f10e2c12075fc2e263cde64e351030099defbb802f"
+  },
+  "statistics-data-review-approved-v1": {
+    "width": 1487,
+    "firstOriginalRow": 935,
+    "lastOriginalRow": 1058,
+    "verifiedSuffixIdatChunks": 6,
+    "decodedBlockStartsInSuffixBits": [150208, 503526, 818616],
+    "fragmentSha256": "7e67a336a444701bfcb3d31a8439d6fbdfd7813a51305b26c51d8f2af5a8ad1c"
+  },
+  "statistics-comparison-result-approved-v1": {
+    "width": 1487,
+    "firstOriginalRow": 977,
+    "lastOriginalRow": 1058,
+    "verifiedSuffixIdatChunks": 6,
+    "decodedBlockStartsInSuffixBits": [238970, 590680, 947789],
+    "fragmentSha256": "6e335b8934104c80b4d977b442664594be8b2ed38d4e4a265487a2b8fd5fb37f"
+  }
+}
