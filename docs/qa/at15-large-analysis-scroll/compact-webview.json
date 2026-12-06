@@ -1,0 +1,45 @@
+{
+  "candidate": {
+    "build": "native development"
+  },
+  "results": {
+    "first": {
+      "points": 500,
+      "renderedRows": 20,
+      "width": 1264,
+      "height": 626,
+      "docWidth": 1249,
+      "previewCount": 2,
+      "scrollHeight": 361,
+      "loadMoreBottom": 616
+    },
+    "next": {
+      "points": 1000,
+      "renderedRows": 29,
+      "width": 1264,
+      "height": 626,
+      "docWidth": 1249,
+      "previewCount": 2,
+      "scrollHeight": 188,
+      "loadMoreBottom": 443
+    },
+    "scrolled": {
+      "label": "Выбрать A0000029",
+      "pageTop": 0
+    },
+    "pagination": {
+      "visible": true,
+      "bottom": 443
+    },
+    "selectedAfter": [
+      "06e77100-4cf9-437c-9814-6f104faeafef",
+      "06e77100-4cf9-437c-9814-6f104faeafef"
+    ],
+    "sourceActions": {
+      "noOverlap": true,
+      "clickable": true
+    }
+  },
+  "projectSha256": "ad85ea0c2ee5ce404b72805339ec73d64206877e021b6c265adc57183a4f086f",
+  "sourceSha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592"
+}

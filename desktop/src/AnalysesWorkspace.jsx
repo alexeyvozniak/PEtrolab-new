@@ -891,6 +891,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           {groupNotice && <small role="status">{groupNotice}</small>}
         </section>}
         <div className="analyses-source-note"><Funnel size={16} /><span>Поиск работает по всем полям, даже если колонка сейчас скрыта.</span></div>
+        {project.latest_import && <button className="analysis-retract-link" type="button" onClick={onRetract} disabled={busy}>Отменить последний импорт</button>}
       </aside>
 
       <main className="analyses-table-pane">
@@ -1100,7 +1101,6 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           onSetPlotVisibility={onSetPlotVisibility} onUndoPlotVisibility={onUndoPlotVisibility} busy={busy} />
       </div>
 
-      {project.latest_import && <button className="analysis-retract-link" type="button" onClick={onRetract} disabled={busy}>Отменить последний импорт</button>}
     </div>
   );
 }
