@@ -2385,6 +2385,30 @@ test("real Python mineral review separates conflicts and persists only explicit 
   expect(await readFile(second, "utf8")).toBe(raw);
 }, 20000);
 
+test("the mineral column keeps the source label for an unaccepted published EPMA suggestion", async () => {
+  const raw = await readFile(resolve("../fixtures/import/mineral-recognition/epma-averages.csv"));
+  await writeFile(second, raw);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton("2 · Проверить минералы"));
+  await screen.findByText(/Ti-rich calcic amphibole · medium/);
+  await user.click(await enabledButton("Принять группу совпадений"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+
+  const table = within(await screen.findByRole("table"));
+  const identity = await table.findByText("OlWeb Amph", { exact: true });
+  const heading = table.getByRole("button", { name: "Минерал" }).closest("th");
+  expect(identity.closest("tr").cells[heading.cellIndex].textContent).toBe("amphibole");
+  await user.click(identity);
+  const section = within((await screen.findByRole("heading", { name: "Идентификация минерала" })).closest("section"));
+  expect(section.getByText("Предложение", { exact: true }).nextElementSibling.textContent).toContain("Ti-rich calcic amphibole");
+  expect(section.getByText("Принято", { exact: true }).nextElementSibling.textContent).toBe("Не принято");
+  expect(await readFile(second)).toEqual(raw);
+});
+
 test("pyroxene Droop review exposes the iron assumption and preserves reported FeOt", async () => {
   const raw = "Analysis,SiO2 (wt.%),TiO2 (wt.%),Al2O3 (wt.%),FeOt (wt.%),MnO (wt.%),MgO (wt.%),CaO (wt.%),Na2O (wt.%),K2O (wt.%)\nP1,56.21,0,10.56,6.10,0.01,7.33,12.13,7.64,0.04\n";
   await writeFile(second, raw);
