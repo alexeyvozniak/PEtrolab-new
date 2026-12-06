@@ -1,0 +1,100 @@
+{
+  "checkpoints": {
+    "censored": [
+      "\t\nat14-analyses.csv\n\t\nat14-analyses\n\t\nСтрока 3\n\t\nНе определён\n\t\n\t\nмало данных\n\t\nA-CENSORED\n\t\n<1\nwt.%",
+      "\t\nat14-analyses.csv\n\t\nat14-analyses\n\t\nСтрока 4\n\t\nНе определён\n\t\n\t\nмало данных\n\t\nA-BD\n\t\nb.d.\nwt.%",
+      "\t\nat14-analyses.csv\n\t\nat14-analyses\n\t\nСтрока 5\n\t\nНе определён\n\t\n\t\nмало данных\n\t\nA-BD-UPPER\n\t\nB.D.\nwt.%"
+    ],
+    "zero": [
+      "\t\nat14-analyses.csv\n\t\nat14-analyses\n\t\nСтрока 2\n\t\nНе определён\n\t\n\t\nмало данных\n\t\nA-ZERO\n\t\n0\nwt.%"
+    ]
+  },
+  "byLabel": {
+    "A-ZERO": {
+      "field": "F",
+      "measurement_id": "d2cc4331-cc58-460b-a662-23dfe773488a",
+      "raw_token": "0",
+      "unit": "wt.%",
+      "qualifier": null,
+      "detection_limit": null,
+      "value_status": "numeric",
+      "numeric_value": 0,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "source_header": "F [wt.%]",
+      "source_index": 1,
+      "source_cell": "B2",
+      "measurement_set": null,
+      "method": null
+    },
+    "A-CENSORED": {
+      "field": "F",
+      "measurement_id": "b3fbfe8a-6dc7-4c74-9b4a-ca4eccd643c4",
+      "raw_token": "<1",
+      "unit": "wt.%",
+      "qualifier": "below_detection_limit",
+      "detection_limit": 1,
+      "value_status": "below_detection_limit",
+      "numeric_value": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "source_header": "F [wt.%]",
+      "source_index": 1,
+      "source_cell": "B3",
+      "measurement_set": null,
+      "method": null
+    },
+    "A-BD": {
+      "field": "F",
+      "measurement_id": "a25a2215-1f4c-4f82-88e0-116488a045b8",
+      "raw_token": "b.d.",
+      "unit": "wt.%",
+      "qualifier": "below_detection_limit",
+      "detection_limit": null,
+      "value_status": "below_detection_limit",
+      "numeric_value": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "source_header": "F [wt.%]",
+      "source_index": 1,
+      "source_cell": "B4",
+      "measurement_set": null,
+      "method": null
+    },
+    "A-BD-UPPER": {
+      "field": "F",
+      "measurement_id": "7fc12598-e893-467c-a58b-6d0ce661a475",
+      "raw_token": "B.D.",
+      "unit": "wt.%",
+      "qualifier": "below_detection_limit",
+      "detection_limit": null,
+      "value_status": "below_detection_limit",
+      "numeric_value": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "source_header": "F [wt.%]",
+      "source_index": 1,
+      "source_cell": "B5",
+      "measurement_set": null,
+      "method": null
+    },
+    "A-ND": {
+      "field": "F",
+      "measurement_id": "0c08b425-afbe-449d-8661-c52aade2114a",
+      "raw_token": "n.d.",
+      "unit": "wt.%",
+      "qualifier": null,
+      "detection_limit": null,
+      "value_status": "not_determined",
+      "numeric_value": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "source_header": "F [wt.%]",
+      "source_index": 1,
+      "source_cell": "B6",
+      "measurement_set": null,
+      "method": null
+    }
+  },
+  "originalUnchanged": true
+}

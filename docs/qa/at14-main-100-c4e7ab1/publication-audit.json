@@ -1,0 +1,44 @@
+{
+  "zipSha256": "e44ac5ee49e19f3c52250b5054e73c3d03f1c967b059a8228cef8f7f55ae6f6a",
+  "rawMeasurement": {
+    "analysis_id": "7a726cae-ab81-4c5f-bf64-94f762fed78f",
+    "detection_limit": null,
+    "fe_handling": null,
+    "field": "Ce",
+    "measurement_id": "ba085cad-1dc3-4735-934a-c449d360ea29",
+    "measurement_set": null,
+    "method": null,
+    "qualifier": "below_detection_limit",
+    "raw_token": "b.d.",
+    "reported_fe_form": null,
+    "source_cell": "H5",
+    "unit": "ppm",
+    "value_status": "below_detection_limit"
+  },
+  "normalizedCsvRows": [
+    {
+      "panel": "panel-a",
+      "analysis_id": "7a726cae-ab81-4c5f-bf64-94f762fed78f",
+      "field": "Ce",
+      "unit": "1",
+      "measurement_set": "",
+      "method": "",
+      "value": "",
+      "normalization_id": "sun_mcdonough_1989_c1_v1",
+      "status": "below_detection_limit"
+    },
+    {
+      "panel": "panel-b",
+      "analysis_id": "7a726cae-ab81-4c5f-bf64-94f762fed78f",
+      "field": "Ce",
+      "unit": "1",
+      "measurement_set": "",
+      "method": "",
+      "value": "",
+      "normalization_id": "sun_mcdonough_1989_mantle_diagram_v1",
+      "status": "below_detection_limit"
+    }
+  ],
+  "exportedGeometryMatchesWorkspace": true,
+  "allManifestChecksumsMatch": true
+}
