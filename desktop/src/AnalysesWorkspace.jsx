@@ -67,8 +67,7 @@ function reportedMineral(analysis) {
 }
 
 function mineralLabel(analysis) {
-  const verification = analysis.mineral_verification;
-  return verification?.accepted?.target || verification?.prediction || reportedMineral(analysis) || "Не определён";
+  return analysis.mineral_verification?.accepted?.target || reportedMineral(analysis) || "Не определён";
 }
 
 function mineralStatus(analysis) {
