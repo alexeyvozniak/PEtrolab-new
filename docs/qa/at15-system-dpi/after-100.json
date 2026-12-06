@@ -1,0 +1,89 @@
+{
+  "candidate": {
+    "build": "native development"
+  },
+  "renderScaleOnly": false,
+  "projectDatabaseUnchanged": true,
+  "checks": [
+    {
+      "system": {
+        "maximized": false,
+        "screens": [
+          {
+            "width": 1920,
+            "primary": true,
+            "height": 1080,
+            "workArea": {
+              "left": 0,
+              "right": 1920,
+              "bottom": 1032,
+              "top": 0
+            }
+          }
+        ],
+        "fitsWorkArea": true,
+        "scalePercent": 100,
+        "window": {
+          "left": 239,
+          "right": 1681,
+          "bottom": 1021,
+          "top": 12
+        },
+        "dpi": 96
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 977,
+        "scale": 1,
+        "documentWidth": 1425,
+        "clientWidth": 1425
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 438,
+            "right": 922.5,
+            "top": 215,
+            "bottom": 704.515625
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 930.5,
+            "right": 1415,
+            "top": 215,
+            "bottom": 704.515625
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 981.71875,
+            "right": 1179.171875,
+            "top": 159,
+            "bottom": 197
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 1207.265625,
+            "right": 1405,
+            "top": 159,
+            "bottom": 197
+          }
+        }
+      ]
+    }
+  ]
+}

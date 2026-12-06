@@ -314,7 +314,7 @@ test("Windows release steps stop after a failed tool command", async () => {
   }
 });
 
-test("Tauri config keeps the approved desktop minimum window size and version alignment", async () => {
+test("Tauri config fits the startup window to the work area and keeps version alignment", async () => {
   const config = JSON.parse(await read("src-tauri/tauri.conf.json"));
   const cargo = await read("src-tauri/Cargo.toml");
   const lock = await read("src-tauri/Cargo.lock");
@@ -324,7 +324,9 @@ test("Tauri config keeps the approved desktop minimum window size and version al
   assert.equal(config.app.windows[0].width, 1440);
   assert.equal(config.app.windows[0].height, 1024);
   assert.equal(config.app.windows[0].minWidth, 1180);
-  assert.equal(config.app.windows[0].minHeight, 800);
+  assert.equal(config.app.windows[0].minHeight, 620);
+  assert.equal(config.app.windows[0].center, true);
+  assert.deepEqual(config.app.windows[0].preventOverflow, { width: 24, height: 24 });
   assert.deepEqual(config.bundle.resources, ["binaries/petrolab-service.exe"]);
   assert.deepEqual(config.bundle.icon, ["icons/icon.ico"]);
   assert.match(config.build.beforeBuildCommand, /generate_tauri_icon\.py/);

@@ -1,0 +1,89 @@
+{
+  "candidate": {
+    "build": "native development"
+  },
+  "renderScaleOnly": false,
+  "projectDatabaseUnchanged": true,
+  "checks": [
+    {
+      "system": {
+        "maximized": false,
+        "screens": [
+          {
+            "width": 1920,
+            "primary": true,
+            "height": 1080,
+            "workArea": {
+              "left": 0,
+              "right": 1920,
+              "bottom": 1020,
+              "top": 0
+            }
+          }
+        ],
+        "fitsWorkArea": true,
+        "scalePercent": 125,
+        "window": {
+          "left": 59,
+          "right": 1861,
+          "bottom": 1009,
+          "top": 12
+        },
+        "dpi": 120
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 767,
+        "scale": 1.25,
+        "documentWidth": 1425,
+        "clientWidth": 1425
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 438,
+            "right": 922.3999938964844,
+            "top": 213.40000915527344,
+            "bottom": 701.3000030517578
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 930.4000244140625,
+            "right": 1414.8000183105469,
+            "top": 213.40000915527344,
+            "bottom": 701.3000030517578
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 981.6500244140625,
+            "right": 1178.7000274658203,
+            "top": 157.60000610351562,
+            "bottom": 195.60000610351562
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 1207.6624755859375,
+            "right": 1404.999984741211,
+            "top": 157.60000610351562,
+            "bottom": 195.60000610351562
+          }
+        }
+      ]
+    }
+  ]
+}
