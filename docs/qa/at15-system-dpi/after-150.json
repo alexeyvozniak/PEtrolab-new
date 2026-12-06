@@ -1,0 +1,97 @@
+{
+  "candidate": {
+    "build": "native development"
+  },
+  "renderScaleOnly": false,
+  "projectDatabaseUnchanged": true,
+  "checks": [
+    {
+      "system": {
+        "maximized": false,
+        "screens": [
+          {
+            "width": 1920,
+            "primary": true,
+            "height": 1080,
+            "workArea": {
+              "left": 0,
+              "right": 1920,
+              "bottom": 1008,
+              "top": 0
+            }
+          }
+        ],
+        "fitsWorkArea": true,
+        "scalePercent": 150,
+        "window": {
+          "left": 10,
+          "right": 1910,
+          "bottom": 998,
+          "top": 12
+        },
+        "dpi": 144
+      },
+      "viewport": {
+        "width": 1264,
+        "height": 626,
+        "scale": 1.5,
+        "documentWidth": 1249,
+        "clientWidth": 1249
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 405,
+            "right": 817.8333435058594,
+            "top": 259,
+            "bottom": 702.96875
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 825.8333740234375,
+            "right": 1238.6667175292969,
+            "top": 259,
+            "bottom": 702.96875
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 1032.21875,
+            "right": 1229,
+            "top": 157.33334350585938,
+            "bottom": 195.33334350585938
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 414.66668701171875,
+            "right": 611.7396087646484,
+            "top": 203.33334350585938,
+            "bottom": 241.33334350585938
+          }
+        }
+      ],
+      "afterScroll": {
+        "dockTop": 522.6666870117188,
+        "canvasBottoms": [
+          482.96876525878906,
+          482.96876525878906
+        ],
+        "scrollY": 188
+      }
+    }
+  ]
+}

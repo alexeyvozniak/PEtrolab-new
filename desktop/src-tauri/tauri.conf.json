@@ -17,7 +17,9 @@
         "width": 1440,
         "height": 1024,
         "minWidth": 1180,
-        "minHeight": 800,
+        "minHeight": 620,
+        "center": true,
+        "preventOverflow": { "width": 24, "height": 24 },
         "resizable": true
       }
     ],

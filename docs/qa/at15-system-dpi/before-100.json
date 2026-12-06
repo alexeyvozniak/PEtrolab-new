@@ -1,0 +1,97 @@
+{
+  "candidate": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "attempt": "1",
+    "sha256": "fe570a8df6d617fb0835da3259d5d86dc0504c944e5b068958fc7725946f6a84",
+    "commit": "c4e7ab15d7ad54c0e6b86f31307f54414f8fa89e",
+    "run_id": "47584934079"
+  },
+  "renderScaleOnly": false,
+  "projectDatabaseUnchanged": true,
+  "checks": [
+    {
+      "system": {
+        "maximized": false,
+        "screens": [
+          {
+            "width": 1920,
+            "primary": true,
+            "height": 1080,
+            "workArea": {
+              "left": 0,
+              "right": 1920,
+              "bottom": 1032,
+              "top": 0
+            }
+          }
+        ],
+        "fitsWorkArea": false,
+        "scalePercent": 100,
+        "window": {
+          "left": 33,
+          "right": 1475,
+          "bottom": 1073,
+          "top": 17
+        },
+        "dpi": 96
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 1024,
+        "scale": 1,
+        "documentWidth": 1425,
+        "clientWidth": 1425
+      },
+      "panels": [
+        {
+          "bounds": {
+            "left": 438,
+            "right": 922.5,
+            "top": 215,
+            "bottom": 704.515625
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        },
+        {
+          "bounds": {
+            "left": 930.5,
+            "right": 1415,
+            "top": 215,
+            "bottom": 704.515625
+          },
+          "ids": [
+            "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+            "e6d7f8d9-954e-4090-a814-6b22c5875084"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "label": "Добавить диаграмму",
+          "bounds": {
+            "left": 981.71875,
+            "right": 1179.171875,
+            "top": 159,
+            "bottom": 197
+          }
+        },
+        {
+          "label": "Выгрузить раскладку",
+          "bounds": {
+            "left": 1207.265625,
+            "right": 1405,
+            "top": 159,
+            "bottom": 197
+          }
+        }
+      ]
+    }
+  ]
+}
