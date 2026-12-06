@@ -168,6 +168,7 @@ export function MediaGallery({ images, visibleImages = images, openFirst = false
   const [drawing, setDrawing] = useState(false);
   const [shape, setShape] = useState("rectangle");
   const inspectPoint = Boolean(pointLinks && focus?.analytical_point_id);
+  const showAnnotationList = showPoints && image?.annotations.length > 0;
   const [renderOptions, setRenderOptions] = useState(DEFAULT_MEDIA_EXPORT_LAYERS);
   const [batchIds, setBatchIds] = useState([]);
   const [batchMode, setBatchMode] = useState("original");
@@ -286,12 +287,12 @@ export function MediaGallery({ images, visibleImages = images, openFirst = false
         </select></label>}
       </div>}
       {drawing && <p role="status">Протяните область на изображении.</p>}
-      <div className={showPoints ? `media-with-points${inspectPoint || attachment ? " media-with-inspector" : ""}` : undefined}>
-        {showPoints && <section aria-label="Точки снимка">
-          {image.annotations.length > 0 ? <ul className="sample-items">{image.annotations.map((item) => <li key={item.spatial_annotation_id}>
+      <div className={showAnnotationList ? `media-with-points${inspectPoint || attachment ? " media-with-inspector" : ""}` : undefined}>
+        {showAnnotationList && <section aria-label="Точки снимка">
+          <ul className="sample-items">{image.annotations.map((item) => <li key={item.spatial_annotation_id}>
             <button className="outline-button" type="button" aria-pressed={focus?.spatial_annotation_id === item.spatial_annotation_id}
               disabled={pending} onClick={() => { setDrawing(false); setFocus({ ...item }); }}>{item.point_name || item.label || (item.geometry_kind === "point" ? "Точка" : "Область")}</button>
-          </li>)}</ul> : <p>На снимке нет сохранённых точек или областей.</p>}
+          </li>)}</ul>
         </section>}
         <div>
           <MediaViewer key={openId} image={image} alt={images.find(({ media_asset_id }) => media_asset_id === openId)?.thin_section_id === null
@@ -307,6 +308,7 @@ export function MediaGallery({ images, visibleImages = images, openFirst = false
         {attachment && (!focus || drawing) && <p className="media-attachment">Выберите точку или выделите область на снимке.</p>}
         {!attachment && inspectPoint && <ThinSectionLinks key={focus.analytical_point_id} point={focus} actions={pointLinks} />}
       </div>
+      {showPoints && !showAnnotationList && <p>На снимке нет сохранённых точек или областей.</p>}
       {(exportRendered || addPublication) && <fieldset className="media-export-options">
         <legend>PNG с метками и подписями</legend>
         {Object.entries(MEDIA_EXPORT_LAYERS).map(([key, label]) =>
