@@ -11,6 +11,40 @@ Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public class PetroLabCapture {
+  private delegate bool EnumProc(IntPtr h, IntPtr param);
+  [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr param);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder result,int n);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageTimeoutW")] private static extern IntPtr ReadText(IntPtr hwnd,uint msg,UIntPtr capacity,System.Text.StringBuilder text,uint flags,uint timeout,out UIntPtr copied);
+  public static string TextOf(IntPtr hwnd) {
+    var text = new System.Text.StringBuilder(1024);
+    UIntPtr copied;
+    return ReadText(hwnd,13,(UIntPtr)1024u,text,2,500,out copied) == IntPtr.Zero ? "" : text.ToString();
+  }
+  public static IntPtr SaveEdit(IntPtr dlg,uint expectedPid,string file,string dest) {
+    uint pid;
+    if (GetWindowThreadProcessId(dlg,out pid)==0 || pid!=expectedPid) throw new Exception("Save dialog PID changed");
+    var matches=new System.Collections.Generic.List<IntPtr>();
+    var observed=new System.Collections.Generic.List<string>();
+    string stem=System.IO.Path.GetFileNameWithoutExtension(file);
+    EnumChildWindows(dlg,delegate(IntPtr hwnd,IntPtr ignored) {
+      if (!IsWindowVisible(hwnd) || !IsWindowEnabled(hwnd)) return true;
+      uint childPid;
+      if(GetWindowThreadProcessId(hwnd,out childPid)==0 || childPid!=expectedPid) return true;
+      var cls=new System.Text.StringBuilder(120); GetClassName(hwnd,cls,120);
+      if(!String.Equals(cls.ToString(),"Edit",StringComparison.OrdinalIgnoreCase)) return true;
+      var current=TextOf(hwnd);
+      // Permit an idempotent retry only for the exact isolated QA path.
+      bool match=current==file || current==stem || current==dest;
+      observed.Add("visible Edit; chars="+current.Length+"; basenameMatch="+match);
+      if(match) matches.Add(hwnd);
+      return true;
+    },IntPtr.Zero);
+    if(matches.Count!=1) throw new Exception("No unique prefilled native filename (matches="+matches.Count+"): "+String.Join("; ",observed.ToArray()));
+    return matches[0];
+  }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
@@ -71,29 +105,30 @@ if ($Action -eq 'File') {
             $edit = $combo.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
         }
     }
-    if (-not $edit -and $ExpectedFilename) {
-        # The Windows 2025 runner exposes the Save As filename as Edit:1001.
-        # Disambiguate it from the shell search box by the prefilled basename.
-        $candidates = @($dialogElements | Where-Object {
-            $vp = $null
-            $_.Current.ClassName -eq 'Edit' -and $_.Current.AutomationId -eq '1001' -and
-                $_.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp) -and
-                ($vp.Current.Value -ceq $ExpectedFilename -or
-                 $vp.Current.Value -ceq [System.IO.Path]::GetFileNameWithoutExtension($ExpectedFilename))
-        })
-        if ($candidates.Count -eq 1) { $edit = $candidates[0] }
-    }
-    if (-not $edit) {
-        $ids = ($dialogElements | Where-Object { $_.Current.ClassName -in 'Edit','ComboBox','Button' } | ForEach-Object { "$($_.Current.ClassName):$($_.Current.AutomationId)" }) -join ','
-        throw "Filename control not found; picker controls: $ids"
-    }
-    $pattern = $null
-    if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
-        $pattern.SetValue($Value)
-    } else {
-        $handle = [IntPtr]$edit.Current.NativeWindowHandle
-        if ($handle -eq [IntPtr]::Zero) { throw 'Filename edit has neither ValuePattern nor HWND' }
+    if ($ExpectedFilename) {
+        # Save As only. The shell's accessible Edit:1001 may be its search box;
+        # use its actual Win32 subtree and verify the prefilled name end-to-end.
+        $dlgHwnd = [IntPtr]$dialog.Current.NativeWindowHandle
+        try {
+            $handle = [PetroLabCapture]::SaveEdit($dlgHwnd, [uint32]$ProcessId, $ExpectedFilename, $Value)
+        } catch {
+            $accessible = ($dialogElements | Where-Object { $_.Current.ClassName -eq 'Edit' } | ForEach-Object {
+                $c=$_.Current; "id=$($c.AutomationId),name=$($c.Name),label=$($c.LabeledBy.Current.Name),enabled=$($c.IsEnabled),offscreen=$($c.IsOffscreen)"
+            }) -join '; '
+            throw "Save dialog '$($dialog.Current.Name)': $($_.Exception.Message); UIA edits: $accessible"
+        }
         [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
+        if ([PetroLabCapture]::TextOf($handle) -cne $Value) { throw 'Save filename path did not read back exactly' }
+    } else {
+        if (-not $edit) { throw 'File-name edit not found in Open picker' }
+        $pattern = $null
+        if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+            $pattern.SetValue($Value)
+        } else {
+            $handle = [IntPtr]$edit.Current.NativeWindowHandle
+            if ($handle -eq [IntPtr]::Zero) { throw 'Filename edit has neither ValuePattern nor HWND' }
+            [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
+        }
     }
     $open = $dialogElements | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
     if (-not $open -or -not $open.Current.IsEnabled) { throw 'No enabled IDOK button' }
