@@ -1,3 +1,4 @@
+from contextlib import closing
 import copy
 import hashlib
 import json
@@ -180,7 +181,7 @@ class SampleTrendTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 review_sample_trend(path, {}, FEATS, COHORT)
             self.assertFalse(path.exists())
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("CREATE TABLE schema_migration (version INTEGER)")
             before = path.read_bytes()
             with self.assertRaisesRegex(ValueError, "rock_registry_migration_required"):
@@ -188,7 +189,6 @@ class SampleTrendTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
 
     def test_migrated_project_linked_samples_and_retraction(self):
-        from contextlib import closing
         from petrolab.import_apply import MIGRATIONS, open_project, apply_import_plan, retract_latest_import
         from petrolab.desktop_workflow import suggest_import_recipe
         from petrolab.import_preview import inspect_source, create_import_plan, semantic_fingerprint
