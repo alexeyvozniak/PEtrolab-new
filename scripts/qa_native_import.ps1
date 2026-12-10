@@ -53,15 +53,40 @@ if ($Action -eq 'Capture') {
 }
 if ($Action -eq 'File') {
     $dialogCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, '#32770')
-    $dialog = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $dialogCondition) | Where-Object { $_.Current.ProcessId -eq $window.Current.ProcessId } | Select-Object -First 1
-    if (-not $dialog) { throw 'No native file picker found' }
+    # Owned modal dialogs can appear under the Tauri window rather than as
+    # desktop siblings. Never act on another process's file picker.
+    $dialog = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $dialogCondition) | Where-Object { $_.Current.ProcessId -eq $window.Current.ProcessId } | Select-Object -First 1
+    if (-not $dialog) {
+        $dialog = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $dialogCondition) | Where-Object { $_.Current.ProcessId -eq $window.Current.ProcessId } | Select-Object -First 1
+    }
+    if (-not $dialog) { throw "No native file picker found for PID $ProcessId" }
     $dialogElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-    $edits = $dialogElements | Where-Object { $_.Current.ClassName -eq 'Edit' }
-    $edit = $edits | Where-Object { $_.Current.AutomationId -eq '1148' } | Select-Object -First 1
-    if (-not $edit) { $edits | ForEach-Object { $_.Current | Select-Object Name,AutomationId }; throw 'File-name edit not found' }
-    [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
+    $edit = $dialogElements | Where-Object { $_.Current.ClassName -eq 'Edit' -and $_.Current.AutomationId -in '1148','1152' } | Select-Object -First 1
+    if (-not $edit) {
+        # The Windows shell may put cmb13 (1148) on the filename combo,
+        # not on its nested edit. Do not select Search or address-bar edits.
+        $combo = $dialogElements | Where-Object { $_.Current.AutomationId -eq '1148' } | Select-Object -First 1
+        if ($combo) {
+            $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'Edit')
+            $edit = $combo.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
+        }
+    }
+    if (-not $edit) {
+        $ids = ($dialogElements | Where-Object { $_.Current.ClassName -in 'Edit','ComboBox','Button' } | ForEach-Object { "$($_.Current.ClassName):$($_.Current.AutomationId)" }) -join ','
+        throw "Filename control not found; picker controls: $ids"
+    }
+    $pattern = $null
+    if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+        $pattern.SetValue($Value)
+    } else {
+        $handle = [IntPtr]$edit.Current.NativeWindowHandle
+        if ($handle -eq [IntPtr]::Zero) { throw 'Filename edit has neither ValuePattern nor HWND' }
+        [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
+    }
     $open = $dialogElements | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
-    [void][PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+    if (-not $open -or -not $open.Current.IsEnabled) { throw 'No enabled IDOK button' }
+    $handle = [IntPtr]$open.Current.NativeWindowHandle
+    if ($handle -eq [IntPtr]::Zero -or -not [PetroLabCapture]::PostMessage($handle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)) { throw 'Unable to click file picker IDOK button' }
     return
 }
 $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)

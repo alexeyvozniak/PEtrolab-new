@@ -227,10 +227,21 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
   const target = join(workspace, "AT-02-offline-example.csv");
   await click(evaluate, "Сохранить учебный CSV");
   const helper = fileURLToPath(new URL("./qa_native_import.ps1", import.meta.url));
-  await until("native Save As accepts a new training-file path", () =>
-    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
-      "-Action", "File", "-ProcessId", String(parentPid), "-Value", target],
-    { windowsHide: true, encoding: "utf8", timeout: 8000 }).status === 0);
+  let nativeDiagnostic = "not started";
+  try {
+    await until("native Save As accepts a new training-file path", async () => {
+      const errorText = await evaluate(() => document.querySelector(".global-message.error")?.innerText);
+      if (errorText) throw new Error(`The installed app reported: ${errorText}`);
+      const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
+        "-Action", "File", "-ProcessId", String(parentPid), "-Value", target],
+      { windowsHide: true, encoding: "utf8", timeout: 12000 });
+      nativeDiagnostic = [result.error?.message, result.stderr, result.stdout].filter(Boolean).join(" ").trim().slice(0, 1200)
+        || `PowerShell exit ${result.status}`;
+      return result.status === 0;
+    }, 45000);
+  } catch (error) {
+    throw new Error(`${error.message}; native picker diagnostic: ${nativeDiagnostic}`);
+  }
   const expectedBytes = await readFile(new URL("../fixtures/import/ui-clean-table.csv", import.meta.url));
   const savedBytes = await until("bundled CSV saved in full", async () => {
     try {
