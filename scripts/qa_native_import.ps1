@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize')][string]$Action = 'Inspect',
     [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
-    [string]$ExpectedFilename = '', [int]$ProcessId = 0
+    [long]$HarnessWindowHandle = 0, [string]$ExpectedFilename = '', [int]$ProcessId = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -15,6 +15,19 @@ public class PetroLabCapture {
   [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr param);
   [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hwnd);
+  [StructLayout(LayoutKind.Sequential)] private struct ThreadInfo {
+    public uint size, flags;
+    public IntPtr active, focus, capture, menu, moveSize, caret;
+    public RECT area;
+  }
+  [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+  public static bool IsForegroundEdit(IntPtr dlg, IntPtr edit) {
+    var info=new ThreadInfo(); info.size=(uint)Marshal.SizeOf(typeof(ThreadInfo));
+    return GetForegroundWindow()==dlg && GetGUIThreadInfo(0,ref info) && info.focus==edit;
+  }
+
   [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder result,int n);
   [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageTimeoutW")] private static extern IntPtr ReadText(IntPtr hwnd,uint msg,UIntPtr capacity,System.Text.StringBuilder text,uint flags,uint timeout,out UIntPtr copied);
@@ -57,6 +70,12 @@ $condition = New-Object System.Windows.Automation.PropertyCondition([System.Wind
 $window = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition) |
     Where-Object { -not $ProcessId -or $_.Current.ProcessId -eq $ProcessId } |
     Select-Object -First 1
+# A micro-test can exercise this helper without building PetroLab. Bind only
+# to its exact, explicit HWND and PID; production runs never pass this handle.
+if ($HarnessWindowHandle) {
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$HarnessWindowHandle)
+    if ($Action -ne 'File' -or -not $ProcessId -or $window.Current.ProcessId -ne $ProcessId -or $window.Current.Name -cne 'PetroLab native Save As micro-test') { throw 'Unexpected QA host window' }
+}
 if (-not $window) { throw 'No Tauri window found' }
 if ($Action -eq 'Close') {
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
@@ -117,8 +136,23 @@ if ($Action -eq 'File') {
             }) -join '; '
             throw "Save dialog '$($dialog.Current.Name)': $($_.Exception.Message); UIA edits: $accessible"
         }
-        [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
-        if ([PetroLabCapture]::TextOf($handle) -cne $Value) { throw 'Save filename path did not read back exactly' }
+        # WM_SETTEXT changed the edit's text but the common dialog still
+        # saved its initial name. Enter real keystrokes in this exact QA edit
+        # so the dialog sees the user-edit notifications before confirmation.
+        Add-Type -AssemblyName System.Windows.Forms
+        [void][PetroLabCapture]::SetForegroundWindow($dlgHwnd)
+        if ([PetroLabCapture]::GetForegroundWindow() -ne $dlgHwnd) { throw 'Save dialog is not foreground' }
+        # The edit's HWND can have no UIA keyboard provider; use the standard
+        # English common-dialog File name access key in the verified modal.
+        if (-not [PetroLabCapture]::IsForegroundEdit($dlgHwnd, $handle)) {
+            [System.Windows.Forms.SendKeys]::SendWait('%n')
+        }
+        if (-not [PetroLabCapture]::IsForegroundEdit($dlgHwnd, $handle)) {
+            throw 'Cannot confirm foreground focus of the native filename edit'
+        }
+        $escaped = [regex]::Replace($Value, '[+^%~(){}\[\]]', { param($match) '{' + $match.Value + '}' })
+        [System.Windows.Forms.SendKeys]::SendWait('^a' + $escaped)
+        if ([PetroLabCapture]::TextOf($handle) -cne $Value) { throw 'Typed save filename did not read back exactly' }
     } else {
         if (-not $edit) { throw 'File-name edit not found in Open picker' }
         $pattern = $null

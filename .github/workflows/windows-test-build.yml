@@ -138,7 +138,7 @@ jobs:
       # A pilot artifact reports only targeted native chemistry acceptance.
       # Never substitute it for the full installer, tour, or upgrade gates.
       - name: Stage targeted chemistry pilot MSI
-        if: ${{ !cancelled() && github.ref == 'refs/heads/codex/release-candidate/20261210-rock-chemistry' && hashFiles('desktop/src-tauri/target/release/bundle/msi/PetroLab_*_x64_en-US.msi') != '' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/codex/release-candidate/20261210-rock-chemistry-verified-save' && hashFiles('desktop/src-tauri/target/release/bundle/msi/PetroLab_*_x64_en-US.msi') != '' }}
         id: chemistry-pilot
         shell: pwsh
         run: |
