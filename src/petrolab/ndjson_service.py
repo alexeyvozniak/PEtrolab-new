@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from typing import Any, TextIO
 
+from . import rock_chemistry_compare, rock_harker, rock_isotopes, rocks
 from .clean_table import classify_clean_table
 from .import_workspace import ImportWorkspaceStore
 from .work_groups import create_work_group, list_work_groups
@@ -49,6 +50,8 @@ from .manual_mapping import review_duplicate_candidates, revise_import_mapping, 
 from .media_import import (apply_media_import_plan, create_analytical_point, create_media_import_plan, inspect_media_folder,
                            inspect_media_sources, load_media_import_draft, save_media_import_draft)
 from .media_display import export_media_batch, export_media_original, export_media_rendered, preview_input_media, preview_project_media
+from .sample_trend import review_sample_trend
+from .rock_normalization import review_rock_normalization
 from .statistics_service import (
     list_calculation_runs, open_calculation_run, review_group_comparison, review_statistics,
     run_clustering, run_group_comparison, save_calculated_cluster,
@@ -391,6 +394,12 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         params.get("expected_fingerprint"), params.get("output_path"),
         params.get("profile", "neutral"), params.get("width_mm"),
     )},
+    "project.rocks.normalization.review": lambda params: {"result": review_rock_normalization(
+        _project_database_path(params), params.get("input"), params.get("cohort"), params.get("options"),
+    )},
+    "statistics.sample_trend.review": lambda params: {"result": review_sample_trend(
+        _project_database_path(params), params.get("input"), params.get("features"), params.get("cohort"),
+    )},
     "statistics.review": lambda params: {"result": review_statistics(
         _project_database_path(params), params.get("input"), params.get("features"),
     )},
@@ -473,6 +482,15 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
         _project_database_path(params), params.get("task_id"), params.get("title"), params.get("completed"),
         params.get("expected_revision"),
     )},
+    "project.rocks.list": lambda params: {"result": rocks.list_rocks(_project_database_path(params), params)},
+    "project.rocks.isotopes.preview": lambda params: {"result": rock_isotopes.preview(_project_database_path(params), params)},
+    "project.rocks.sources": lambda params: {"result": rocks.list_sources(_project_database_path(params), params)},
+    "project.rocks.analyses": lambda params: {"result": rocks.list_analyses(_project_database_path(params), params)},
+    "project.rocks.sample": lambda params: {"result": rocks.get_sample(_project_database_path(params), params)},
+    "project.rocks.unlinked": lambda params: {"result": rocks.list_unlinked(_project_database_path(params), params)},
+    "project.rocks.type.save": lambda params: {"result": rocks.save_type(_project_database_path(params), params)},
+    "project.rocks.assignment.save": lambda params: {"result": rocks.save_assignment(_project_database_path(params), params)},
+    "project.rocks.analysis_domain.save": lambda params: {"result": rocks.save_domain(_project_database_path(params), params)},
     "project.samples.list": lambda params: {"result": list_project_samples(
         _project_database_path(params), params.get("include_thin_sections", False))},
     "project.points.list": _dispatch_point_registry,
@@ -550,6 +568,11 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "analysis.selection.export_csv": lambda params: {"result": export_selection_csv(
         _project_database_path(params), params.get("analysis_ids"), params.get("output_path"),
     )},
+    "project.rocks.chemistry.compare": lambda p: {"result":rock_chemistry_compare.compare(_project_database_path(p),p)},
+    "project.rocks.chemistry.selection": lambda p: {"result":rock_chemistry_compare.selection(_project_database_path(p),p)},
+    "project.rocks.harker.preview": lambda p: {"result":rock_harker.preview(_project_database_path(p),p)},
+    "project.rocks.harker.save": lambda p: {"result":rock_harker.save(_project_database_path(p),p)},
+    "project.rocks.harker.origin": lambda p: {"result":rock_harker.open_origin(_project_database_path(p),p)},
     "work_group.create": lambda params: {"result": create_work_group(
         _project_database_path(params), params.get("name"), params.get("analysis_ids"),
         params.get("created_by"), params.get("description", ""),

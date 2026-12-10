@@ -8,6 +8,7 @@ import {
   Warning,
   X,
 } from "@phosphor-icons/react";
+import { ImportAnalysisDomainPanel } from "./ImportAnalysisDomainPanel";
 import { ImportBlockReview } from "./ImportBlockReview";
 import { ImportDuplicateReview } from "./ImportDuplicateReview";
 import { ImportMappingEditor } from "./ImportMappingEditor";
@@ -240,6 +241,7 @@ export function ImportWorkspace({
   focusedIssueKey = "",
   semanticTools = { actions: [], analytes: [] },
   onSemanticDecision,
+  onAnalysisDomainDecision,
   onVerifyMinerals,
   onAcceptMineral,
   onListFormulaMethods,
@@ -286,6 +288,7 @@ export function ImportWorkspace({
   const [selectedIssueKey, setSelectedIssueKey] = useState(focusedIssueKey);
   const [bulkUnits, setBulkUnits] = useState({});
   const [showResultPreview, setShowResultPreview] = useState(false);
+  const [pendingDomainDecision, setPendingDomainDecision] = useState(false);
   const [mineralReview, setMineralReview] = useState(Boolean(recipe.global_decisions.mineral_verification_enabled));
   const [formulaBatch, setFormulaBatch] = useState(null);
   const [sampleGroupPanel, setSampleGroupPanel] = useState(null);
@@ -500,6 +503,10 @@ export function ImportWorkspace({
         </main>
 
         <aside className="import-inspector-pane">
+          {workspace && !sourceExcluded && <ImportAnalysisDomainPanel
+            plan={plan} section={activeSection} sourceName={sourceName} revision={workspace.draft_revision}
+            disabled={busy || blockDraftDirty || mappingDraftDirty} onDecision={onAnalysisDomainDecision} onDraftChange={setPendingDomainDecision} />}
+
           {onVerifyMinerals && <div className="import-stage-tabs"><button type="button" data-tour-target="import-structure" onClick={() => setMineralReview(false)} disabled={busy}>1 · Структура</button><button type="button" disabled={busy || blockDraftDirty || mappingDraftDirty || plan.ready_to_commit === false} data-tour-target="import-minerals" onClick={() => recipe.global_decisions.mineral_verification_enabled ? setMineralReview(true) : onVerifyMinerals()}>2 · Проверить минералы</button></div>}
           <div className="import-sample-group-panel" ref={setSampleGroupPanel} />
           {acceptedFormulae.length > 0 && <details className="mineral-review-item" open={staleFormulae.length > 0 || undefined}>
@@ -602,17 +609,17 @@ export function ImportWorkspace({
         </aside>
       </div>
 
-      <footer className={`import-workspace-footer${canSaveImport ? "" : " blocked"}`}>
+      <footer className={`import-workspace-footer${canSaveImport && !pendingDomainDecision ? "" : " blocked"}`}>
         <div className="import-footer-metrics">
           <span><b>{inspection.sheets.length}</b> листов</span>
           <span><b>{workspace?.readiness.planned_analysis_count ?? plan.summary.planned_analysis_count}</b> Analysis</span>
           <span><b>{workspace?.readiness.planned_measurement_count ?? plannedMeasurementCount}</b> Measurement</span>
           <span className={blockingCount ? "footer-warning" : ""}><b>{blockingCount}</b> обязательных решений{unresolvedReviewCount ? ` · ${unresolvedReviewCount} полей` : ""}</span>
         </div>
-        <div className="import-footer-safety"><Info size={15} /><span>Исходный файл не изменится</span></div>
+        <div className="import-footer-safety"><Info size={15} /><span>{pendingDomainDecision ? "Подтверди или отмени выбор материала перед импортом" : "Исходный файл не изменится"}</span></div>
         <div className="import-footer-actions">
           <button className="outline-button" type="button" onClick={() => setShowResultPreview(true)} disabled={busy || !plan.planned_records?.length}>Предпросмотр результата</button>
-          <button className="primary-button large" type="button" data-tour-target="review" onClick={onCommit} disabled={busy || !canSaveImport}>
+          <button className="primary-button large" type="button" data-tour-target="review" onClick={onCommit} disabled={busy || !canSaveImport || pendingDomainDecision}>
             <CheckCircle size={19} />
             {cleanFast ? "Импортировать таблицу" : canSaveImport ? "Сохранить импорт в проект" : "Импортировать после проверки"}
           </button>

@@ -911,7 +911,8 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
     duplicates = [ids for key, ids in duplicate_keys.items() if key and any(key)]
     duplicates = [ids for ids in duplicates if len(ids) > 1]
     warnings = []
-    issues = []
+    from .import_domains import qualify_plan
+    issues, domain_counts = qualify_plan(inspection, recipe, entries, block_summaries)
     for record in entries:
         if not any(str(value).strip() for value in record["identity"]):
             issues.append({
@@ -947,6 +948,7 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
             "planned_analysis_count": len(entries),
             "planned_measurement_count": sum(len(record["measurements"]) for record in entries),
             "duplicate_candidate_groups": len(duplicates),
+            "analysis_domain_counts": domain_counts,
             "enabled_block_count": sum(1 for section in recipe["sections"] if section.get("enabled", True)),
         },
         "block_summaries": block_summaries,

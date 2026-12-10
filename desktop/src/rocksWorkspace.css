@@ -1,0 +1,55 @@
+.rk-work{padding:21px clamp(14px,2.2vw,34px);color:#24382c;min-width:0;max-width:1700px;margin:0 auto}
+.rk-work h2{font-size:clamp(28px,2.8vw,40px);margin:4px 0;letter-spacing:-.04em}
+.rk-work h3,.rk-dialog h3{margin:0 0 7px;font-size:19px;letter-spacing:-.02em}
+.rk-work h4,.rk-dialog h4{margin:12px 0 5px}
+.rk-work button,.rk-dialog button{border:1px solid #becbc0;border-radius:6px;padding:6px 10px;background:white;color:#264633;min-height:32px;font:inherit;cursor:pointer}
+.rk-work :focus-visible,.rk-dialog :focus-visible{outline:3px solid #43805a;outline-offset:2px}
+.rk-work button:disabled,.rk-dialog button:disabled{opacity:.55;cursor:not-allowed}
+.rk-work .primary-button,.rk-dialog .primary-button{background:#355d44;border-color:#355d44;color:white}
+.rk-intro,.rk-meta,.rk-tools p,.rk-scope,.rk-work small,.rk-dialog small{color:#51645a}
+.rk-intro{margin:0 0 10px;font-size:14px}.rk-kicker{font-size:10px;font-weight:750;color:#3c6248;text-transform:uppercase;letter-spacing:.13em}
+.rk-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #cbd6cc;margin-bottom:12px}
+.rk-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:7px 12px;color:#526357}
+.rk-tabs button[aria-pressed=true]{border-bottom-color:#365f45;color:#1f3a29;font-weight:700}
+.rk-cohorts,.rk-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rk-cohorts .rk-cohort{display:flex;align-items:center;text-align:left;gap:12px;min-width:0;margin:0;padding:13px;border-radius:8px}
+.rk-tag{display:grid;place-items:center;width:30px;min-width:30px;height:30px;background:#e4edf5;color:#2e6180;border-radius:6px}
+.rk-g1 .rk-tag{color:#884820;background:#f8eadd}.rk-cohort span{min-width:0}.rk-cohort strong,.rk-cohort small{display:block;overflow-wrap:anywhere}
+.rk-cohort small,.rk-table small,.rk-dialog small{font-size:11px}.rk-scope{font-size:12px;margin:8px 0}.rk-scope summary,.rk-settings summary,.rk-petro summary{cursor:pointer}
+.rk-layout{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(190px,.8fr);gap:14px;align-items:start;margin-top:12px}
+.rk-panel{min-width:0;background:#fff;border:1px solid #d5ded6;border-radius:9px;overflow:hidden}.rk-panelhead,.rk-tools{padding:14px}.rk-tools{font-size:13px}
+.rk-tools h4{border-top:1px solid #dfe5df;padding-top:12px;margin-top:14px}.rk-tools p{margin:5px 0 10px}
+.rk-seg{display:inline-flex;gap:3px;padding:2px;border:1px solid #d2dcd4;background:#f2f5f2;border-radius:7px}.rk-seg button{border-color:transparent;background:none;font-size:12px}.rk-seg [aria-pressed=true]{background:white;border-color:#bacdbd;font-weight:650}
+.rk-panelhead{border-bottom:1px solid #dce4dd}.rk-settings,.rk-meta,.rk-notice,.rk-warning,.rk-panel>p,.rk-pages{margin:10px 13px;font-size:13px}.rk-settings label{display:block;padding:3px 0}.rk-settings input{margin-right:7px}
+.rk-notice,.rk-warning{border-left:3px solid #90ab96;background:#f1f6f1;padding:9px 11px}.rk-warning{border-color:#b49254;background:#fbf4e3;color:#6b4c29}
+.rk-table,.rk-scroll{width:100%}.rk-scroll{max-height:58vh;overflow:auto}.rk-table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rk-table td,.rk-table th{padding:8px 12px;border-bottom:1px solid #e0e6e1;vertical-align:top;text-align:right;min-width:110px}
+.rk-table thead th{position:sticky;top:0;background:#eff4ee;z-index:2}.rk-table th:first-child{text-align:left}.rk-table th small,.rk-table td small,.rk-dialog small{display:block;overflow-wrap:anywhere;font-weight:400}
+.rk-table thead th small{max-width:175px;margin-left:auto}.rk-table tbody tr:nth-child(even){background:#fafcf9}
+.rk-work .rk-value,.rk-work .rk-link{padding:0;min-height:24px;border:0;background:none;color:#29593b;text-decoration:underline;text-underline-offset:3px}.rk-side-0{color:#2e6180}.rk-side-1{color:#884820}
+.rk-pages,.rk-row,.rk-dialog footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.rk-pages b{font-size:12px}
+.rk-dialog{color:#24382c;width:min(760px,calc(100vw - 24px));max-height:88vh;overflow:auto;border:1px solid #c6d3c8;border-radius:10px;padding:0;box-shadow:0 16px 70px #1a2e203f}
+.rk-dialog::backdrop{background:#18271fc9}.rk-dialog header{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid #d7e0d9}.rk-dialog header h3{margin:0}
+.rk-stack{padding:14px 18px;display:grid;gap:10px}.rk-stack p{margin:0;overflow-wrap:anywhere}.rk-stack footer{justify-content:flex-end;border-top:1px solid #dbe3db;padding-top:10px}
+.rk-fields label,.rk-petro label{display:grid;gap:4px;font-size:13px;font-weight:600}.rk-fields input,.rk-petro input,.rk-petro textarea{min-width:0;width:100%;padding:7px;border:1px solid #b8c8bc;border-radius:5px;font:inherit}
+.rk-choice-list{display:grid;gap:3px;max-height:230px;overflow:auto}.rk-choice-list>button{text-align:left}.rk-choice-list>button[aria-pressed=true]{background:#e8f0e8;border-color:#819c88}
+.rk-assay{display:flex;gap:8px;align-items:flex-start;padding:7px;border-bottom:1px solid #e0e6df;font-size:13px;overflow-wrap:anywhere}.rk-assay input{accent-color:#365c45}.rk-petro,.rk-evidence{padding:10px;border:1px solid #d8e2d9;border-radius:6px}.rk-petro article{margin:8px 0}.rk-petro article p{white-space:pre-wrap}
+@media(max-width:1100px){.rk-layout{grid-template-columns:minmax(0,2.6fr) minmax(165px,.8fr)}.rk-work{padding-inline:13px}}
+@media(max-width:800px){.rk-layout{grid-template-columns:minmax(0,1fr)}.rk-tools{display:none}.rk-table td,.rk-table th{padding:7px;min-width:90px}}
+@media(max-width:540px){.rk-fields{grid-template-columns:1fr}.rk-cohorts .rk-cohort{padding:7px;gap:5px}.rk-cohort small{font-size:10px}.rk-tag{min-width:22px;width:22px;height:23px}.rk-tabs button{padding-inline:8px}.rk-stack,.rk-dialog header{padding:11px}}
+.rk-dialog label select{display:block;width:100%;margin-top:4px;padding:7px;border:1px solid #bac9be;border-radius:5px;color:inherit;background:#fff;font:inherit}
+/* Only the approved chemistry workspace adapts below the established desktop minimum.
+   Other workspaces retain their original shell. Use horizontal rails, not hidden actions. */
+@media(max-width:800px){
+  body:has(.rk-work){min-width:0}
+  .app-shell:has(.rk-work){grid-template-columns:minmax(0,1fr)}
+  .app-shell:has(.rk-work)>.sidebar{position:static;height:auto;min-width:0;padding:4px 8px;display:block}
+  .app-shell:has(.rk-work)>.sidebar .brand,.app-shell:has(.rk-work)>.sidebar .side-footer{display:none}
+  .app-shell:has(.rk-work)>.sidebar nav{display:flex;gap:4px;padding:2px;overflow-x:auto;scrollbar-width:thin}
+  .app-shell:has(.rk-work)>.sidebar .nav-item{flex:none;width:auto;white-space:nowrap;min-height:34px;padding:4px 7px}
+  .app-shell:has(.rk-work) .topbar{position:static;align-items:flex-start;display:grid;min-width:0;gap:6px;min-height:0;padding:8px 12px}
+  .app-shell:has(.rk-work) .topbar h2{margin-bottom:2px;font-size:16px}
+  .app-shell:has(.rk-work) .top-actions{min-width:0;max-width:100%;overflow-x:auto;gap:4px;padding:2px 0}
+  .app-shell:has(.rk-work) .top-actions button{flex:none;min-height:31px;white-space:nowrap;font-size:11px;padding:3px 6px}
+  .rk-work{padding-top:12px;width:100%}.rk-tools{display:block}
+}

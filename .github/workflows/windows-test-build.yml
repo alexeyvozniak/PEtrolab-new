@@ -131,8 +131,40 @@ jobs:
           path: |
             ${{ runner.temp }}/petrolab-at14/*.png
             ${{ runner.temp }}/petrolab-at14/acceptance.json
+            ${{ runner.temp }}/petrolab-at14/AT-rocks-native.json
             ${{ runner.temp }}/petrolab-at14/webview-startup-failure.json
           if-no-files-found: ignore
+          retention-days: 14
+      # A pilot artifact reports only targeted native chemistry acceptance.
+      # Never substitute it for the full installer, tour, or upgrade gates.
+      - name: Stage targeted chemistry pilot MSI
+        if: ${{ !cancelled() && github.ref == 'refs/heads/codex/release-candidate/20261210-rock-chemistry' && hashFiles('desktop/src-tauri/target/release/bundle/msi/PetroLab_*_x64_en-US.msi') != '' }}
+        id: chemistry-pilot
+        shell: pwsh
+        run: |
+          $receipt = Join-Path $env:RUNNER_TEMP "petrolab-at14/AT-rocks-native.json"
+          if (-not (Test-Path -LiteralPath $receipt)) { return }
+          $check = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+          if ($check.unchangedSampleRecords -ne $true -or $null -eq $check.measuredMgO -or $check.measuredMgO -ne 0 -or @($check.selected).Count -ne 2 -or @($check.excluded).Count -ne 2) {
+            throw "Incomplete installed chemistry acceptance receipt."
+          }
+          $bundle = "desktop/src-tauri/target/release/bundle"
+          $candidate = @(Get-ChildItem -LiteralPath $bundle -Recurse -File -Filter "PetroLab_*_x64_en-US.msi")
+          if ($candidate.Count -ne 1) { throw "Expected exactly one chemistry candidate MSI." }
+          $out = Join-Path $env:RUNNER_TEMP "petrolab-chemistry-pilot"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -LiteralPath $candidate[0].FullName -Destination $out
+          Copy-Item -LiteralPath $receipt -Destination $out
+          (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate[0].FullName).Hash |
+            Set-Content -LiteralPath (Join-Path $out "candidate-msi.sha256") -Encoding ascii
+          "ready=true" >> $env:GITHUB_OUTPUT
+      - name: Upload targeted chemistry pilot MSI
+        if: ${{ !cancelled() && steps.chemistry-pilot.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetroLab-Rock-Chemistry-PILOT-${{ github.sha }}
+          path: ${{ runner.temp }}/petrolab-chemistry-pilot/*
+          if-no-files-found: error
           retention-days: 14
       - name: Record the clean-tested MSI checksum
         shell: pwsh

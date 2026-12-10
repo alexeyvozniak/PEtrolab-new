@@ -298,6 +298,11 @@ class ImportWorkspaceStore:
                                 section = next(s for s in source['recipe']['sections'] if s['block_id'] == item['block_id'])
                                 section['exclusion_reason'] = item.get('exclusion_reason') or 'Исключено пользователем'
                         source['recipe']['semantic_fingerprint'] = semantic_fingerprint(source['recipe'])
+                elif kind == 'analysis_domain':
+                    from .import_domains import apply_block_decision
+                    plan = self._review_plan(source, self._check(source))
+                    apply_block_decision(source['recipe'], plan, decision)
+                    source['recipe']['semantic_fingerprint'] = semantic_fingerprint(source['recipe'])
                 elif kind == 'verify_minerals':
                     review = self._review(source)
                     if any(i.get('blocking') for i in review['issues']):
@@ -765,7 +770,8 @@ class ImportWorkspaceStore:
                     'source_id': source['source_id'], 'sheet_key': f"{source['source_id']}:{item['sheet_name']}" if item.get('sheet_name') else None,
                     'physical_range': {'start_row': row, 'end_row': row, 'start_column': column, 'end_column': column} if row else None,
                     'logical_block_id': item.get('block_id'), 'message_params': {k: v for k, v in item.items() if isinstance(v, (str, int, float, bool)) or v is None},
-                    'allowed_decisions': ['mappings', 'sections', 'source_inclusion'], 'current_decision': None, 'bulk_scope_id': None,
+                    'allowed_decisions': (['analysis_domain', 'sections', 'source_inclusion'] if item['code'] == 'STALE_ANALYSIS_DOMAIN_REVIEW'
+                                          else ['mappings', 'sections', 'source_inclusion']), 'current_decision': None, 'bulk_scope_id': None,
                 })
             source_issues = [i for i in issues if i['source_id'] == source['source_id']]
             sheets = []

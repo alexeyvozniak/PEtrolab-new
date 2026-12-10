@@ -302,6 +302,17 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
         connection.close()
         raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Структура проекта не соответствует миграции избранных диаграмм.",
                                  {"incompatible_migration": 25})
+    if 26 in applied:
+        from .rocks import registry_schema_present
+        if not registry_schema_present(connection):
+            connection.close()
+            raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Структура проекта не соответствует миграции реестра пород.",
+                                     {"incompatible_migration": 26})
+    if 27 in applied and ("rock_cohort_origin" not in existing_tables or
+            not {"rock_cohort_no_update","rock_cohort_no_delete"} <= {r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='rock_cohort_origin'")}):
+        connection.close()
+        raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Не удалось проверить журнал выборок пород.",
+                                 {"incompatible_migration": 27})
     meta = None
     if "project_meta" in existing_tables:
         meta = connection.execute("SELECT project_schema_version FROM project_meta WHERE singleton = 1").fetchone()
@@ -602,6 +613,7 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
     # Parameter order within each table is unchanged. Flushes use the caller's
     # existing transaction; no intermediate commit or constraint bypass.
     pending = {}
+    domain_rows = []
     queued_count = 0
 
     def enqueue(sql, parameters):
@@ -613,11 +625,18 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
         nonlocal queued_count
         for sql, parameters in pending.items():
             connection.executemany(sql, parameters)
+        if domain_rows:
+            from .rocks import record_import_domain
+            for analysis_id, review in domain_rows:
+                record_import_domain(connection, analysis_id=analysis_id, timestamp=timestamp, **review)
+            domain_rows.clear()
         pending.clear()
         queued_count = 0
 
     for record in plan["planned_records"]:
         analysis_id = _id()
+        if 'analysis_domain_review' in record:
+            domain_rows.append((analysis_id, record['analysis_domain_review']))
         orientation = record.get("orientation", "rows_are_analyses")
         enqueue(
             """INSERT INTO analysis

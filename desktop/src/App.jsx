@@ -54,6 +54,9 @@ import { FirstRunTour, moveTourAfter } from "./FirstRunTour";
 import { TOUR_CHAPTERS } from "./firstRunTourContent";
 import { PlotWorkspace } from "./PlotWorkspace";
 import { PointPlotWorkspace } from "./PointPlotWorkspace";
+import { RocksWorkspace } from "./RocksWorkspace";
+import RocksNormalization from "./RocksNormalization";
+import RocksIsotopes from "./RocksIsotopes";
 import { SampleWorkspace } from "./SampleWorkspace";
 import { MediaImport } from "./MediaWorkspace";
 import { StatisticsWorkspace } from "./StatisticsWorkspace";
@@ -68,6 +71,7 @@ const navigation = [
   [FileArrowUp, "Импорт", true],
   [Database, "Анализы", true],
   [Columns, "Образцы", true],
+  [Database, "Породы", true],
   [Columns, "Минералы", false],
   [Columns, "Связи", true],
   [File, "Изображения", true],
@@ -141,6 +145,7 @@ export function App() {
     try {saved=readSession(window.localStorage,presentationKey);} catch {}
     return memoryFromSession(saved);
   }, [databasePath,presentationKey]);
+  const rocksSession = useMemo(() => ({}), [databasePath]);
   const plotPreviewMemory = useMemo(() => ({ views: new Map() }), [viewMemory]);
   const [project, setProject] = useState({ total: 0, returned: 0, offset: 0, has_more: false, source_count: 0, import_batch_count: 0, latest_import: null, analyses: [] });
   const [selectedAnalysisIds, setSelectedAnalysisIds, undoSelection, redoSelection] = useSelectionHistory();
@@ -960,6 +965,15 @@ export function App() {
           onBeginPointLink={beginSearchPointLink}
           onPlot={openPlots}
           onAddSelection={(ids) => setSelectedAnalysisIds((current) => [...new Set([...current, ...ids])])} />}
+        {screen === "Породы" && <RocksWorkspace key={databasePath || "no-project"} projectDatabasePath={databasePath}
+          session={rocksSession} Normalization={RocksNormalization} Isotopes={RocksIsotopes} onOpenSample={openSearchSample}
+          onOpenHarker={(ids,axes)=>{
+            if (busy || !databasePath || !ids.length) return;
+            openPlots(ids);
+            Object.assign(viewMemory.plot,{panels:[{id:crypto.randomUUID(),kind:"binary",axes}],layers:[],views:new Map(),
+              colorMode:"source",schemeLoaded:false,photoView:null,scrollTop:0,scrollLeft:0});
+            setCheckpointEpoch(n=>n+1);
+          }} />}
         {["Образцы", "Связи", "Изображения"].includes(screen) && <SampleWorkspace key={screen} viewMemory={viewMemory.samples} loadSamples={loadSamples} loadSample={loadSample}
           loadPointRegistry={screen === "Связи" && databasePath ? loadPointRegistry : undefined}
           onAddPointSelection={ids => setSelectedAnalysisIds(current => [...new Set([...current, ...ids])])}
@@ -1095,6 +1109,7 @@ export function App() {
                   onPreviewSampleGroups: async (selection) => unwrap(await previewSampleGroups(workspace, selection)),
                   onApplySampleGroups: (selection) => decide({ ...selection, kind: "sample_groups" }) }}
                 onSemanticDecision={(decision) => decide({ ...decision, kind: 'semantic' })}
+                onAnalysisDomainDecision={(decision) => decide({ ...decision, kind: 'analysis_domain' })}
                 onVerifyMinerals={() => decide({ kind: 'verify_minerals' })}
                 onAcceptMineral={(decision) => decide({ ...decision, kind: 'accept_mineral' })}
                 onListFormulaMethods={async () => unwrap(await listFormulaMethods())}

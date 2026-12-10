@@ -289,6 +289,7 @@ def interpret_records(inspection, recipe, records):
                 identities[index + identity_offset] = ''
         record['identity'] = tuple(identities)
         reported = {}
+        reported_rocks = []
         for field in section['mappings']:
             if field['target_role'] not in {'identity', 'metadata'}:
                 continue
@@ -301,6 +302,8 @@ def interpret_records(inspection, recipe, records):
                 reported[field['canonical_field']] = {'value': str(raw), 'origin': 'explicitly_reported',
                     'confidence': 'explicit_column', 'source_fingerprint': inspection.fingerprint,
                     'sheet_name': sheet.name, 'row': row, 'column': col, 'raw_header': field.get('source_header'), 'raw_token': raw}
+                if field['canonical_field'] == 'Rock' and field['target_role'] == 'metadata':
+                    reported_rocks.append(reported['Rock'])
         sample = reported.get('Sample') or reported.get('Sample ID') or reported.get('Sample name')
         if not sample and not transposed:
             for field in section['mappings']:
@@ -308,6 +311,9 @@ def interpret_records(inspection, recipe, records):
                     sample = merged_sample_evidence(sheet, section, record['row_number'], field['source_column_index'], inspection.fingerprint)
                     if sample:
                         break
+        # Reported lithology is source evidence, never a controlled rock assignment.
+        record['reported_rocks'] = reported_rocks
+        record['reported_rock'] = reported_rocks[0] if len(reported_rocks) == 1 else None
         mineral = reported.get('Mineral')
         method = reported.get('Method')
         excluded = False

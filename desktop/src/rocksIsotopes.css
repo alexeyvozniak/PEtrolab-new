@@ -1,0 +1,18 @@
+.rocks-isotopes { color:inherit; font-size: .94rem; min-width:0; overflow-wrap:anywhere; }
+.rocks-isotopes h3,.rocks-isotopes h4 {margin:1rem 0 .45rem;}
+.rocks-isotopes p {max-width:85ch; margin:.5rem 0;}
+.rocks-isotopes button {cursor:pointer; white-space:normal;}
+.rocks-isotopes .ri-scroll {overflow:auto; max-width:100%; margin:.65rem 0;}
+.rocks-isotopes table {width:100%; border-collapse:collapse; text-align:left;}
+.rocks-isotopes th,.rocks-isotopes td {padding:.45rem; vertical-align:top; border-bottom:1px solid #87999d66;}
+.rocks-isotopes tr[data-active="true"] {outline:1px solid #458784; outline-offset:-1px;}
+.rocks-isotopes small,.rocks-isotopes label {display:block;}
+.rocks-isotopes .ri-card,.rocks-isotopes .ri-pairs {border:1px solid #81929188; border-radius:.4rem; margin:.8rem 0; padding:.75rem;}
+.rocks-isotopes .ri-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.65rem;}
+.rocks-isotopes .ri-grid select,.rocks-isotopes .ri-grid input {display:block; width:100%; min-width:0; max-width:100%; margin:.15rem 0; box-sizing:border-box;}
+.rocks-isotopes dl {display:grid; grid-template-columns:minmax(5rem,auto) 1fr; gap:.3rem .65rem;}
+.rocks-isotopes dd {margin:0; min-width:0;}
+.rocks-isotopes .ri-actions {display:flex; gap:.4rem; flex-wrap:wrap;}
+.rocks-isotopes .ri-error {border-inline-start:.25rem solid #a84227; padding-inline-start:.5rem;}
+.rocks-isotopes .ri-excluded {margin:.5rem 0;}
+@media(max-width:500px){.rocks-isotopes .ri-grid{grid-template-columns:1fr;}.rocks-isotopes dl{display:block;}.rocks-isotopes dd{margin-bottom:.4rem;}}

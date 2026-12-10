@@ -125,7 +125,12 @@ async function enabledButton(name) {
 
 async function savePlot(user, panelIndex, format = "SVG · Corel-safe") {
   const open = panelIndex === undefined ? await enabledButton("Выгрузить раскладку")
-    : screen.getAllByRole("button", { name: "Выгрузить панель" })[panelIndex];
+    : await waitFor(() => {
+      const button = screen.getAllByRole("button", { name: "Выгрузить панель" })[panelIndex];
+      expect(button).toBeDefined();
+      expect(button.disabled).toBe(false);
+      return button;
+    });
   await user.click(open);
   await user.click(screen.getByRole("radio", { name: format }));
   await user.click(await enabledButton("Сохранить графики"));
@@ -2037,9 +2042,11 @@ test("point registry searches all samples and adds exact links only on request",
   const layoutSelect = screen.getByLabelText("Сохранённая раскладка");
   await user.selectOptions(layoutSelect, within(layoutSelect).getByRole("option", { name: "Точка из двух анализов" }));
   await user.click(await enabledButton("Открыть раскладку"));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Выбрать точку Север · P-01" })
-    .getAttribute("aria-pressed")).toBe("true"));
-  expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Выбрать точку Север · P-01" })
+      .getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("Источник оси 2 · Север · P-01").value).toBe(sourceIds["A-2"]);
+  });
   const query = requests.findLast(({ command }) => command === "plot_data.query_points");
   const { result: projection } = await invokePetrolab(query.command, query.payload);
   const [point] = projection.points;
@@ -2055,7 +2062,11 @@ test("point registry searches all samples and adds exact links only on request",
   const [mg, fe, ca] = ternaryPoint.values;
   expect(ternaryPoint.v).toBeCloseTo(ca / (mg + fe + ca));
   expect(ternaryPoint.axis_inputs.map(axis => axis.run_id)).toEqual(Array(3).fill(run.id));
-  const firstMarker = document.querySelector(".plot-point[data-analytical-point-id]");
+  const firstMarker = await waitFor(() => {
+    const marker = document.querySelector(".plot-point[data-analytical-point-id]");
+    expect(marker).not.toBeNull();
+    return marker;
+  });
   const panelFile = await savePlot(user, 0);
   const parseSvg = async file => new DOMParser().parseFromString(await readFile(file, "utf8"), "image/svg+xml");
   const panelSvg = await parseSvg(panelFile);
