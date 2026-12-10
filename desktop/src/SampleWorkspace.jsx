@@ -178,7 +178,7 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
         {samples.map((item) => <option key={item.sample_id} value={item.sample_id}>{item.sample_name} · {item.analysis_count}</option>)}
       </select></label>}
       {initialTab === "Изображения" && onImportMedia && <button className="primary-button" type="button" disabled={busy}
-        onClick={onImportMedia}>Импорт изображений</button>}
+        data-tour-target="image-import" onClick={onImportMedia}>Импорт изображений</button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {!error && (!samples || (sampleId && !current)) && <p role="status">Загружаю образцы…</p>}
@@ -189,7 +189,7 @@ export function SampleWorkspace({ viewMemory, loadSamples, loadSample, saveConte
       onPlotPoints={onPlotPoints} busy={busy} />}
     {current && <>
       <nav aria-label="Разделы образца" className="sample-tabs">
-        {TABS.map((item) => <button type="button" key={item} aria-current={tab === item ? "page" : undefined} onClick={() => setTab(item)}>{item}</button>)}
+        {TABS.map((item) => <button type="button" key={item} data-tour-target={item === "Источники" || item === "Шлифы" || item === "Точки" ? "sample-tabs" : undefined} aria-current={tab === item ? "page" : undefined} onClick={() => setTab(item)}>{item}</button>)}
         <button type="button" disabled={busy || !current.analysis_count} onClick={() => onOpenAnalyses(current)}>Анализы · {current.analysis_count}</button>
       </nav>
       {tab === "Обзор" && <div className="sample-overview">

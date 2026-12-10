@@ -891,6 +891,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           {groupNotice && <small role="status">{groupNotice}</small>}
         </section>}
         <div className="analyses-source-note"><Funnel size={16} /><span>Поиск работает по всем полям, даже если колонка сейчас скрыта.</span></div>
+        {project.latest_import && <button className="analysis-retract-link" type="button" onClick={onRetract} disabled={busy}>Отменить последний импорт</button>}
       </aside>
 
       <main className="analyses-table-pane">
@@ -957,7 +958,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
             style={virtual ? { width: 42 + visibleColumns.reduce((sum, column) => sum + (columnWidths[column.id] || 150), 0) } : undefined}>
             <thead>
               <tr>
-                <th className="analysis-select-cell"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} aria-label="Выбрать показанные анализы" /></th>
+                <th className="analysis-select-cell"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} data-tour-target="selection" aria-label="Выбрать показанные анализы" /></th>
                 {visibleColumns.map((column) => (
                   <th key={column.id} className={pinClass(column.id)} style={columnStyle(column.id)}><button type="button" onClick={() => changeSort(column.id)}
                     onDoubleClick={event => { event.preventDefault(); autoWidth(column); }}>{column.label}{sort.id === column.id ? (sort.direction === "asc" ? <CaretUp size={12} /> : <CaretDown size={12} />) : null}</button>
@@ -1046,6 +1047,31 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
         </div>
 
         {project.has_more && <button className="analyses-load-more" type="button" onClick={onLoadMore} disabled={busy}>Загрузить ещё анализы</button>}
+        {selectedIds.length > 0 && (
+          <div className="analysis-selection-tray">
+            <div><CheckSquare size={20} weight="fill" /><b>{selectedIds.length} выбрано</b><span>{hiddenSelectionCount ? `Скрыто фильтром: ${hiddenSelectionCount}` : "Выбранные строки закреплены сверху."}</span></div>
+            <div className="analysis-selection-chips">
+              {selectedIds.slice(0, 5).map((id) => {
+                const analysis = byId.get(id);
+                return <button type="button" key={id} onClick={() => toggleSelection(id)}>{analysis ? mainIdentity(analysis) : "Анализ вне загруженных страниц"} <X size={13} /></button>;
+              })}
+              {selectedIds.length > 5 && <span>+{selectedIds.length - 5}</span>}
+            </div>
+            <div className="analysis-selection-actions">
+              {onCreateWorkGroup && <button className="primary-button" type="button" disabled={busy || groupBusy} onClick={() => setGroupForm(true)}>Сохранить как рабочую группу</button>}
+              {generationActions && <GenerationAssignment actions={generationActions} selectedIds={selectedIds} busy={busy} />}
+              {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Диаграммы отбора</button>}
+              {onSummary && <button className="outline-button" type="button" disabled={busy || selectedIds.length>50000} onClick={onSummary}>{selectedIds.length===2?"Сравнить составы":"Статистика отбора"}</button>}
+              {onExportSelection && <>
+                <button className="outline-button" type="button" disabled={busy} data-tour-target="selection-export" onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>
+                <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("csv")}>Экспорт отбора CSV</button>
+              </>}
+              {onPublishSelection && <button className="outline-button" type="button" disabled={busy} onClick={onPublishSelection}>Добавить таблицу в пакет</button>}
+              <button className="outline-button" type="button" onClick={() => { selectionAnchor.current = null; setSelectedIds([]); }}>Очистить выбор</button>
+            </div>
+          </div>
+        )}
+
       </main>
 
       {copyStatus&&<div className="analysis-copy-status" role={copyStatus.error?"alert":"status"}>{copyStatus.text}<button type="button" className="outline-button" onClick={()=>setCopyStatus(null)} aria-label="Закрыть сообщение копирования">×</button></div>}
@@ -1075,32 +1101,6 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           onSetPlotVisibility={onSetPlotVisibility} onUndoPlotVisibility={onUndoPlotVisibility} busy={busy} />
       </div>
 
-      {selectedIds.length > 0 && (
-        <div className="analysis-selection-tray">
-          <div><CheckSquare size={20} weight="fill" /><b>{selectedIds.length} выбрано</b><span>{hiddenSelectionCount ? `Скрыто фильтром: ${hiddenSelectionCount}` : "Выбранные строки закреплены сверху."}</span></div>
-          <div className="analysis-selection-chips">
-            {selectedIds.slice(0, 5).map((id) => {
-              const analysis = byId.get(id);
-              return <button type="button" key={id} onClick={() => toggleSelection(id)}>{analysis ? mainIdentity(analysis) : "Анализ вне загруженных страниц"} <X size={13} /></button>;
-            })}
-            {selectedIds.length > 5 && <span>+{selectedIds.length - 5}</span>}
-          </div>
-          <div className="analysis-selection-actions">
-            {onCreateWorkGroup && <button className="primary-button" type="button" disabled={busy || groupBusy} onClick={() => setGroupForm(true)}>Сохранить как рабочую группу</button>}
-            {generationActions && <GenerationAssignment actions={generationActions} selectedIds={selectedIds} busy={busy} />}
-            {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Диаграммы отбора</button>}
-            {onSummary && <button className="outline-button" type="button" disabled={busy || selectedIds.length>50000} onClick={onSummary}>{selectedIds.length===2?"Сравнить составы":"Статистика отбора"}</button>}
-            {onExportSelection && <>
-              <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>
-              <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("csv")}>Экспорт отбора CSV</button>
-            </>}
-            {onPublishSelection && <button className="outline-button" type="button" disabled={busy} onClick={onPublishSelection}>Добавить таблицу в пакет</button>}
-            <button className="outline-button" type="button" onClick={() => { selectionAnchor.current = null; setSelectedIds([]); }}>Очистить выбор</button>
-          </div>
-        </div>
-      )}
-
-      {project.latest_import && <button className="analysis-retract-link" type="button" onClick={onRetract} disabled={busy}>Отменить последний импорт</button>}
     </div>
   );
 }

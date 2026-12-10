@@ -259,16 +259,21 @@ def _unit_context(rows: tuple[tuple[str | None, ...], ...], header_row: int) -> 
     return None
 
 
+def _has_cell_content(value: str | None) -> bool:
+    """Only for detecting blank data positions; retain raw tokens on records."""
+    return value is not None and bool(value.strip())
+
+
 def _next_nonempty_row(rows: tuple[tuple[str | None, ...], ...], start: int, stop: int) -> int | None:
     for row_number in range(start, min(stop, len(rows) + 1)):
-        if any(value not in (None, "") for value in rows[row_number - 1]):
+        if any(_has_cell_content(value) for value in rows[row_number - 1]):
             return row_number
     return None
 
 
 def _last_nonempty_row(rows: tuple[tuple[str | None, ...], ...], start: int, end: int) -> int:
     for row_number in range(min(end, len(rows)), start - 1, -1):
-        if any(value not in (None, "") for value in rows[row_number - 1]):
+        if any(_has_cell_content(value) for value in rows[row_number - 1]):
             return row_number
     return start
 
@@ -804,7 +809,7 @@ def _plan_rows(inspection: SourceInspection, sheet: SheetInspection, section: di
         if header_signature and _header_signature(row) == header_signature:
             continue
         relevant = [_row_value(row, _mapping_index(item)) for item in mappings if item["target_role"] != "ignore"]
-        if not any(value not in (None, "") for value in relevant):
+        if not any(_has_cell_content(value) for value in relevant):
             continue
         identity = tuple(str(_row_value(row, _mapping_index(item)) or "") for item in identities)
         if not identity and section.get("analysis_identity_policy") == "source_row":
@@ -837,7 +842,7 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
         column_index = column_number - 1
         axis_value = _row_value(sheet.rows[header_row - 1], column_index)
         values = [_row_value(sheet.rows[_mapping_index(item)], column_index) for item in mappings]
-        if axis_value in (None, "") and not any(value not in (None, "") for value in values):
+        if not _has_cell_content(axis_value) and not any(_has_cell_content(value) for value in values):
             continue
         identity_values: list[str] = []
         if section.get("analysis_axis_role", "Analysis") != "Ignore":

@@ -321,7 +321,7 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
       </form>}
       <form className="project-search-form" onSubmit={(event) => { event.preventDefault(); if (!locked) apply(fields); }}>
         {Object.entries(SEARCH_FIELDS).map(([key, label]) => <label key={key}>{label}
-          <input value={fields[key]} maxLength={key === "publication_year" ? 4 : 300} placeholder={SEARCH_EXAMPLES[key]}
+          <input data-tour-target={key === "composition" ? "search-composition" : undefined} value={fields[key]} maxLength={key === "publication_year" ? 4 : 300} placeholder={SEARCH_EXAMPLES[key]}
             inputMode={key === "publication_year" ? "numeric" : undefined}
             onChange={(event) => {
               setPhrase("");

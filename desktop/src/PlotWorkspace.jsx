@@ -539,7 +539,7 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
   };
 
   const controls = <div className="plot-panel-controls">
-      <select aria-label="Тип диаграммы" value={panel.kind} onChange={(event) => updateKind(event.target.value)}>
+      <select data-tour-target="plot-type" aria-label="Тип диаграммы" value={panel.kind} onChange={(event) => updateKind(event.target.value)}>
         <option value="binary" disabled={axes.length < 2}>Бинарная</option>
         <option value="ternary" disabled={axes.length < 3}>Тройная</option>
         <option value="histogram" disabled={isCalculatedAxis(panel.axes[0]) && !axes.length}>Гистограмма</option>
@@ -559,7 +559,7 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
         const available = pattern ? group?.fields.get(axis.field) || [] : axes;
         const candidates = available.some(item => axisKey(item) === axisKey(axis)) ? available : [axis, ...available];
         if (pattern && candidates.length < 2) return null;
-        return <select key={index} aria-label={pattern ? `Предпочтительная единица ${axis.field}` : `Ось ${index + 1}`} value={axisKey(axis)}
+        return <select key={index} data-tour-target={pattern ? undefined : "axes"} aria-label={pattern ? `Предпочтительная единица ${axis.field}` : `Ось ${index + 1}`} value={axisKey(axis)}
           title={locked ? axisLabel(axis) : "Выберите поле или перетащите его из каталога осей"}
           onDragOver={event => {
             if (!locked && event.dataTransfer.types.includes(AXIS_DRAG_TYPE)) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }
@@ -582,7 +582,7 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
       <div className="plot-panel-actions">
         {onFavorite && <button type="button" className="outline-button" aria-label={favorite ? "Убрать диаграмму из избранного" : "Добавить диаграмму в избранное"}
           aria-pressed={favorite} disabled={!makePreset(panel)} title="Избранное сохраняет комбинацию осей, а не исходные данные" onClick={onFavorite}>{favorite ? "★" : "☆"}</button>}
-        {openExport && <button type="button" className="outline-button" disabled={!data} onClick={openExport}>Выгрузить панель</button>}
+        {openExport && <button type="button" className="outline-button" disabled={!data} data-tour-target="export" onClick={openExport}>Выгрузить панель</button>}
         {duplicate&&<button type="button" className="outline-button" onClick={duplicate} title="Копирует оси и оформление, но не текущий масштаб">Дублировать диаграмму</button>}
         {canRemove && <button type="button" className="outline-button" onClick={remove}>Убрать панель</button>}
       </div>
@@ -1140,7 +1140,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     return <section className="analysis-plot-previews" aria-label="Предпросмотр диаграмм">
       <div className="analysis-plot-previews-head">
         <h2>Диаграммы</h2>
-        <button className="primary-button" type="button" aria-label="Построить диаграммы из таблицы" title="Открыть обе панели в «Построении»"
+        <button className="primary-button" type="button" data-tour-target="plot" aria-label="Построить диаграммы из таблицы" title="Открыть обе панели в «Построении»"
           disabled={busy || loading || !panels.length || !colorReady || Boolean(error)} onClick={onExpand}>Построить диаграммы</button>
       </div>
       {limitedInput && <p>Диаграммы по загруженным строкам таблицы.</p>}
@@ -1376,7 +1376,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     </aside>
     <main>
       <header className="plot-toolbar">
-        <label>Область <select value={shape} onChange={(event) => setShape(event.target.value)}>
+        <label>Область <select data-tour-target="plot-gesture" value={shape} onChange={(event) => setShape(event.target.value)}>
           <option value="rectangle">Прямоугольник</option><option value="lasso">Лассо</option>
         </select></label>
         <label>Действие <select value={mode} onChange={(event) => setMode(event.target.value)}>

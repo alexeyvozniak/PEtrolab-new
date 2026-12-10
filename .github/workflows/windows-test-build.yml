@@ -2,7 +2,7 @@ name: Windows test build
 
 on:
   push:
-    branches: [main, codex/petrolab-2-release]
+    branches: [main, codex/petrolab-2-release, "codex/release-candidate/**"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -31,6 +31,10 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $historical = $env:MANUAL_HISTORICAL -eq "true"
+          # A dedicated candidate branch tests its exact pushed SHA, not a PR merge.
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -like "refs/heads/codex/release-candidate/*") {
+            $historical = $true
+          }
           if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/main") {
             $current = (Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
             if ($env:BEFORE_COMMIT -match '^0{40}$') {

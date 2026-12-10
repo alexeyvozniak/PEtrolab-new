@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelectionHistory } from "./selectionHistory";
 import { SelectionSummary } from "./SelectionSummary";
 import { AnalysisPhotos } from "./AnalysisPhotos";
@@ -43,13 +43,15 @@ import {
   isPetrolabDesktop,
   listProjectAnalyses,
   listProjectMineralIdentifications,
-  pickImportFile,
+  pickImportFile, saveTourExample,
   retractLastImport,
   stageImportFile,
 } from "./desktopApi";
 import { ImportWorkspace } from "./ImportWorkspace";
 import { AnalysesWorkspace } from "./AnalysesWorkspace";
 import { ProjectOverview, ProjectSearch } from "./ProjectNavigation";
+import { FirstRunTour, moveTourAfter } from "./FirstRunTour";
+import { TOUR_CHAPTERS } from "./firstRunTourContent";
 import { PlotWorkspace } from "./PlotWorkspace";
 import { PointPlotWorkspace } from "./PointPlotWorkspace";
 import { SampleWorkspace } from "./SampleWorkspace";
@@ -143,6 +145,19 @@ export function App() {
   const [project, setProject] = useState({ total: 0, returned: 0, offset: 0, has_more: false, source_count: 0, import_batch_count: 0, latest_import: null, analyses: [] });
   const [selectedAnalysisIds, setSelectedAnalysisIds, undoSelection, redoSelection] = useSelectionHistory();
   const [shortcutHelp, setShortcutHelp] = useState(false);
+  const [tour, setTour] = useState(null);
+  const tourStep = tour ? TOUR_CHAPTERS[tour.chapter].steps[tour.index] : null;
+  const updateBasicTour = (completed, destination) => setTour(current => {
+    if (!current || current.chapter !== 0) return current;
+    const index = moveTourAfter(current.index, completed, destination);
+    return index === current.index ? current : { ...current, index };
+  });
+  const tourTrigger = useRef(null);
+  const startTour = () => setTour({ chapter: 0, index: 0 });
+  const closeTour = () => {
+    setTour(null);
+    requestAnimationFrame(() => tourTrigger.current?.focus());
+  };
   const [summaryRequest,setSummaryRequest] = useState(null);
   const [photoAnalysisId,setPhotoAnalysisId]=useState("");
   const openPhotos=id=>setPhotoAnalysisId(id);
@@ -398,6 +413,7 @@ export function App() {
       setActivity("4/4 · Открываю предпросмотр исходной таблицы…");
       await receiveWorkspace(result);
       setScreen("Импорт");
+      updateBasicTour(["file"], "review");
     } catch (caught) {
       if (newlyStaged && !accepted) clearImportStaging(newlyStaged).catch(() => {});
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -462,6 +478,7 @@ export function App() {
       setActivity("3/3 · Обновляю список анализов…");
       await refreshAnalyses(databasePath);
       setScreen("Анализы");
+      updateBasicTour(["file", "review"], "selection");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -543,6 +560,7 @@ export function App() {
     setPointPlot(null);
     viewMemory.plot.opened = true;
     setScreen("Построение");
+    updateBasicTour(["plot"], "axes");
   };
   const pointPlotFromLayout = layout => ({ key: crypto.randomUUID(), name: "",
     points: layout.input.analytical_point_ids.map(analytical_point_id => ({ analytical_point_id })),
@@ -865,6 +883,7 @@ export function App() {
     { label: "Добавить данные / импорт Excel", disabled: blockedNavigation || !desktopRuntimeAvailable, run: startNewImport },
     { label: "Построить диаграммы из отбора", disabled: blockedNavigation || !databasePath || !selectedAnalysisIds.length, run: () => openPlots() },
     { label: "Снять отбор", disabled: blockedNavigation || !selectedAnalysisIds.length, run: () => setSelectedAnalysisIds([]) },
+    { label: "Обучение: тур по PetroLab", run: startTour },
     { label: "Горячие клавиши / справка", run: () => setShortcutHelp(true) },
   ].filter(command => command.label.toLowerCase().includes(commandQuery.trim().toLowerCase()));
   const runCommand = command => {
@@ -873,7 +892,7 @@ export function App() {
     command.run();
   };
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-tour-step={tourStep?.screen === screen ? (tourStep.target ?? tourStep.id) : undefined}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><Database size={30} weight="duotone" /></div>
@@ -884,6 +903,7 @@ export function App() {
             <button
               className={`${screen === label ? "nav-item active" : "nav-item"}${enabled ? "" : " disabled"}`}
               key={label}
+              data-tour-screen={label}
               disabled={!enabled || busy || blockDraftDirty || mappingDraftDirty}
               onClick={() => goTo(label, enabled)}
               title={enabled ? label : "Экран ещё не подключён в этой alpha-сборке"}
@@ -902,12 +922,22 @@ export function App() {
             <p>Источников: <b>{project.source_count}</b> · импортов: <b>{project.import_batch_count}</b> · анализов: <b>{project.total}</b></p>
           </div>
           <div className="top-actions">
+            <button type="button" ref={tourTrigger} className="outline-button" aria-expanded={tour !== null}
+              onClick={tour === null ? startTour : closeTour}>Обучение</button>
             <button className="outline-button" onClick={startNewImport} disabled={busy || !desktopRuntimeAvailable} title={desktopRuntimeAvailable ? undefined : "Полный импорт доступен в установленном PetroLab Desktop"}><Plus size={18} /> Добавить данные</button>
-            <button className="outline-button" type="button" disabled={blockedNavigation||!databasePath||!desktopRuntimeAvailable} onClick={()=>setCheckpointOpen(true)}>Рабочие состояния</button>
+            <button className="outline-button" type="button" data-tour-target="checkpoint" disabled={blockedNavigation||!databasePath||!desktopRuntimeAvailable} onClick={()=>setCheckpointOpen(true)}>Рабочие состояния</button>
             <button className="icon-button" disabled title="Настройки будут подключены позже"><GearSix size={21} /></button>
           </div>
         </header>
 
+        {tour && <FirstRunTour chapter={tour.chapter} index={tour.index} screen={screen} blocked={blockedNavigation}
+          desktopAvailable={desktopRuntimeAvailable} onChange={(index) => setTour(current => current && ({ ...current, index }))}
+          onChapter={(chapter) => setTour({ chapter, index: 0 })} onClose={closeTour}
+          onNavigate={(target) => goTo(target, true)} onDownload={async (name) => {
+            try {
+              await saveTourExample(name);
+            } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
+          }} />}
         {activity && <div className="global-message activity" role="status" aria-live="polite" aria-atomic="true"><SpinnerGap className="spin" size={20} /><span>{activity}</span></div>}
         {!desktopRuntimeAvailable && <div className="global-message activity"><Info size={20} /><span>Предпросмотр проверяет компоновку. Выбор и импорт файлов доступны в установленном PetroLab Desktop.</span></div>}
         {error && <div className="global-message error"><Warning size={20} weight="fill" /><span>{error}</span></div>}
@@ -1047,7 +1077,7 @@ export function App() {
                 <div className="file-start-icon"><FileArrowUp size={46} weight="duotone" /></div>
                 <h1>Добавить файл</h1>
                 <p>Если это PetroLab Clean Table, импорт будет коротким. Сырые и неоднозначные Excel откроются в отдельной подготовке.</p>
-                <button className="primary-button large" onClick={chooseFile} disabled={busy || !desktopRuntimeAvailable} title={desktopRuntimeAvailable ? undefined : "Полный импорт доступен в установленном PetroLab Desktop"}>
+                <button className="primary-button large" data-tour-target="file" onClick={chooseFile} disabled={busy || !desktopRuntimeAvailable} title={desktopRuntimeAvailable ? undefined : "Полный импорт доступен в установленном PetroLab Desktop"}>
                   {busy ? <SpinnerGap className="spin" size={20} /> : <FileArrowUp size={20} />}
                   {busy ? "Открываю файл…" : "Выбрать файл"}
                 </button>
