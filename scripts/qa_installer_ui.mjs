@@ -233,7 +233,7 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
       const errorText = await evaluate(() => document.querySelector(".global-message.error")?.innerText);
       if (errorText) throw new Error(`The installed app reported: ${errorText}`);
       const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
-        "-Action", "File", "-ProcessId", String(parentPid), "-Value", target],
+        "-Action", "File", "-ProcessId", String(parentPid), "-Value", target, "-ExpectedFilename", "ui-clean-table.csv"],
       { windowsHide: true, encoding: "utf8", timeout: 12000 });
       nativeDiagnostic = [result.error?.message, result.stderr, result.stdout].filter(Boolean).join(" ").trim().slice(0, 1200)
         || `PowerShell exit ${result.status}`;

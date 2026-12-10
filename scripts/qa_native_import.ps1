@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize')][string]$Action = 'Inspect',
     [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
-    [int]$ProcessId = 0
+    [string]$ExpectedFilename = '', [int]$ProcessId = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -70,6 +70,18 @@ if ($Action -eq 'File') {
             $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'Edit')
             $edit = $combo.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
         }
+    }
+    if (-not $edit -and $ExpectedFilename) {
+        # The Windows 2025 runner exposes the Save As filename as Edit:1001.
+        # Disambiguate it from the shell search box by the prefilled basename.
+        $candidates = @($dialogElements | Where-Object {
+            $vp = $null
+            $_.Current.ClassName -eq 'Edit' -and $_.Current.AutomationId -eq '1001' -and
+                $_.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp) -and
+                ($vp.Current.Value -ceq $ExpectedFilename -or
+                 $vp.Current.Value -ceq [System.IO.Path]::GetFileNameWithoutExtension($ExpectedFilename))
+        })
+        if ($candidates.Count -eq 1) { $edit = $candidates[0] }
     }
     if (-not $edit) {
         $ids = ($dialogElements | Where-Object { $_.Current.ClassName -in 'Edit','ComboBox','Button' } | ForEach-Object { "$($_.Current.ClassName):$($_.Current.AutomationId)" }) -join ','
