@@ -21,7 +21,7 @@ public class PetroLabCapture {
     public RECT area;
   }
   [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
-  [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
   public static bool IsForegroundEdit(IntPtr dlg, IntPtr edit) {
     var info=new ThreadInfo(); info.size=(uint)Marshal.SizeOf(typeof(ThreadInfo));
@@ -141,7 +141,12 @@ if ($Action -eq 'File') {
         # so the dialog sees the user-edit notifications before confirmation.
         Add-Type -AssemblyName System.Windows.Forms
         [void][PetroLabCapture]::SetForegroundWindow($dlgHwnd)
-        [System.Windows.Automation.AutomationElement]::FromHandle($handle).SetFocus()
+        if ([PetroLabCapture]::GetForegroundWindow() -ne $dlgHwnd) { throw 'Save dialog is not foreground' }
+        # The edit's HWND can have no UIA keyboard provider; use the standard
+        # English common-dialog File name access key in the verified modal.
+        if (-not [PetroLabCapture]::IsForegroundEdit($dlgHwnd, $handle)) {
+            [System.Windows.Forms.SendKeys]::SendWait('%n')
+        }
         if (-not [PetroLabCapture]::IsForegroundEdit($dlgHwnd, $handle)) {
             throw 'Cannot confirm foreground focus of the native filename edit'
         }
