@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize')][string]$Action = 'Inspect',
     [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
-    [string]$ExpectedFilename = '', [int]$ProcessId = 0
+    [long]$HarnessWindowHandle = 0, [string]$ExpectedFilename = '', [int]$ProcessId = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -57,6 +57,12 @@ $condition = New-Object System.Windows.Automation.PropertyCondition([System.Wind
 $window = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition) |
     Where-Object { -not $ProcessId -or $_.Current.ProcessId -eq $ProcessId } |
     Select-Object -First 1
+# A micro-test can exercise this helper without building PetroLab. Bind only
+# to its exact, explicit HWND and PID; production runs never pass this handle.
+if ($HarnessWindowHandle) {
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$HarnessWindowHandle)
+    if ($Action -ne 'File' -or -not $ProcessId -or $window.Current.ProcessId -ne $ProcessId -or $window.Current.Name -cne 'PetroLab native Save As micro-test') { throw 'Unexpected QA host window' }
+}
 if (-not $window) { throw 'No Tauri window found' }
 if ($Action -eq 'Close') {
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()

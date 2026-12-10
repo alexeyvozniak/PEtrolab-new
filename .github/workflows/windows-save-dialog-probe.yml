@@ -1,0 +1,17 @@
+name: Windows Save As diagnostic
+
+on:
+  push:
+    branches: [codex/diagnostic/20261210-save-dialog]
+permissions:
+  contents: read
+
+jobs:
+  native-dialog-probe:
+    runs-on: windows-2022
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check system Save As with only synthetic bytes
+        shell: powershell
+        run: ./scripts/qa_native_save_probe.ps1
