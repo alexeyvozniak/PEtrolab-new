@@ -178,6 +178,17 @@ class ProjectArchiveTests(unittest.TestCase):
                         self.assertEqual(sha256((destination / entry["path"]).read_bytes()).hexdigest(), entry["sha256"])
                 denied = call("project.archive.restore", archive_path=str(artifact), destination_path=str(destination))
                 self.assertEqual(denied["error"]["code"], "PROJECT_ARCHIVE_DESTINATION_EXISTS")
+                confirmation = dict(archive_path=str(artifact), destination_path=str(destination),
+                                    manifest=manifest, replace_confirmed=True)
+                command = "project.archive.restore_reviewed"
+                blocked = call(command, **{**confirmation, "destination_path": str(root)})
+                self.assertEqual(blocked["error"]["code"], "PROJECT_ARCHIVE_PROJECT_IN_USE")
+                previous = (destination / "project.sqlite").read_bytes()
+                changed = call(command, **{**confirmation, "manifest": {**manifest, "project_id": "different"}})
+                self.assertEqual(changed["error"]["code"], "PROJECT_ARCHIVE_CHANGED")
+                self.assertFalse(list(root.glob(destination.name + ".backup-*")))
+                result = call(command, **confirmation)["result"]
+                self.assertEqual((Path(result["backup_path"]) / "project.sqlite").read_bytes(), previous)
                 self.assertEqual(scientific_rows(destination / "project.sqlite"), expected)
 
             good = root / "full.petrolab"

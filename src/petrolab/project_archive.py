@@ -286,7 +286,20 @@ def inspect_project_archive(archive_path):
     return {"manifest": manifest, "unpacked_size": size}
 
 
-def restore_project_archive(archive_path, destination_path):
+def restore_reviewed_archive(database_path, archive_path, destination_path, manifest, replace_confirmed):
+    """Bind the user's confirmation to the exact inspected archive contents."""
+    if (not isinstance(manifest, dict) or type(replace_confirmed) is not bool
+            or not isinstance(archive_path, str) or not archive_path
+            or not isinstance(destination_path, str) or not Path(destination_path).is_absolute()):
+        raise ValueError("project_archive_confirmation")
+    if replace_confirmed:
+        if Path(database_path).resolve().is_relative_to(Path(destination_path).resolve()):
+            _archive_error("Нельзя заменить каталог открытого проекта.", "PROJECT_ARCHIVE_PROJECT_IN_USE")
+        return replace_project_from_archive(archive_path, destination_path, expected_manifest=manifest)
+    return restore_project_archive(archive_path, destination_path, expected_manifest=manifest)
+
+
+def restore_project_archive(archive_path, destination_path, *, expected_manifest=None):
     if not isinstance(archive_path, str) or not isinstance(destination_path, str) or not archive_path or not destination_path:
         raise ValueError("project_archive_restore")
     destination = Path(destination_path).absolute()
@@ -295,6 +308,8 @@ def restore_project_archive(archive_path, destination_path):
     try:
         with ZipFile(archive_path) as archive:
             manifest, size = _archive_manifest(archive)
+            if expected_manifest is not None and expected_manifest != manifest:
+                _archive_error("Состав архива изменился. Проверьте его заново.", "PROJECT_ARCHIVE_CHANGED")
             if shutil.disk_usage(destination.parent).free < size:
                 _archive_error("Недостаточно места для восстановления.", "PROJECT_ARCHIVE_NO_SPACE")
             with TemporaryDirectory(dir=destination.parent, prefix="petrolab-restore-") as scratch:
@@ -311,7 +326,7 @@ def restore_project_archive(archive_path, destination_path):
     return {"project_database_path": str(destination / _DB), "manifest": manifest}
 
 
-def replace_project_from_archive(archive_path, destination_path):
+def replace_project_from_archive(archive_path, destination_path, *, expected_manifest=None):
     """Replace an offline portable workspace and retain the entire original directory."""
     destination = Path(destination_path).absolute()
     if (not destination.is_dir() or destination.is_symlink()
@@ -345,7 +360,7 @@ def replace_project_from_archive(archive_path, destination_path):
     try:
         with TemporaryDirectory(dir=destination.parent, prefix="petrolab-replacement-") as scratch:
             candidate = Path(scratch) / "verified"
-            restored = restore_project_archive(archive_path, str(candidate))
+            restored = restore_project_archive(archive_path, str(candidate), expected_manifest=expected_manifest)
             current = verify_target()
             if (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns) != (
                     original.st_dev, original.st_ino, original.st_size, original.st_mtime_ns):

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Database, FileArrowUp, MagnifyingGlass, PencilSimple, Plus, SquaresFour, X } from "@phosphor-icons/react";
 import { GenerationAssignment } from "./GenerationAssignment";
+import { ProjectArchive } from "./ProjectArchive";
 import { isPetrolabDesktop, openExternalUrl } from "./desktopApi";
 import "./projectNavigation.css";
 import { selectionRange } from "./selectionRange";
@@ -9,7 +10,7 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" }) : "";
 }
 
-export function ProjectOverview({ load, project, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask }) {
+export function ProjectOverview({ load, project, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask, archiveCommand }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [editingTasks, setEditingTasks] = useState(false);
@@ -50,6 +51,8 @@ export function ProjectOverview({ load, project, workspace, selectionCount, busy
   return <section className="project-navigation overview-navigation">
     <main>
       <p className="project-name">Проект: <b>{data?.project_name || "Локальный проект PetroLab"}</b></p>
+      {archiveCommand && <ProjectArchive name={data?.project_name || "Локальный проект PetroLab"}
+        command={archiveCommand} disabled={taskLocked || !!workspace || editingTasks} />}
       <h2>Сегодня в проекте</h2>
       {error && <p role="alert">История проекта недоступна: {error}</p>}
       {workspace && <article className="overview-event">

@@ -1,0 +1,24 @@
+.archive-trigger { margin-bottom: 14px; }
+.project-archive {
+  width: min(680px, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  color: #23382c;
+  border: 1px solid #d5e0dc;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.project-archive::backdrop { background: #132d2966; }
+.project-archive header, .archive-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.project-archive header { justify-content: space-between; position: sticky; top: 0; background: white; padding: 14px 18px; border-bottom: 1px solid #d5e0dc; }
+.project-archive fieldset { display: grid; grid-template-columns: minmax(0,1fr); justify-items: start; gap: 14px; padding: 18px; border: 0; min-width: 0; }
+.project-archive :is(p,h2,h3,ul) { margin: 0; }
+.project-archive h2 { font-size: 19px; }
+.project-archive select { display: block; width: 100%; padding: 8px; margin-top: 6px; }
+.project-archive :is(label,details) { width: 100%; min-width: 0; }
+.project-archive summary { cursor: pointer; color: #096552; }
+.project-archive details p { padding: 8px 0; }
+.project-archive small { display: block; color: #576b64; }
+.project-archive ul, .project-archive details { max-height: 24vh; overflow: auto; }
+.project-archive .archive-confirm, .project-archive [role=alert] { padding: 10px; background: #fff3da; color: #874409; }
+.project-archive > p { position: sticky; bottom: 0; padding: 12px; background: #edf5f2; }

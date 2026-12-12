@@ -82,6 +82,7 @@ beforeEach(async () => {
     if (command === "open_external_url") { externalUrls.push(args.url); return; }
     if (command === "project_database_path") return join(folder, "project.sqlite");
     if (command === "pick_import_file") return queue.shift() || null;
+    if (command === "pick_archive_path") return queue.shift() || null;
     if (command === "pick_media_files") return mediaQueue.splice(0);
     if (command === "pick_media_folder") return mediaFolder;
     if (command === "pick_media_export_path") return join(folder, `copy-${args.name}`);
@@ -1610,6 +1611,43 @@ test("an edit draft survives reopening and reports external source changes witho
   expect(table.queryByText("42")).toBeNull();
   expect(await readFile(second, "utf8")).toContain("B1,99");
 }, 20000);
+
+test("archive dialog verifies contents, restores and replaces only after confirmation", async () => {
+  const archive = join(folder, "portable.petrolab");
+  queue = [second, archive, archive];
+  mediaFolder = folder;
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+  await user.click(await enabledButton("Обзор"));
+  await user.click(await enabledButton("Перенос проекта"));
+  await user.click(await enabledButton("Проверить состав"));
+  await user.click(await enabledButton("Выбрать путь архива"));
+  await user.click(await enabledButton("Сохранить архив"));
+  await screen.findByText("Архив сохранён");
+  await user.click(await enabledButton("Открыть архив"));
+  await user.click(await enabledButton("Выбрать файл .petrolab"));
+  await screen.findByText(/Проверены база и SHA-256/);
+  await user.click(await enabledButton("Выбрать папку для копии"));
+  await user.click(await enabledButton("Восстановить в новый каталог"));
+  await screen.findByText("Проект восстановлен");
+  mediaFolder = join(folder, "PetroLab-restored");
+  const db = join(mediaFolder, "project.sqlite");
+  const originalDb = await readFile(db);
+  queue = [archive];
+  await user.click(await enabledButton("Открыть архив"));
+  await user.click(await enabledButton("Выбрать файл .petrolab"));
+  await user.click(await enabledButton("Заменить закрытый проект…"));
+  const confirm = await screen.findByLabelText(/Проект закрыт во всех окнах/);
+  expect(screen.getByText("Заменить с резервной копией").disabled).toBe(true);
+  await user.click(confirm);
+  await user.click(await enabledButton("Заменить с резервной копией"));
+  const backup = await screen.findByText(/^Резервная копия · /);
+  expect(await readFile(join(backup.textContent.split(" · ")[1], "project.sqlite"))).toEqual(originalDb);
+  expect(await readFile(second,"utf8")).toContain("B2,41");
+}, 30000);
 
 test("analysis formula requires a fresh review and compares immutable runs", async () => {
   const csv = "Analysis,Mineral,SiO2 [wt.%],MgO [wt.%],FeO [wt.%],CaO [wt.%]\nC1,olivine,40,50,10,0\n";

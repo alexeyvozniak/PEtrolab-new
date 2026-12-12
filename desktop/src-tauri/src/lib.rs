@@ -142,6 +142,22 @@ fn pick_import_file() -> Option<String> {
 }
 
 #[tauri::command]
+async fn pick_archive_path(save: bool) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if save {
+            pick_named_export_path("Project.petrolab", "PetroLab")
+        } else {
+            rfd::FileDialog::new()
+                .add_filter("PetroLab", &["petrolab"])
+                .pick_file()
+                .map(|path| path.to_string_lossy().into_owned())
+        }
+    })
+    .await
+    .map_err(|error| format!("Не удалось открыть диалог выбора архива: {error}"))
+}
+
+#[tauri::command]
 async fn pick_existing_project() -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
@@ -412,6 +428,7 @@ pub fn run() {
             pick_import_file,
             save_tour_example,
             pick_existing_project,
+            pick_archive_path,
             open_project_window,
             pick_analysis_export_path,
             pick_media_files,

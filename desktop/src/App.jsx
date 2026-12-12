@@ -944,6 +944,8 @@ export function App() {
         {success && <div className="global-message success"><CheckCircle size={20} weight="fill" /><span>{success}</span></div>}
 
         {screen === "Обзор" && <ProjectOverview load={loadOverview} project={project} workspace={workspace}
+          archiveCommand={desktopRuntimeAvailable && databasePath ? async (action, payload) =>
+            unwrap(await invokePetrolab("project.archive." + action, { ...payload, project_database_path: databasePath })) : null}
           onSaveTask={async (task) => unwrap(await saveProjectWorkPlanTask(databasePath, task))}
           selectionCount={selectedAnalysisIds.length} busy={busy} canImport={desktopRuntimeAvailable} onImport={startNewImport}
           onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
