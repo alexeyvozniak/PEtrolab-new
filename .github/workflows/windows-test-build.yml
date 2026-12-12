@@ -40,6 +40,9 @@ jobs:
               git fetch --no-tags --depth=1 origin $env:BEFORE_COMMIT
               $previous = (git show "${env:BEFORE_COMMIT}:desktop/src-tauri/tauri.conf.json" | ConvertFrom-Json).version
               $historical = [version]$current -gt [version]$previous
+              # A release candidate may need a new rehearsal at the same version.
+              $requested = git log -1 --format="%(trailers:key=PetroLab-Historical-Upgrade,valueonly)" HEAD
+              if ($requested -contains "true") { $historical = $true }
             }
           }
           $baselines = if ($historical) { '["rehearsal","historical"]' } else { '["rehearsal"]' }

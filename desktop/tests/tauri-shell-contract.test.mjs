@@ -281,6 +281,8 @@ test("Windows release gate installs and launches the packaged application", asyn
   assert.match(workflow, /historical_upgrade:/);
   assert.match(workflow, /GITHUB_EVENT_NAME -eq "push" -and \$env:GITHUB_REF -eq "refs\/heads\/main"/);
   assert.match(workflow, /\$historical = \[version\]\$current -gt \[version\]\$previous/);
+  assert.ok(workflow.includes('git log -1 --format="%(trailers:key=PetroLab-Historical-Upgrade,valueonly)" HEAD'));
+  assert.match(workflow, /if \(\$requested -contains "true"\) \{ \$historical = \$true \}/);
   assert.match(workflow, /baseline: .*fromJSON\(needs\.build\.outputs\.upgrade_baselines\)/);
   assert.match(workflow, /UPGRADE_BASELINES: .*needs\.build\.outputs\.upgrade_baselines/);
   assert.match(workflow, /upgrade_baselines = ConvertFrom-Json -InputObject \$env:UPGRADE_BASELINES -NoEnumerate/);
