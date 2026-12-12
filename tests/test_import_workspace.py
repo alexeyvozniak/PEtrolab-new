@@ -668,6 +668,72 @@ class ImportWorkspaceTests(unittest.TestCase):
                          ['19KL23', '19KL23', '19KL24', '19KL24'])
         self.assertEqual(source.read_bytes(), original)
 
+    def test_transposed_range_requires_its_own_units_after_manual_narrowing(self):
+        source = write_xlsx(self.source.parent / 'units.xlsx', {'Data': [
+            ['Field', 'A', 'Field', 'B'],
+            ['SiO2 [wt.%]', 50, 'SiO2 [wt.%]', 51],
+            ['MgO [wt.%]', 10, 'MgO [wt.%]', 11],
+            ['Sr [ppm]', 12, 'Sr [ppb]', 13],
+        ]})
+        original = source.read_bytes()
+        for column, header, wrong_header, value, unit in [(2, 1, 3, '12', 'ppm'), (4, 3, 1, '13', 'ppb')]:
+            with self.subTest(column=column):
+                database = self.source.parent / f'column-{column}.sqlite'
+                self.current = self.store.command('create', {'project_database_path': str(database),
+                    'sources': [{'staged_path': str(source)}]})
+                block = self.current['active']['recipe']['sections'][0]['block_id']
+                bounds = {'block_id': block, 'data_start_column': column, 'data_end_column': column}
+                if column == 4:
+                    bounds.update(data_start_row=4, data_end_row=4)
+                self.call('apply_decision', decision={'kind': 'sections', 'decisions': [
+                    {**bounds, 'header_column': wrong_header}]})
+                session = self.current['session']
+                self.assertIn('TRANSPOSED_FIELDS_DIFFER', session['readiness']['blocking_reason_codes'])
+                self.assertEqual(self.current['active']['plan']['planned_records'], [])
+                with self.assertRaises(ImportCommandError) as caught:
+                    self.call('commit')
+                self.assertEqual(caught.exception.code, 'WORKSPACE_NOT_READY')
+                self.assertEqual(list_project_analyses(database)['total'], 0)
+                self.call('apply_decision', decision={'kind': 'sections', 'decisions': [
+                    {**bounds, 'header_column': header}]})
+                self.assertTrue(self.current['session']['readiness']['ready_to_commit'])
+                self.call('commit')
+                analysis, = list_project_analyses(database)['analyses']
+                if column == 4:
+                    self.assertEqual(set(analysis['measurements']), {'Sr'})
+                sr = analysis['measurements']['Sr']
+                self.assertEqual((sr['raw_token'], sr['unit'], sr['source_cell']),
+                                 (value, unit, 'B4' if column == 2 else 'D4'))
+                self.assertEqual(source.read_bytes(), original)
+
+    def test_manual_transpose_with_blank_corners_drops_row_identity_and_checks_units(self):
+        source = write_xlsx(self.source.parent / 'blank-corners.xlsx', {'Data': [
+            [None, 'A', None, 'B'],
+            ['SiO2 [wt.%]', 50, 'SiO2 [wt.%]', 51],
+            ['MgO [wt.%]', 10, 'MgO [wt.%]', 11],
+            ['Sr [ppm]', 12, 'Sr [ppb]', 13],
+        ]})
+        original = source.read_bytes()
+        database = self.source.parent / 'blank-corners.sqlite'
+        self.current = self.store.command('create', {'project_database_path': str(database),
+            'sources': [{'staged_path': str(source)}]})
+        section = self.current['active']['recipe']['sections'][0]
+        self.assertEqual(section['analysis_identity_policy'], 'source_row')
+        bounds = dict(block_id=section['block_id'], orientation='columns_are_analyses',
+                      header_row=1, data_start_row=2, data_end_row=4,
+                      data_start_column=4, data_end_column=4)
+        self.call('apply_decision', decision={'kind': 'sections', 'decisions': [
+            {**bounds, 'header_column': 1}]})
+        self.assertNotIn('analysis_identity_policy', self.current['active']['recipe']['sections'][0])
+        self.assertIn('TRANSPOSED_FIELDS_DIFFER', self.current['session']['readiness']['blocking_reason_codes'])
+        self.call('apply_decision', decision={'kind': 'sections', 'decisions': [
+            {**bounds, 'header_column': 3}]})
+        self.call('commit')
+        analysis, = list_project_analyses(database)['analyses']
+        sr = analysis['measurements']['Sr']
+        self.assertEqual((sr['raw_token'], sr['unit'], sr['source_cell']), ('13', 'ppb', 'D4'))
+        self.assertEqual(source.read_bytes(), original)
+
     def test_transposed_sample_groups_use_physical_row_and_analysis_column(self):
         source = write_xlsx(self.source.parent / 'transposed.xlsx', {'Data': [
             ['All results in weight%'], ['Field', 'A-1', 'A-2'],

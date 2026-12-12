@@ -16,7 +16,10 @@ from pathlib import Path
 from typing import Any
 
 from .import_apply import latest_active_import, open_project
-from .import_preview import ImportCommandError, SourceInspection, candidate_blocks, inspect_source, semantic_fingerprint, validate_recipe, value_status
+from .import_preview import (
+    ImportCommandError, SourceInspection, candidate_blocks, inspect_source,
+    repeated_field_columns, semantic_fingerprint, validate_recipe, value_status,
+)
 from .import_recognition import (
     IRON_FIELDS,
     mappings_for_column_block,
@@ -82,10 +85,15 @@ def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str |
         if evidence_count < 3 or evidence_count / len(mappings) < 0.6:
             continue
 
+        repeated = repeated_field_columns(sheet, header_row, header_column_index, field_start, field_end)
         analysis_columns = [
             column_index
             for column_index in range(header_column_index + 1, len(header))
-            if header[column_index] not in (None, "")
+            if column_index not in repeated and header[column_index] not in (None, "")
+            and (header[column_index].strip() or any(
+                column_index < len(row) and (row[column_index] or "").strip()
+                for row in sheet.rows[field_start - 1:field_end]
+            ))
         ]
         if len(analysis_columns) < 2:
             continue

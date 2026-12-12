@@ -208,6 +208,8 @@ def _apply_section_decision(inspection: Any, revised: dict[str, Any], decision: 
         section["orientation"] = orientation
     orientation = section.get("orientation", "rows_are_analyses")
     if orientation == "columns_are_analyses":
+        if previous_orientation == "rows_are_analyses":
+            section.pop("analysis_identity_policy", None)
         sheet = next(item for item in inspection.sheets if item.name == section["sheet_name"])
         max_columns = max((len(row) for row in sheet.rows), default=0)
         section.setdefault("header_column", 1)

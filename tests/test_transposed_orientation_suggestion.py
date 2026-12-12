@@ -12,11 +12,104 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from petrolab.desktop_workflow import list_project_analyses, suggest_import_recipe  # noqa: E402
 from petrolab.import_apply import apply_import_plan  # noqa: E402
-from petrolab.import_preview import create_import_plan, inspect_source  # noqa: E402
+from petrolab.import_preview import ImportCommandError, create_import_plan, inspect_source  # noqa: E402
 from real_world_fixtures import long_preamble_weight_percent, repeated_headers, transposed_weight_percent, write_xlsx  # noqa: E402
 
 
 class TransposedOrientationSuggestionTests(unittest.TestCase):
+    def test_numeric_axis_with_repeated_mixed_units_preserves_each_field(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = write_xlsx(Path(directory) / "mixed.xlsx", {"Data": [
+                ["Field", 1, "Field", 2],
+                ["SiO2 [wt.%]", 50, "SiO₂ [wt.%]", 51],
+                ["MgO [wt.%]", 10, "MgO [wt.%]", 11],
+                ["Sr [ppm]", "<DL", "Sr [ppm]", 0],
+            ]})
+            original = source.read_bytes()
+            database = Path(directory) / "mixed.sqlite"
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            records = list_project_analyses(database)["analyses"]
+            self.assertCountEqual([row["identity"]["Analysis"] for row in records], ["1", "2"])
+            for record in records:
+                measurements = record["measurements"]
+                self.assertEqual({name: m["unit"] for name, m in measurements.items()},
+                                 {"SiO2": "wt.%", "MgO": "wt.%", "Sr": "ppm"})
+            self.assertCountEqual([row["measurements"]["Sr"]["source_cell"] for row in records], ["B4", "D4"])
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_conflicting_repeated_units_or_labels_block_commit(self) -> None:
+        for label in (None, "Sr [ppb]", "Ba [ppm]", "all units differ"):
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as directory:
+                changed_units = label == "all units differ"
+                source = write_xlsx(Path(directory) / "conflict.xlsx", {"Data": [
+                    ["Field", "A", "Field", "B"],
+                    ["SiO2 [wt.%]", 50, "SiO2 [mol%]" if changed_units else "SiO2 [wt.%]", 51],
+                    ["MgO [wt.%]", 10, "MgO [mol%]" if changed_units else "MgO [wt.%]", 11],
+                    ["Sr [ppm]", 12, "Sr [ppb]" if changed_units else label, 13],
+                ]})
+                original = source.read_bytes()
+                recipe = suggest_import_recipe(source)["recipe"]
+                plan = create_import_plan(inspect_source(source), recipe)
+                self.assertFalse(plan["ready_to_commit"])
+                self.assertEqual([row["source_column_number"] for row in plan["planned_records"]], [2])
+                issue, = plan["issues"]
+                self.assertEqual((issue["code"], issue["source_column_index"], issue["row_number"]),
+                                 ("TRANSPOSED_FIELDS_DIFFER", 2, 2 if changed_units else 4))
+                database = Path(directory) / "blocked.sqlite"
+                with self.assertRaises(ImportCommandError) as caught:
+                    apply_import_plan(database, source, recipe)
+                self.assertEqual(caught.exception.code, issue["code"])
+                self.assertFalse(database.exists())
+                self.assertEqual(source.read_bytes(), original)
+
+    def test_repeated_headers_keep_a_fully_censored_field(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = write_xlsx(Path(directory) / "censored.xlsx", {"Data": [
+                ["All results in weight%"],
+                ["Field", "A-1", "Field", "A-2"],
+                ["SiO2", 50, "SiO2", 51],
+                ["MgO", "<DL", "MgO", "<DL"],
+                ["FeO", 10, "FeO", 11],
+            ]})
+            database = Path(directory) / "project.sqlite"
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            records = list_project_analyses(database)["analyses"]
+            values = [record["measurements"]["MgO"] for record in records]
+            self.assertCountEqual([(m["source_cell"], m["raw_token"], m["value_status"]) for m in values],
+                                  [("B4", "<DL", "below_detection_limit"),
+                                   ("D4", "<DL", "below_detection_limit")])
+
+    def test_repeated_field_column_and_whitespace_keep_original_analysis_coordinates(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = write_xlsx(Path(directory) / "repeated-columns.xlsx", {"Data": [
+                ["All results in weight%"],
+                ["Field", "A-1", " ", "Field", "A-2", "Field"],
+                ["SiO2", 50, "\u00a0", "SiO₂", 51, 52],
+                ["MgO", 0, None, "MgO", " <DL ", 12],
+                ["FeO", 7, "\t", "FeO", 8, 9],
+            ]})
+            original = source.read_bytes()
+            suggestion = suggest_import_recipe(source)
+            recipe = suggestion["recipe"]
+            section, = recipe["sections"]
+            self.assertEqual(section["orientation"], "columns_are_analyses")
+            warning, = [item for item in suggestion["warnings"] if item["code"] == "TRANSPOSED_TABLE_LIKELY"]
+            self.assertEqual(warning["analysis_column_count"], 3)
+            plan = create_import_plan(inspect_source(source), recipe)
+            self.assertEqual([row["source_column_number"] for row in plan["planned_records"]], [2, 5, 6])
+            database = Path(directory) / "project.sqlite"
+            apply_import_plan(database, source, recipe)
+            analyses = list_project_analyses(database)["analyses"]
+            self.assertEqual(len(analyses), 3)
+            magnesium = {row["identity"]["Analysis"]: row["measurements"]["MgO"] for row in analyses}
+            self.assertEqual({key: (m["source_cell"], m["raw_token"], m["value_status"])
+                              for key, m in magnesium.items()}, {
+                "A-1": ("B4", "0", "numeric"),
+                "A-2": ("E4", " <DL ", "below_detection_limit"),
+                "Field": ("F4", "12", "numeric"),
+            })
+            self.assertEqual(source.read_bytes(), original)
+
     def test_wide_table_with_spectrum_identity_is_not_false_positive_transposed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = write_xlsx(Path(directory) / "wide-spectra.xlsx", {

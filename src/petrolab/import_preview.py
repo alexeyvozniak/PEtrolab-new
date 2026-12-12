@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from .analyte_dictionary import recognize_analyte
+
 
 XLSX_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 XLSX_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -192,12 +194,50 @@ def _looks_like_generic_header(rows: list[list[str | None]], index: int) -> bool
     return numeric_rows >= 2
 
 
+def _field_label(value: str | None) -> str:
+    return (value or "").strip().casefold().replace("₂", "2").replace("₃", "3")
+
+
+def _repeated_field_end(rows: list[list[str | None]], index: int) -> int:
+    """Find a transposed block before duplicate field names split it into rows."""
+    axis = rows[index]
+    if not axis or _field_label(axis[0]) not in {"field", "поле", "компонент", "показатель", "элемент"}:
+        return index
+    axis_name = _field_label(axis[0])
+    repeated = [i for i in range(2, len(axis)) if _field_label(axis[i]) == axis_name]
+    if not repeated:
+        return index
+    labels: set[str] = set()
+    numeric_rows = 0
+    end = index
+    for position in range(index + 1, len(rows)):
+        row = rows[position]
+        if not row or not row[0] or _field_label(row[0]) == axis_name:
+            break
+        field = recognize_analyte(row[0])["canonical_field"]
+        if not field:
+            break
+        if any(_number(value) is not None for value in row[1:]):
+            numeric_rows += 1
+        if any(recognize_analyte(_row_value(row, i) or "")["canonical_field"] for i in repeated):
+            labels.add(field)
+        end = position
+    return end if len(labels) >= 2 and numeric_rows >= 2 else index
+
+
 def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
     result: list[int] = []
     short_tokens = {token for token in KNOWN_HEADER_TOKENS if len(token) <= 2}
     long_tokens = tuple(token for token in KNOWN_HEADER_TOKENS if len(token) > 2)
     missing_markers = {"n.d.", "n/d", "n.a.", "n/a", "#div/0!", "#value!"}
+    field_end = -1
     for index, row in enumerate(rows):
+        if index <= field_end:
+            continue
+        field_end = _repeated_field_end(rows, index)
+        if field_end > index:
+            result.append(index + 1)
+            continue
         matches = 0
         for value in row:
             if not value or str(value).strip().lower() in missing_markers:
@@ -833,14 +873,69 @@ def _plan_rows(inspection: SourceInspection, sheet: SheetInspection, section: di
     return result
 
 
-def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section: dict[str, Any], duplicate_keys: dict[tuple[str, ...], list[str]]) -> list[dict[str, Any]]:
+def repeated_field_columns(sheet: SheetInspection, header_row: int, header_index: int,
+                           field_start: int, field_end: int) -> set[int]:
+    """Return zero-based repeated labels only where every physical field agrees."""
+    axis = sheet.rows[header_row - 1]
+    axis_label = _field_label(_row_value(axis, header_index))
+    fields = sheet.rows[field_start - 1:field_end]
+    labels = [_field_label(_row_value(row, header_index)) for row in fields]
+    if not any(labels):
+        return set()
+    return {
+        index for index, value in enumerate(axis)
+        if index != header_index and _field_label(value) == axis_label
+        and all(_field_label(_row_value(row, index)) == label for row, label in zip(fields, labels))
+    }
+
+
+def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section: dict[str, Any], issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     mappings = section["mappings"]
     header_row = int(section["header_row"])
+    header_index = int(section.get("header_column", 1)) - 1
+    axis = sheet.rows[header_row - 1]
+    axis_label = _field_label(_row_value(axis, header_index))
+    start, end = int(section["data_start_row"]), int(section["data_end_row"])
+    repeated = repeated_field_columns(sheet, header_row, header_index, start, end)
     fields = [(_mapping_index(item), _measurement_template(item)) for item in mappings if item["target_role"] == "measurement"]
     result: list[dict[str, Any]] = []
-    for column_number in range(int(section["data_start_column"]), int(section["data_end_column"]) + 1):
+    first_column = int(section["data_start_column"])
+    conflict = None
+    # A range can start after a second field column. Find the governing
+    # header even when that column is outside the selected analysis range.
+    for column_number in range(1, int(section["data_end_column"]) + 1):
         column_index = column_number - 1
-        axis_value = _row_value(sheet.rows[header_row - 1], column_index)
+        if column_index == header_index or column_index in repeated:
+            conflict = None
+            continue
+        axis_value = _row_value(axis, column_index)
+        if _field_label(axis_value) == axis_label:
+            mismatch = None
+            paired_fields = 0
+            # Neighbouring rows in this block can identify a field column
+            # even if only one measurement is selected for import.
+            next_header = next((n for n in sheet.header_rows if n > header_row), len(sheet.rows) + 1)
+            for number in range(min(start, header_row + 1), max(end + 1, next_header)):
+                row = sheet.rows[number - 1]
+                original = _row_value(row, header_index) or ""
+                candidate = _row_value(row, column_index) or ""
+                if start <= number <= end and mismatch is None and _field_label(original) != _field_label(candidate):
+                    mismatch = number
+                if paired_fields < 2 and recognize_analyte(original)["canonical_field"] and recognize_analyte(candidate)["canonical_field"]:
+                    paired_fields += 1
+                if paired_fields >= 2 and mismatch is not None:
+                    conflict = (column_index, mismatch)
+                    break
+        if column_number < first_column:
+            continue
+        if conflict is not None:
+            issues.append({
+                "code": "TRANSPOSED_FIELDS_DIFFER", "severity": "error", "blocking": True,
+                "sheet_name": sheet.name, "block_id": section["block_id"],
+                "row_number": conflict[1], "source_column_index": conflict[0],
+                "message": "Поля отличаются от выбранных. Проверьте колонку названий полей и диапазон анализов.",
+            })
+            break
         values = [_row_value(sheet.rows[_mapping_index(item)], column_index) for item in mappings]
         if not _has_cell_content(axis_value) and not any(_has_cell_content(value) for value in values):
             continue
@@ -857,7 +952,6 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
             for index, template in fields
         ]
         preview_id = _preview_id(inspection.fingerprint, sheet.name, column_number, section["block_id"], "columns_are_analyses")
-        duplicate_keys.setdefault(identity, []).append(preview_id)
         result.append({
             "preview_id": preview_id,
             "sheet_name": sheet.name,
@@ -874,6 +968,7 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
 
 def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> dict[str, Any]:
     validation = validate_recipe(inspection, recipe)
+    issues = []
     entries: list[dict[str, Any]] = []
     duplicate_keys: dict[tuple[str, ...], list[str]] = {}
     block_summaries: list[dict[str, Any]] = []
@@ -885,7 +980,7 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
         if section.get("orientation", "rows_are_analyses") == "rows_are_analyses":
             block_entries = _plan_rows(inspection, sheet, section, duplicate_keys)
         else:
-            block_entries = _plan_columns(inspection, sheet, section, duplicate_keys)
+            block_entries = _plan_columns(inspection, sheet, section, issues)
         entries.extend(block_entries)
         block_summaries.append({
             "block_id": section["block_id"],
@@ -911,7 +1006,6 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
     duplicates = [ids for key, ids in duplicate_keys.items() if key and any(key)]
     duplicates = [ids for ids in duplicates if len(ids) > 1]
     warnings = []
-    issues = []
     for record in entries:
         if not any(str(value).strip() for value in record["identity"]):
             issues.append({
