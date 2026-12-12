@@ -106,7 +106,17 @@
 .analyses-data-table thead .analysis-select-cell { z-index: 6; background: #f5f7f5; }
 .analyses-data-table input[type="checkbox"] { accent-color: #315d45; }
 .analyses-data-table th input[type="checkbox"] { width: auto; min-width: 0; height: auto; padding: 0; }
-.analyses-no-results { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #77827b; }
+.analyses-no-results {
+  position: sticky;
+  left: 0;
+  /* Leave room for the column headings and filter inputs. */
+  min-height: min(220px, 100% - 42px - 35px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #77827b;
+}
 .analyses-no-results b { margin-top: 8px; color: #455249; }
 .analyses-no-results span { margin-top: 4px; font-size: 10px; }
 .analyses-load-more { min-height: 38px; margin: 0 10px 10px; border: 1px solid #cbd5cd; border-radius: 8px; background: #fff; color: #315d45; font-weight: 700; }

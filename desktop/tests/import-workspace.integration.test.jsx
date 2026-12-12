@@ -1610,10 +1610,11 @@ test("numeric filters distinguish blanks, detection limits and zero without clea
   await user.click(await table.findByRole("checkbox", { name: "Выбрать A-HIGH" }));
   const filter = table.getByRole("textbox", { name: "Фильтр F" });
   for (const [expression, expected] of [["=0", ["A-ZERO"]], ["ниже предела", ["A-CENSORED", "A-BD"]],
-    ["пусто", ["A-MISSING"]], ["9,5..10", ["A-HIGH"]]]) {
+    ["пусто", ["A-MISSING"]], [">999", []], ["9,5..10", ["A-HIGH"]]]) {
     fireEvent.change(filter, { target: { value: expression } });
     const selected = expected.includes("A-HIGH");
     expect(table.getAllByRole("row")).toHaveLength(expected.length + (selected ? 3 : 2));
+    expect(Boolean(screen.queryByText("Ничего не найдено"))).toBe(expected.length === 0);
     for (const label of expected) expect(table.getByText(label)).toBeTruthy();
     if (expression === "ниже предела") expect(table.getByText("b.d.")).toBeTruthy();
     if (selected) expect(table.getByText("Текущий отбор · 1")).toBeTruthy();
