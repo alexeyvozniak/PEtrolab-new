@@ -1,0 +1,45 @@
+{
+  "candidate": {
+    "sha256": "e7f5c9bc7724dfc8b7172b502080d34fa132f8fff526763648106cb57ddd4947",
+    "artifact_id": 16616753277,
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "commit": "4c7de57513eefb996b84f9e805729aedcbaa818f",
+    "run_id": 48972844690,
+    "archive_sha256": "d6c0e3453f57a2207663b5ce62fb8b28e472e5292c22ea0320db1c7b6542ef5c"
+  },
+  "manifest": {
+    "schema_version": 1,
+    "project_id": "0b18ac3b-30c3-4711-8397-d2404c04eff1",
+    "project_schema_version": 25,
+    "level": "full",
+    "files": [
+      {
+        "path": "project.sqlite",
+        "sha256": "c161097fe2da68725c39331a351f469cba8caac4424b2fff0e7313c6a48673aa",
+        "size": 495616
+      },
+      {
+        "path": "sources/ad6c2227-e771-4311-b00f-6c2d52507ae7.csv",
+        "sha256": "7c6bdb3672da3392a15affbec1f721e5a4745d16c62a0a52f8cb6e5493852074",
+        "size": 39
+      },
+      {
+        "path": "sources/b63ed3b5-e4fd-4eb8-a863-00fd23583397.csv",
+        "sha256": "cb0e14334374ec7735eb0d1c385aa6bb90495e4f26d3feebebaa695903d13cc9",
+        "size": 62
+      },
+      {
+        "path": "media/23dcb928-b3d8-47b6-b15a-487c22248f9f.png",
+        "sha256": "9b991177597fb7e0bb60f0f3d116e449c8e35cc93d2f1c77e9156268b29238f4",
+        "size": 2669
+      },
+      {
+        "path": "media/67da8f94-0490-4483-8611-7b5f278fefb6.png",
+        "sha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+        "size": 2694
+      }
+    ]
+  },
+  "archiveSha256": "b867afae7728195b17a929f9b8c56c560e3e83f096d7d375a2bec802deae89f8",
+  "originalProjectSha256": "bf252578c1f004bd6c897488068837a3372c95de042c706f251136e4cf9b8b60"
+}

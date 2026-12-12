@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "query": "0",
+      "count": 4,
+      "hidden": false,
+      "highlighted": 2
+    },
+    {
+      "query": "ниже предела",
+      "count": 167,
+      "hidden": true,
+      "highlighted": 0
+    },
+    {
+      "query": ">999",
+      "count": 0,
+      "hidden": true,
+      "highlighted": 0
+    },
+    {
+      "query": "",
+      "count": 500,
+      "hidden": false,
+      "highlighted": 2
+    }
+  ],
+  "candidate": {
+    "sha256": "e7f5c9bc7724dfc8b7172b502080d34fa132f8fff526763648106cb57ddd4947",
+    "artifact_id": 16616753277,
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "commit": "4c7de57513eefb996b84f9e805729aedcbaa818f",
+    "run_id": 48972844690,
+    "archive_sha256": "d6c0e3453f57a2207663b5ce62fb8b28e472e5292c22ea0320db1c7b6542ef5c"
+  },
+  "before": "c6ea068dc7d593cca0cbc848f283197f85460d7f006ca3344aec1b8d44f5e93d"
+}
