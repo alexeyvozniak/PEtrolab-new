@@ -18,6 +18,9 @@ When narrowing a range, check the field column preceding the chosen analysis
 even outside the range. Other rows of the block may identify a repeated field
 column, but only selected rows contribute measurements and conflicts.
 A shared axis label alone does not remove a numeric analysis.
+The same paired-field check applies to two blank corner cells. When manually
+switching from rows to columns, discard the row-only source identity policy
+and use the selected analysis axis.
 
 `value_status` records notation: `numeric`, `missing`, `below_detection_limit`,
 `not_determined` (literal n.d./nd, not an assertion of below detection), or

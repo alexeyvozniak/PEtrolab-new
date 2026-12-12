@@ -909,7 +909,7 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
             conflict = None
             continue
         axis_value = _row_value(axis, column_index)
-        if axis_label and _field_label(axis_value) == axis_label:
+        if _field_label(axis_value) == axis_label:
             mismatch = None
             paired_fields = 0
             # Neighbouring rows in this block can identify a field column
