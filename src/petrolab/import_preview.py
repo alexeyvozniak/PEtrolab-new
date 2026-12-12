@@ -192,6 +192,40 @@ def _looks_like_generic_header(rows: list[list[str | None]], index: int) -> bool
     return numeric_rows >= 2
 
 
+def _field_label(value: str | None) -> str:
+    return (value or "").strip().casefold().replace("₂", "2").replace("₃", "3")
+
+
+def _repeated_field_rows(rows: list[list[str | None]], headers: list[int]) -> set[int]:
+    """Distinguish repeated field columns from successive horizontal table headers."""
+    field_rows: set[int] = set()
+    for top, first in zip(headers, headers[1:]):
+        if first != top + 1 or top in field_rows:
+            continue
+        axis = rows[top - 1]
+        if not axis or _field_label(axis[0]) not in {"field", "поле", "компонент", "показатель", "элемент"}:
+            continue
+        for column in range(2, len(axis)):
+            if _field_label(axis[column]) != _field_label(axis[0]):
+                continue
+            labels: set[str] = set()
+            end = top
+            while end < len(rows):
+                row = rows[end]
+                if len(row) <= column:
+                    break
+                label = _field_label(row[0])
+                if not label or label != _field_label(row[column]):
+                    break
+                if label in KNOWN_HEADER_TOKENS and any(_number(value) is not None for value in row[1:]):
+                    labels.add(label)
+                end += 1
+            if len(labels) >= 3:
+                field_rows.update(range(first, end + 1))
+                break
+    return field_rows
+
+
 def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
     result: list[int] = []
     short_tokens = {token for token in KNOWN_HEADER_TOKENS if len(token) <= 2}
@@ -220,7 +254,8 @@ def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
             if identity and measurement:
                 result.append(index + 1)
                 break
-    return tuple(result)
+    field_rows = _repeated_field_rows(rows, result)
+    return tuple(number for number in result if number not in field_rows)
 
 
 def _unit_from_text(text: str) -> str | None:
@@ -833,13 +868,33 @@ def _plan_rows(inspection: SourceInspection, sheet: SheetInspection, section: di
     return result
 
 
+def repeated_field_columns(sheet: SheetInspection, header_row: int, header_index: int,
+                           field_start: int, field_end: int) -> set[int]:
+    """Return zero-based repeated labels only where every physical field agrees."""
+    axis = sheet.rows[header_row - 1]
+    axis_label = _field_label(_row_value(axis, header_index))
+    fields = sheet.rows[field_start - 1:field_end]
+    labels = [_field_label(_row_value(row, header_index)) for row in fields]
+    if not any(labels):
+        return set()
+    return {
+        index for index, value in enumerate(axis)
+        if index != header_index and _field_label(value) == axis_label
+        and all(_field_label(_row_value(row, index)) == label for row, label in zip(fields, labels))
+    }
+
+
 def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section: dict[str, Any], duplicate_keys: dict[tuple[str, ...], list[str]]) -> list[dict[str, Any]]:
     mappings = section["mappings"]
     header_row = int(section["header_row"])
+    repeated = repeated_field_columns(sheet, header_row, int(section.get("header_column", 1)) - 1,
+                                      int(section["data_start_row"]), int(section["data_end_row"]))
     fields = [(_mapping_index(item), _measurement_template(item)) for item in mappings if item["target_role"] == "measurement"]
     result: list[dict[str, Any]] = []
     for column_number in range(int(section["data_start_column"]), int(section["data_end_column"]) + 1):
         column_index = column_number - 1
+        if column_index in repeated:
+            continue
         axis_value = _row_value(sheet.rows[header_row - 1], column_index)
         values = [_row_value(sheet.rows[_mapping_index(item)], column_index) for item in mappings]
         if not _has_cell_content(axis_value) and not any(_has_cell_content(value) for value in values):

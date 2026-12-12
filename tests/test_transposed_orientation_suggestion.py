@@ -17,6 +17,37 @@ from real_world_fixtures import long_preamble_weight_percent, repeated_headers, 
 
 
 class TransposedOrientationSuggestionTests(unittest.TestCase):
+    def test_repeated_field_column_and_whitespace_keep_original_analysis_coordinates(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = write_xlsx(Path(directory) / "repeated-columns.xlsx", {"Data": [
+                ["All results in weight%"],
+                ["Field", "A-1", " ", "Field", "A-2", "Field"],
+                ["SiO2", 50, "\u00a0", "SiO₂", 51, 52],
+                ["MgO", 0, None, "MgO", " <DL ", 12],
+                ["FeO", 7, "\t", "FeO", 8, 9],
+            ]})
+            original = source.read_bytes()
+            suggestion = suggest_import_recipe(source)
+            recipe = suggestion["recipe"]
+            section, = recipe["sections"]
+            self.assertEqual(section["orientation"], "columns_are_analyses")
+            warning, = [item for item in suggestion["warnings"] if item["code"] == "TRANSPOSED_TABLE_LIKELY"]
+            self.assertEqual(warning["analysis_column_count"], 3)
+            plan = create_import_plan(inspect_source(source), recipe)
+            self.assertEqual([row["source_column_number"] for row in plan["planned_records"]], [2, 5, 6])
+            database = Path(directory) / "project.sqlite"
+            apply_import_plan(database, source, recipe)
+            analyses = list_project_analyses(database)["analyses"]
+            self.assertEqual(len(analyses), 3)
+            magnesium = {row["identity"]["Analysis"]: row["measurements"]["MgO"] for row in analyses}
+            self.assertEqual({key: (m["source_cell"], m["raw_token"], m["value_status"])
+                              for key, m in magnesium.items()}, {
+                "A-1": ("B4", "0", "numeric"),
+                "A-2": ("E4", " <DL ", "below_detection_limit"),
+                "Field": ("F4", "12", "numeric"),
+            })
+            self.assertEqual(source.read_bytes(), original)
+
     def test_wide_table_with_spectrum_identity_is_not_false_positive_transposed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = write_xlsx(Path(directory) / "wide-spectra.xlsx", {
