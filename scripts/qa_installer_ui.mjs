@@ -235,10 +235,16 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
       picker = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
         "-Action", "File", "-ProcessId", String(parentPid), "-Value", target, "-Name", "ui-clean-table.csv"],
       { windowsHide: true, encoding: "utf8", timeout: 8000 });
-      return picker.status === 0;
+      if (picker.status === 0) return true;
+      // Only retry discovery. Once the picker closes, further attempts would
+      // hide the original error behind "No native file picker found".
+      if (picker.error) throw picker.error;
+      if (/No native file picker found|File dialog controls are not ready|File-name edit not found/.test(picker.stderr)) return false;
+      throw new Error("Native Save As failed");
     });
   } catch (error) {
     console.error("Save As", picker?.error, picker?.stdout, picker?.stderr);
+    console.error("Files in isolated workspace:", await readdir(workspace));
     console.error("Training export error:", await evaluate(() => document.querySelector(".global-message.error")?.innerText));
     throw error;
   }

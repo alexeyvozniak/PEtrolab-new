@@ -15,6 +15,7 @@ public class PetroLabCapture {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, string text);
+  [DllImport("user32.dll", EntryPoint="SendMessageW")] public static extern IntPtr SelectText(IntPtr h, uint msg, IntPtr start, IntPtr end);
   [DllImport("user32.dll", EntryPoint="SendMessageW", CharSet=CharSet.Unicode)] public static extern IntPtr ReadText(IntPtr h, uint msg, IntPtr w, System.Text.StringBuilder text);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 }
@@ -83,7 +84,10 @@ if ($Action -eq 'File') {
     if ($Name) {
         $handle = [IntPtr]$edit.Current.NativeWindowHandle
         if (-not $handle) { throw 'Save As filename handle unavailable' }
-        [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
+        # Replace the selection as an edit. WM_SETTEXT alone can leave the shell
+        # using the original suggested filename even when WM_GETTEXT changed.
+        [void][PetroLabCapture]::SelectText($handle, 0x00B1, [IntPtr]::Zero, [IntPtr](-1))
+        [void][PetroLabCapture]::SendMessage($handle, 0x00C2, [IntPtr]1, $Value)
         Start-Sleep -Milliseconds 250
         $buffer = New-Object System.Text.StringBuilder 32768
         [void][PetroLabCapture]::ReadText($handle, 0x000D, [IntPtr]$buffer.Capacity, $buffer)
@@ -98,7 +102,7 @@ if ($Action -eq 'File') {
             if (Test-Path -LiteralPath $Value -PathType Leaf) { return }
             Start-Sleep -Milliseconds 100
         }
-        throw 'Save As accepted the name but did not create the file'
+        throw 'Save As accepted the name but did not create the file within three seconds'
     }
     if (-not $open.Current.NativeWindowHandle -or -not $edit.Current.NativeWindowHandle) { throw 'File dialog controls are not ready' }
     [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
