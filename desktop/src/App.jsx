@@ -1091,6 +1091,12 @@ export function App() {
               <ImportWorkspace
                 key={workspace?.active_source_id}
                 workspace={workspace}
+                onRecipeReview={workspace && (async (revision) => unwrap(await invokePetrolab(
+                  revision ? "import.workspace.preview_recipe" : "import.workspace.list_recipes",
+                  { workspace_id: workspace.workspace_id, expected_revision: workspace.draft_revision,
+                    source_id: workspace.active_source_id, recipe_revision_id: revision })))}
+                onRecipeApply={(report) => decide({ kind: "reuse_recipe", recipe_revision_id: report.recipe_revision_id,
+                  confirmation_fingerprint: report.confirmation_fingerprint })}
                 focusedIssueKey={focusedIssueKey}
                 semanticTools={{ ...semanticTools, onAssignSample: (decision) => decide({ ...decision, kind: "sample_assignment" }),
                   sampleGroupRevision: workspace.draft_revision,

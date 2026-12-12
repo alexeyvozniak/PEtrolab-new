@@ -8,6 +8,7 @@ import sqlite3
 import shutil
 import uuid
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -451,7 +452,7 @@ def save_import_recipe_revision(database_path: str | Path, source_id: str, recip
 def open_import_recipe_revision(database_path: str | Path, recipe_revision_id: str, source_path: str | Path) -> dict[str, Any]:
     with closing(open_project(database_path)) as connection:
         saved = connection.execute(
-            """SELECT r.*, s.source_kind, s.linked_path, s.managed_relative_path, s.source_fingerprint_sha256
+            """SELECT r.*, s.display_name, s.source_kind, s.linked_path, s.managed_relative_path, s.source_fingerprint_sha256
                FROM import_recipe_revision r JOIN source_file s USING (source_id)
                WHERE r.recipe_revision_id = ?""",
             (recipe_revision_id,),
@@ -473,6 +474,11 @@ def open_import_recipe_revision(database_path: str | Path, recipe_revision_id: s
         original = inspect_source(_source_path_for_revision(database_path, saved)) if different_source else target
         if original.fingerprint != saved["source_fingerprint_sha256"]:
             raise ImportCommandError("SOURCE_FINGERPRINT_MISMATCH", "Original source changed and cannot be used to verify compatibility.")
+        # Delimited files have a synthetic sheet named after the file. The
+        # managed copy uses a UUID, so recover the original display name first.
+        delimited = original.source_format in {"csv", "tsv"}
+        if delimited:
+            original = replace(original, sheets=(replace(original.sheets[0], name=Path(saved["display_name"]).stem),))
         validate_recipe(original, recipe)
 
         if different_source:
@@ -489,11 +495,18 @@ def open_import_recipe_revision(database_path: str | Path, recipe_revision_id: s
             if target.source_format != original.source_format:
                 raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source format differs from the saved recipe.")
             left = {sheet.name: recipe_sheet_layout(sheet, recipe["sections"]) for sheet in original.sheets}
-            right = {sheet.name: recipe_sheet_layout(sheet, recipe["sections"]) for sheet in target.sheets}
+            target_sheets = (replace(target.sheets[0], name=original.sheets[0].name),) if delimited else target.sheets
+            right = {sheet.name: recipe_sheet_layout(sheet, recipe["sections"]) for sheet in target_sheets}
             mismatches = sorted(name for name in left.keys() | right.keys() if left.get(name) != right.get(name))
             if mismatches:
                 raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "The candidate workbook has a different physical layout.",
                                          {"sheets": mismatches})
+        if delimited and original.sheets[0].name != target.sheets[0].name:
+            for section in recipe["sections"]:
+                section["sheet_name"] = target.sheets[0].name
+            recipe["semantic_fingerprint"] = semantic_fingerprint(recipe)
+            report["changes"].append({"field": "sheet_name", "action": "converted",
+                                      "reason": "Имя таблицы взято из имени нового файла."})
         if recipe.get("schema_version") != 2:
             report["changes"].append({"field": "schema_version", "action": "converted", "reason": "Legacy runtime recipe opened as v2."})
         if recipe.get("source_file_sha256") != target.fingerprint:

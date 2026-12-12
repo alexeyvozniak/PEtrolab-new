@@ -257,6 +257,12 @@ Architecture is not complete until automated contracts prove:
 
 The existing NDJSON workspace commands may receive `measurement_wire_format: columns_v1`. Only the active plan's uniform measurement dictionaries are encoded as ordered value arrays with `measurement_columns_v1`. The frontend boundary reconstructs every original field before the same React workspace sees it. Missing/null values, literal tokens, measurement ordering, physical coordinates, units, Fe semantics and plan fingerprints remain identical. Heterogeneous object layouts and clients without opt-in use the original projection; malformed encoded values are rejected explicitly. The persisted plan, duplicate comparison, revision and commit validation are unchanged. This is transport encoding, not a new scientific model or UI workflow. AT-02/03/35/38 and the real sidecar UI integration must pass before release.
 
+### Reusing a saved revision
+
+`import.workspace.list_recipes` and `import.workspace.preview_recipe` read the current workspace revision. Preview uses the existing revision validator. CSV and TSV use a synthetic sheet name derived from the basename, so comparison restores the original logical name before validating the physical layout. A renamed table is reported as a migration and gets a new semantic fingerprint. Workbook sheet names remain significant.
+
+The `reuse_recipe` decision repeats preview and requires its confirmation fingerprint bound to the workspace revision, source ID, staged bytes and review result. Incompatible recipes cannot be applied. Earlier duplicate review cannot authorize a changed plan. Existing formula acceptances and source-specific assignments block replacement. The normal commit checks still apply.
+
 ### Navigation plan reference
 
 A client may send `known_active_plan: {source_id, plan_fingerprint}` on an `activate` decision. Python still verifies current staged bytes, recipe, all readiness gates, duplicate comparison and exact plan digest. Only a matching ready plan can be represented by `active.plan_reference` instead of `active.plan`. The desktop boundary reconstructs the exact retained plan after validating source, workspace, and authoritative fingerprint; if it cannot, it retrieves the full current revision via get. Invalid or changed plans and legacy clients receive full projections. No change to persisted data or the decision model.

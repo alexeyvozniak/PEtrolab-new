@@ -16,7 +16,7 @@ from .clean_table import classify_clean_table
 from .desktop_workflow import (suggest_import_recipe, bulk_unit_scopes_for_inspection, bulk_ignore_scopes_for_inspection,
                                apply_bulk_unit_scope, apply_bulk_ignore_scope)
 from .formula_service import check_import_formula_acceptance, persist_import_formulae, review_import_formula
-from .import_apply import (apply_import_batch, open_project, workspace_commit_exists,
+from .import_apply import (apply_import_batch, open_project, workspace_commit_exists, open_import_recipe_revision,
                            _require_duplicate_review, _require_non_empty_plan)
 from .import_preview import (ImportCommandError, inspect_source, create_import_plan, validate_recipe,
                              preview_inspection_window, semantic_fingerprint)
@@ -236,6 +236,16 @@ class ImportWorkspaceStore:
                         'staged_paths': [s['staged_path'] for s in session['sources']]}
             if operation == 'commit':
                 return self._commit(session)
+            if operation in {'list_recipes', 'preview_recipe'}:
+                source = self._source(session, params.get('source_id'))
+                if operation == 'list_recipes':
+                    with closing(open_project(session['database_path'])) as db:
+                        return [dict(row) for row in db.execute("""
+                            SELECT r.recipe_revision_id, r.created_at, s.display_name,
+                                   row_number() OVER (PARTITION BY r.source_id ORDER BY r.rowid) AS revision
+                            FROM import_recipe_revision r JOIN source_file s USING (source_id)
+                            ORDER BY r.created_at DESC, r.rowid DESC""")]
+                return self._preview_recipe(session, source, params)
             if operation == 'preview_sample_groups':
                 source = self._source(session, params.get('source_id'))
                 preview, _ = self._sample_groups(session, source, params)
@@ -280,6 +290,13 @@ class ImportWorkspaceStore:
                     else:
                         raise ValueError('decision.kind')
                     source['recipe'] = revised['recipe']
+                elif kind == 'reuse_recipe':
+                    preview = self._preview_recipe(session, source, decision)
+                    if not preview['recipe'] or decision.get('confirmation_fingerprint') != preview['confirmation_fingerprint']:
+                        raise ImportCommandError('RECIPE_REVIEW_REQUIRED', 'Проверьте совместимость рецепта заново.')
+                    source['recipe'] = preview['recipe']
+                    source['active_block_id'] = source['recipe']['sections'][0]['block_id']
+                    session.pop('duplicate_review', None)
                 elif kind == 'activate':
                     block_id = decision.get('block_id') or source['active_block_id']
                     if not any(s['block_id'] == block_id for s in source['recipe']['sections']):
@@ -402,6 +419,18 @@ class ImportWorkspaceStore:
             self._save_draft(session)
             self.sessions[session['workspace_id']] = session
         return result
+
+    def _preview_recipe(self, session, source, params):
+        self._check(source)
+        if source.get('formula_acceptances') or any(source['recipe']['global_decisions'].get(field)
+                for field in ('sample_assignments', 'mineral_acceptances', 'semantic_annotations', 'project_aliases')):
+            raise ImportCommandError('RECIPE_DECISIONS_EXIST', 'В черновике уже есть привязки или принятые решения. Сохраните их перед заменой рецепта.')
+        revision = params.get('recipe_revision_id')
+        if not isinstance(revision, str) or not session['database_path']:
+            raise ValueError('recipe_revision_id')
+        preview = open_import_recipe_revision(session['database_path'], revision, source['staged_path'])
+        return {**preview, 'confirmation_fingerprint': digest([session['draft_revision'], source['source_id'],
+                source['sha256'], preview])}
 
     def _pending_samples(self, session):
         return {

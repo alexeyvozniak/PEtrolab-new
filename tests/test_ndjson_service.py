@@ -1033,6 +1033,25 @@ class NdjsonServiceTests(unittest.TestCase):
             self.assertIsNone(rejected["recipe"])
             self.assertEqual(rejected["issue"]["details"]["sheets"], ["Trace_elements"])
             self.assertEqual(rejected["migration_report"]["dropped_fields"], [])
+            for path, status in ((changed, "incompatible"), (compatible, "review_required")):
+                opened = call("import.workspace.create", sources=[{"staged_path": str(path)}])["result"]["session"]
+                args = dict(workspace_id=opened["workspace_id"], source_id=opened["active_source_id"], expected_revision=0)
+                saved, = call("import.workspace.list_recipes", **args)["result"]
+                self.assertEqual(saved["recipe_revision_id"], revision)
+                report = call("import.workspace.preview_recipe", **args, recipe_revision_id=revision)["result"]
+                self.assertEqual(report["status"], status)
+                decision = dict(kind="reuse_recipe", recipe_revision_id=revision, confirmation_fingerprint="wrong")
+                self.assertEqual(call("import.workspace.apply_decision", **args, decision=decision)["error"]["code"],
+                                 "RECIPE_REVIEW_REQUIRED")
+                decision["confirmation_fingerprint"] = report["confirmation_fingerprint"]
+                applied_recipe = call("import.workspace.apply_decision", **args, decision=decision)
+                if status == "incompatible":
+                    self.assertEqual(applied_recipe["error"]["code"], "RECIPE_REVIEW_REQUIRED")
+                else:
+                    self.assertEqual(applied_recipe["result"]["active"]["recipe"], rebinding["recipe"])
+                    self.assertFalse(applied_recipe["result"]["session"]["readiness"]["ready_to_commit"])
+                    args["expected_revision"] = 1
+                self.assertIn("result", call("import.workspace.discard", **args))
             self.assertEqual(database.read_bytes(), stored_bytes)
             self.assertEqual(FIXTURE.read_bytes(), original_bytes)
 

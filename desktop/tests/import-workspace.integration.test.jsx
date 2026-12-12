@@ -1612,6 +1612,26 @@ test("an edit draft survives reopening and reports external source changes witho
   expect(await readFile(second, "utf8")).toContain("B1,99");
 }, 20000);
 
+test("saved recipe preview applies only to the current draft", async () => {
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
+  const seeded = (await invokePetrolab("import.plan.apply", { ...database, source_path: second, recipe })).result;
+  const candidate = "Analysis,SiO2 [wt.%]\nC1,45\nC2,46\n";
+  await writeFile(first, candidate);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Добавить данные"));
+  await user.click(await enabledButton("Сохранённые рецепты"));
+  const dialog = within(await screen.findByRole("dialog", { name: "Сохранённые рецепты" }));
+  await user.selectOptions(await dialog.findByRole("combobox"), seeded.recipe_revision_id);
+  await dialog.findByText("Рецепт совместим");
+  await user.click(await enabledButton("Применить к черновику"));
+  await screen.findByText(/Решение сохранено в этой очереди/);
+  const rows = (await invokePetrolab("project.analyses.list", database)).result.analyses;
+  expect(rows).toHaveLength(2);
+  expect(await readFile(first, "utf8")).toBe(candidate);
+}, 25000);
+
 test("archive dialog verifies contents, restores and replaces only after confirmation", async () => {
   const archive = join(folder, "portable.petrolab");
   queue = [second, archive, archive];

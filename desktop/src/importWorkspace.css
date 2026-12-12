@@ -1,3 +1,18 @@
+.recipe-trigger { margin: 4px 8px 8px; flex: none; }
+.recipe-reuse { width: min(660px,94vw); max-height: 90vh; padding: 0; border: 1px solid #d5e0dc; border-radius: 12px; color: #23382c; overflow-wrap: anywhere; }
+.recipe-reuse::backdrop { background: #132d2966; }
+.recipe-reuse header, .recipe-reuse footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; background: white; padding: 14px 18px; }
+.recipe-reuse header { top: 0; border-bottom: 1px solid #d5e0dc; }
+.recipe-reuse footer { bottom: 0; border-top: 1px solid #d5e0dc; }
+.recipe-reuse h2 { font-size: 19px; margin: 0; }
+.recipe-reuse section { padding: 0 18px 12px; }
+.recipe-reuse select { display: block; width: 100%; padding: 8px; margin: 6px 0; }
+.recipe-reuse small { color: #576b64; }
+.recipe-reuse details { background: #f2f6f5; padding: 10px; margin-bottom: 6px; }
+.recipe-reuse summary { cursor: pointer; color: #096552; }
+.recipe-reuse details div { margin: 6px 0; }
+.recipe-reuse [role=alert] { padding: 10px; background: #fff3da; color: #874409; }
+
 .workspace:has(.import-live-page) { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .workspace:has(.import-live-page) > .topbar,
 .workspace:has(.import-live-page) > .global-message { flex: 0 0 auto; }

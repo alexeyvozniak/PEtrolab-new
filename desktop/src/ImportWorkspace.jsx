@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { RecipeReuse } from "./RecipeReuse";
 import {
   CaretRight,
   CheckCircle,
@@ -237,6 +238,8 @@ function ResultPreview({ plan, sourceName, onClose }) {
 
 export function ImportWorkspace({
   workspace,
+  onRecipeReview,
+  onRecipeApply,
   focusedIssueKey = "",
   semanticTools = { actions: [], analytes: [] },
   onSemanticDecision,
@@ -392,6 +395,8 @@ export function ImportWorkspace({
       <div className="import-workspace-body">
         <aside className="import-source-pane">
           <div className="import-pane-label">Файл и листы</div>
+          {onRecipeReview && <RecipeReuse key={workspace.draft_revision} target={sourceName} review={onRecipeReview}
+            apply={onRecipeApply} disabled={busy || blockDraftDirty || mappingDraftDirty || sourceExcluded} />}
           {workspace && <div className="workspace-source-queue" aria-label="Очередь источников">
             {workspace.sources.map((source) => {
               const count = workspace.issues.filter((issue) => issue.source_id === source.source_id && issue.blocking).length;
