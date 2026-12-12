@@ -17,6 +17,23 @@ from real_world_fixtures import long_preamble_weight_percent, repeated_headers, 
 
 
 class TransposedOrientationSuggestionTests(unittest.TestCase):
+    def test_repeated_headers_keep_a_fully_censored_field(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = write_xlsx(Path(directory) / "censored.xlsx", {"Data": [
+                ["All results in weight%"],
+                ["Field", "A-1", "Field", "A-2"],
+                ["SiO2", 50, "SiO2", 51],
+                ["MgO", "<DL", "MgO", "<DL"],
+                ["FeO", 10, "FeO", 11],
+            ]})
+            database = Path(directory) / "project.sqlite"
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            records = list_project_analyses(database)["analyses"]
+            values = [record["measurements"]["MgO"] for record in records]
+            self.assertCountEqual([(m["source_cell"], m["raw_token"], m["value_status"]) for m in values],
+                                  [("B4", "<DL", "below_detection_limit"),
+                                   ("D4", "<DL", "below_detection_limit")])
+
     def test_repeated_field_column_and_whitespace_keep_original_analysis_coordinates(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = write_xlsx(Path(directory) / "repeated-columns.xlsx", {"Data": [

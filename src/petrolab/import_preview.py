@@ -209,6 +209,7 @@ def _repeated_field_rows(rows: list[list[str | None]], headers: list[int]) -> se
             if _field_label(axis[column]) != _field_label(axis[0]):
                 continue
             labels: set[str] = set()
+            numeric_rows = 0
             end = top
             while end < len(rows):
                 row = rows[end]
@@ -217,10 +218,12 @@ def _repeated_field_rows(rows: list[list[str | None]], headers: list[int]) -> se
                 label = _field_label(row[0])
                 if not label or label != _field_label(row[column]):
                     break
-                if label in KNOWN_HEADER_TOKENS and any(_number(value) is not None for value in row[1:]):
+                if label in KNOWN_HEADER_TOKENS:
                     labels.add(label)
+                    if any(_number(value) is not None for value in row[1:]):
+                        numeric_rows += 1
                 end += 1
-            if len(labels) >= 3:
+            if len(labels) >= 3 and numeric_rows >= 2:
                 field_rows.update(range(first, end + 1))
                 break
     return field_rows
