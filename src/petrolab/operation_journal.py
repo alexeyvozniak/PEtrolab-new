@@ -9,6 +9,7 @@ from .import_apply import open_project
 from .import_preview import ImportCommandError
 from .plot_data import undo_plot_visibility
 from .sample_workspace import undo_point_link
+from .publication_links import undo_publication
 
 
 def _operation_id(value, field):
@@ -58,6 +59,8 @@ def undo_operation(database_path, operation_id, actor, *, session_id=None, hidde
     entry = open_operation(database_path, operation_id)
     if entry["state"] != "applied" or not entry["reversible"]:
         raise ImportCommandError("OPERATION_UNDO_UNAVAILABLE", "Эта операция недоступна для отмены.")
+    if entry["action"] in ("link_publication", "unlink_publication"):
+        return undo_publication(database_path, operation_id, actor)
     if entry["action"] == "assign_generation":
         return undo_generation(database_path, operation_id, actor)
     if entry["action"] in ("link_analytical_point", "unlink_analytical_point"):

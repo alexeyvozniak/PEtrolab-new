@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Database, FileArrowUp, MagnifyingGlass, PencilSimple, Plus, SquaresFour, X } from "@phosphor-icons/react";
 import { GenerationAssignment } from "./GenerationAssignment";
 import { ProjectArchive } from "./ProjectArchive";
+import { PublicationLinks, citation } from "./PublicationLinks";
 import { isPetrolabDesktop, openExternalUrl } from "./desktopApi";
 import "./projectNavigation.css";
 import { selectionRange } from "./selectionRange";
@@ -131,7 +132,7 @@ const PUBLICATION_LABELS = {
 const EMPTY_SEARCH = { query: "", mineral: "", source: "", publication_year: "", method: "", composition: "", source_id: "", sample_id: "" };
 export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretPhrase, onOpenAnalysis, onEditAnalysis, onOpenSample, onAddSelection, onPlot,
   selectionCount, hiddenAnalysisIds = [], onSetVisibility, onUndoVisibility, hiddenSourceIds = [], onToggleSource,
-  onCreateWorkGroup, generationActions, onBeginPointLink, busy }) {
+  onCreateWorkGroup, generationActions, onBeginPointLink, publicationCommand, busy }) {
   const initial = { ...EMPTY_SEARCH, ...seed };
   const [fields, setFields] = useState(initial);
   const [applied, setApplied] = useState(initial);
@@ -149,6 +150,9 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
   const [markingAll, setMarkingAll] = useState(false);
   const [dragIds, setDragIds] = useState([]);
   const [focused, setFocused] = useState(null);
+  const [linkDialog, setLinkDialog] = useState(null);
+  const [publicationFilter, setPublicationFilter] = useState(null);
+  const refreshId = useRef(null);
   const anchor = useRef(null);
   const drag = useRef(null);
   useEffect(() => {
@@ -156,7 +160,11 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
     setPending(true);
     setError("");
     queryProject({ ...applied, offset, limit: pageSize })
-      .then((page) => { if (active) { setResult(page); setFocused(page.analyses[0] || null); } })
+      .then((page) => { if (active) {
+        setResult(page);
+        setFocused(page.analyses.find(row => row.analysis_id === refreshId.current) || page.analyses[0] || null);
+        refreshId.current = null;
+      } })
       .catch((caught) => { if (active) { setResult(null); setFocused(null); setError(caught.message); } })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
@@ -190,6 +198,7 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
   }
 
   const apply = (next) => {
+    if (next.source_id !== publicationFilter?.source_id) setPublicationFilter(null);
     clearRange();
     setPending(true);
     setOffset(0);
@@ -315,6 +324,12 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
   return <section className="project-navigation search-navigation">
     <main>
       <h2>Поиск по проекту</h2>
+      {linkDialog && <PublicationLinks {...linkDialog} command={publicationCommand}
+        close={() => setLinkDialog(null)} saved={() => {
+          setLinkDialog(null);
+          refreshId.current = focused?.analysis_id;
+          setApplied({ ...applied });
+        }} />}
       {interpretPhrase && <form className="project-search-form project-search-phrase" onSubmit={searchPhrase}>
         <label>Запрос
           <input value={phrase} maxLength={300} placeholder="Апатит из статьи Иванов 2021, EPMA, F > 2 мас.%" disabled={interpreting}
@@ -334,6 +349,10 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
         <button className="primary-button" disabled={locked}><MagnifyingGlass size={17} /> Найти</button>
       </form>
       <div className="project-search-chips" aria-label="Условия поиска">
+        {publicationCommand && <button className="outline-button" disabled={locked}
+          onClick={() => setLinkDialog({ journal: true })}>Журнал связей</button>}
+        {publicationFilter && <button className="outline-button" disabled={locked}
+          onClick={() => remove("source_id")}>Публикация · {citation(publicationFilter)} <X size={12}/></button>}
         {applied.sample_id && <button type="button" className="outline-button" onClick={() => remove("sample_id")} disabled={locked}>
           Образец: {seed?.sample_label || applied.sample_id} <X size={12} />
         </button>}
@@ -346,6 +365,8 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
       {(pending || result) && <p role="status">{pending ? "Ищу анализы…" : `Найдено анализов: ${result.total}. Отмечено: ${marked.length}. В отборе: ${selectionCount}.${markedHidden ? ` Скрыто на графиках из отмеченных: ${markedHidden}.` : ""}`}</p>}
       {groupNotice && <p role="status">{groupNotice}</p>}
       {marked.length > 0 && <div className="project-search-chips search-marked-actions" aria-label="Действия с отмеченными анализами">
+        {publicationCommand && <button className="outline-button" disabled={locked}
+          onClick={() => setLinkDialog({ ids: marked })}>Привязать публикацию</button>}
         <button type="button" className="outline-button" disabled={locked}
           onClick={() => onAddSelection(marked)}>Добавить отмеченные в отбор</button>
         {onPlot && <button type="button" className="primary-button" disabled={locked}
@@ -459,6 +480,22 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
         <p><Database size={16} /> <b>{focused.source_name}</b></p>
         <p>{focused.sheet_name} · {focused.source_column_number ? `колонка ${focused.source_column_number}` : `строка ${focused.source_row_number}`}</p>
         {focused.sample_name && <p>Образец: {focused.sample_name}</p>}
+        {publicationCommand && <button className="outline-button" disabled={locked}
+          onClick={() => setLinkDialog({ ids: [focused.analysis_id] })}>Привязать к этому анализу</button>}
+        {!!focused.linked_publications?.length && <section aria-label="Связанные публикации">
+          <h3>Связанные публикации</h3>
+          {focused.linked_publications.map(item => <article key={item.source_id}>
+            <p>{citation(item)}</p>
+            {[item.doi_url, item.url].filter(Boolean).map((url,i) => <p key={i}>
+              <a href={url} onClick={e => openPublicationLink(e,url)} target="_blank" rel="noreferrer">{url}</a></p>)}
+            <button className="outline-button" disabled={locked} onClick={() => {
+              const next = { ...EMPTY_SEARCH, source_id: item.source_id };
+              setFields(next); setPhrase(""); apply(next); setPublicationFilter(item);
+            }}>Показать связанные анализы</button>
+            <button className="outline-button" disabled={locked}
+              onClick={() => setLinkDialog({ ids: [focused.analysis_id], unlink: item })}>Снять связь</button>
+          </article>)}
+        </section>}
         {focused.composition_matches?.length > 0 && <section aria-label="Совпавшие измерения">
           <h3>Совпавшие измерения</h3>
           <dl className="search-publication">

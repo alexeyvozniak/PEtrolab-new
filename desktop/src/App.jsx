@@ -950,6 +950,8 @@ export function App() {
           selectionCount={selectedAnalysisIds.length} busy={busy} canImport={desktopRuntimeAvailable} onImport={startNewImport}
           onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
         {screen === "Поиск" && <ProjectSearch seed={searchSeed} queryProject={queryProject} onOpenAnalysis={openSearchAnalysis}
+          publicationCommand={databasePath && (async (command, payload) => unwrap(await invokePetrolab(command,
+            { ...payload, project_database_path: databasePath })))}
           interpretPhrase={async (phrase) => unwrap(await interpretProjectSearch(phrase))}
           onEditAnalysis={(id) => openSearchAnalysis(id, true)}
           onOpenSample={openSearchSample}

@@ -14,6 +14,7 @@ from .import_workspace import ImportWorkspaceStore
 from .work_groups import create_work_group, list_work_groups
 from .generations import assign_generation, list_generations, undo_generation
 from .operation_journal import list_operations, open_operation, undo_operation
+from .publication_links import catalog as publication_sources, review_links
 from .selection_export import export_selection_csv, export_selection_xlsx
 from .table_views import list_table_views, save_table_view
 from .edit_drafts import check_edit_draft, commit_edit_draft, list_edit_drafts, save_edit_draft
@@ -370,6 +371,9 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "project.archive.restore": lambda params: {"result": restore_project_archive(
         params.get("archive_path"), params.get("destination_path"),
     )},
+    "publication.sources": lambda params: {"result": publication_sources(_project_database_path(params), params.get("query", ""))},
+    "publication.links.review": lambda params: {"result": review_links(_project_database_path(params), params)},
+    "publication.links.apply": lambda params: {"result": review_links(_project_database_path(params), params, commit=True)},
     "publication.catalog": lambda params: {"result": publication_catalog(_project_database_path(params))},
     "publication.capture_plot": lambda params: {"result": capture_publication_plot(
         _project_database_path(params), params.get("capture"), params.get("caption", ""),

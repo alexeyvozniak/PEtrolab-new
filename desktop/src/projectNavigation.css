@@ -1,3 +1,20 @@
+.publication-links { width: min(660px,94vw); max-height: 90vh; padding: 0; border: 1px solid #d5e0dc; border-radius: 12px; color: #23382c; overflow-wrap: anywhere; }
+.publication-links::backdrop { background: #132d2966; }
+.publication-links header { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; background: white; padding: 14px 18px; border-bottom: 1px solid #d5e0dc; }
+.publication-links h2 { font-size: 19px; margin: 0; }
+.publication-links fieldset { display: grid; grid-template-columns: minmax(0,1fr); justify-items: start; gap: 12px; padding: 18px; border: 0; min-width: 0; }
+.publication-links form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; width: 100%; }
+.publication-links form label { flex: 1 1 220px; min-width: 0; }
+.publication-links input { display: block; width: 100%; padding: 8px; margin-top: 5px; }
+.publication-links p { margin: 4px 0; }
+.publication-links form p { width: 100%; }
+.publication-links .paper-list, .publication-links details { max-height: 25vh; overflow: auto; width: 100%; }
+.publication-links .outline-button { height: auto; min-height: 34px; white-space: normal; max-width: 100%; }
+.publication-links details { background: #edf5f2; padding: 8px; }
+.publication-links small { display: block; color: #576b64; }
+.publication-links [role=alert] { padding: 8px; color: #874409; background: #fff3da; }
+.publication-links > p { position: sticky; bottom: 0; background: white; padding: 8px; }
+
 .project-navigation { display: grid; grid-template-columns: minmax(0, 1fr) 290px; min-height: calc(100vh - 90px); background: #fff; color: #23382c; }
 .project-navigation > main { min-width: 0; padding: 20px 24px; }
 .project-navigation > aside { min-width: 0; padding: 20px 16px; border-left: 1px solid #dce5df; background: #fafcfb; }

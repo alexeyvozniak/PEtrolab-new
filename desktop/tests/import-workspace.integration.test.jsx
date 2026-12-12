@@ -1612,6 +1612,34 @@ test("an edit draft survives reopening and reports external source changes witho
   expect(await readFile(second, "utf8")).toContain("B1,99");
 }, 20000);
 
+test("publication links preserve search marks and support journal undo", async () => {
+  const project_database_path = join(folder, "project.sqlite");
+  const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
+  await invokePetrolab("import.plan.apply", {project_database_path, source_path:second, recipe});
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("heading", { name: "Сегодня в проекте" });
+  await user.click(await enabledButton("Поиск"));
+  await user.click(await screen.findByLabelText("Отметить B1"));
+  await user.click(await enabledButton("Привязать публикацию"));
+  await user.click(await enabledButton("Новая запись"));
+  await user.type(screen.getByLabelText("Название статьи"), "Пироксены");
+  await user.type(screen.getByLabelText("DOI"), "10.1234/Article");
+  await user.click(await enabledButton("Проверить привязку"));
+  await screen.findByText(/Новых связей · 1/);
+  await user.click(await enabledButton("Привязать"));
+  await screen.findByText("Связанные публикации");
+  expect(screen.getByLabelText("Отметить B1").checked).toBe(true);
+  await user.click(await enabledButton("Снять связь"));
+  await user.click(await enabledButton("Подтвердить снятие"));
+  await waitFor(() => expect(screen.queryByText("Связанные публикации")).toBeNull());
+  await user.click(await enabledButton("Журнал связей"));
+  await user.click(await enabledButton(/^Снятие связи/));
+  await user.click(await enabledButton("Отменить операцию"));
+  await screen.findByText("Связанные публикации");
+  expect(screen.getByLabelText("Отметить B1").checked).toBe(true);
+}, 30000);
+
 test("saved recipe preview applies only to the current draft", async () => {
   const database = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });

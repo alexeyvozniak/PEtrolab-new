@@ -170,20 +170,29 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                 LEFT JOIN analysis_import_semantics e ON e.analysis_id = a.analysis_id
                 LEFT JOIN sample p ON p.sample_id = json_extract(e.sample_association_json, '$.sample_id')
                 WHERE b.status = 'applied' AND x.import_batch_id IS NULL
+            ), links AS (
+                SELECT l.analysis_id, l.source_id, p.description_json
+                FROM analysis_publication l JOIN publication_source p USING(source_id) WHERE l.linked=1
             ), matches AS (
                 SELECT * FROM candidates c
                 WHERE (instr(casefold(identity_json || ' ' || sample_name || ' ' || mineral || ' ' || method || ' ' || source_name || ' ' || sheet_name), :query)
+                       OR EXISTS (SELECT 1 FROM links l, json_each(l.description_json) f WHERE l.analysis_id=c.analysis_id
+                                  AND instr(casefold(f.value), CASE WHEN f.key='doi' THEN :query_doi ELSE :query END))
                        OR EXISTS (SELECT 1 FROM analysis_source_metadata m WHERE m.analysis_id = c.analysis_id
                                   AND m.canonical_field IN (SELECT value FROM json_each(:publication_fields))
                                   AND instr(casefold(m.raw_token), CASE WHEN m.canonical_field = 'DOI' THEN :query_doi ELSE :query END)))
                   AND instr(casefold(mineral), :mineral) AND instr(casefold(method), :method)
                   AND (instr(casefold(source_name), :source)
+                       OR EXISTS (SELECT 1 FROM links l, json_each(l.description_json) f WHERE l.analysis_id=c.analysis_id
+                                  AND instr(casefold(f.value), CASE WHEN f.key='doi' THEN :source_doi ELSE :source END))
                        OR EXISTS (SELECT 1 FROM analysis_source_metadata m WHERE m.analysis_id = c.analysis_id
                                   AND m.canonical_field IN (SELECT value FROM json_each(:publication_fields))
                                   AND instr(casefold(m.raw_token), CASE WHEN m.canonical_field = 'DOI' THEN :source_doi ELSE :source END)))
-                  AND (:exact_source = '' OR source_id = :exact_source)
+                  AND (:exact_source = '' OR source_id = :exact_source OR EXISTS (
+                       SELECT 1 FROM links l WHERE l.analysis_id=c.analysis_id AND l.source_id=:exact_source))
                   AND (:exact_sample = '' OR sample_id = :exact_sample)
-                  AND (:publication_year = '' OR EXISTS (
+                  AND (:publication_year = '' OR EXISTS (SELECT 1 FROM links l WHERE l.analysis_id=c.analysis_id
+                       AND json_extract(l.description_json,'$.year')=:publication_year) OR EXISTS (
                        SELECT 1 FROM analysis_source_metadata y
                        WHERE y.analysis_id = c.analysis_id AND y.canonical_field = 'Publication year'
                          AND trim(y.raw_token) = :publication_year))
@@ -209,6 +218,14 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
                 measurement = dict(entry)
                 composition_matches.setdefault(measurement.pop("analysis_id"), []).append(measurement)
         publications = {}
+        linked = {}
+        for item in connection.execute("""SELECT l.analysis_id, l.source_id, p.description_json
+                FROM analysis_publication l JOIN publication_source p USING(source_id)
+                WHERE l.linked=1 AND l.analysis_id IN (SELECT value FROM json_each(?))
+                ORDER BY p.created_at""", (page_ids,)):
+            description = json.loads(item["description_json"])
+            linked.setdefault(item["analysis_id"], []).append({
+                **description, "source_id": item["source_id"], "doi_url": _publication_link("DOI", description["doi"])})
         for entry in connection.execute("""
             SELECT analysis_id, canonical_field, raw_token, source_cell FROM analysis_source_metadata
             WHERE analysis_id IN (SELECT value FROM json_each(:ids))
@@ -228,6 +245,7 @@ def search_analyses(database_path, query="", mineral="", source="", method="", s
             record.pop("identity_json")
             record.pop("selection_position")
             record["publication_metadata"] = publications.get(row["analysis_id"], [])
+            record["linked_publications"] = linked.get(row["analysis_id"], [])
             if condition:
                 record["composition_matches"] = composition_matches[row["analysis_id"]]
             analyses.append(record)
