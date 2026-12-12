@@ -4,6 +4,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { get } from "node:http";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
@@ -230,6 +231,7 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
   let picker;
   try {
     await until("native Save As accepts a new training-file path", () => {
+      if (existsSync(target)) return true;
       picker = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
         "-Action", "File", "-ProcessId", String(parentPid), "-Value", target, "-Name", "ui-clean-table.csv"],
       { windowsHide: true, encoding: "utf8", timeout: 8000 });
@@ -237,6 +239,7 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
     });
   } catch (error) {
     console.error("Save As", picker?.error, picker?.stdout, picker?.stderr);
+    console.error("Training export error:", await evaluate(() => document.querySelector(".global-message.error")?.innerText));
     throw error;
   }
   const expectedBytes = await readFile(new URL("../fixtures/import/ui-clean-table.csv", import.meta.url));

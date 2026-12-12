@@ -15,6 +15,7 @@ public class PetroLabCapture {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, string text);
+  [DllImport("user32.dll", EntryPoint="SendMessageW", CharSet=CharSet.Unicode)] public static extern IntPtr ReadText(IntPtr h, uint msg, IntPtr w, System.Text.StringBuilder text);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 }
 '@
@@ -77,9 +78,30 @@ if ($Action -eq 'File') {
         if ($matching.Count -eq 1) { $edit = $matching[0] }
     }
     if (-not $edit) { $edits | ForEach-Object { $_.Current | Select-Object Name,AutomationId }; throw 'File-name edit not found' }
-    [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
     $open = $dialogElements | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
-    if (-not $open -or -not $open.Current.NativeWindowHandle -or -not $edit.Current.NativeWindowHandle) { throw 'File dialog controls are not ready' }
+    if (-not $open -or -not $open.Current.IsEnabled -or -not $edit.Current.IsEnabled) { throw 'File dialog controls are not ready' }
+    if ($Name) {
+        $handle = [IntPtr]$edit.Current.NativeWindowHandle
+        if (-not $handle) { throw 'Save As filename handle unavailable' }
+        [void][PetroLabCapture]::SendMessage($handle, 0x000C, [IntPtr]::Zero, $Value)
+        Start-Sleep -Milliseconds 250
+        $buffer = New-Object System.Text.StringBuilder 32768
+        [void][PetroLabCapture]::ReadText($handle, 0x000D, [IntPtr]$buffer.Capacity, $buffer)
+        if ($buffer.ToString() -ne $Value) { throw 'Save As did not retain the requested file name' }
+        $invoke = $null
+        if ($open.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
+            $invoke.Invoke()
+        } elseif ($open.Current.NativeWindowHandle) {
+            [void][PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+        } else { throw 'Save As button unavailable' }
+        for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            if (Test-Path -LiteralPath $Value -PathType Leaf) { return }
+            Start-Sleep -Milliseconds 100
+        }
+        throw 'Save As accepted the name but did not create the file'
+    }
+    if (-not $open.Current.NativeWindowHandle -or -not $edit.Current.NativeWindowHandle) { throw 'File dialog controls are not ready' }
+    [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
     if (-not [PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)) { throw 'File dialog did not accept click' }
     return
 }
