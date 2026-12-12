@@ -227,10 +227,18 @@ async function checkInstalledTour(evaluate, screenshot, parentPid) {
   const target = join(workspace, "AT-02-offline-example.csv");
   await click(evaluate, "Сохранить учебный CSV");
   const helper = fileURLToPath(new URL("./qa_native_import.ps1", import.meta.url));
-  await until("native Save As accepts a new training-file path", () =>
-    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
-      "-Action", "File", "-ProcessId", String(parentPid), "-Value", target],
-    { windowsHide: true, encoding: "utf8", timeout: 8000 }).status === 0);
+  let picker;
+  try {
+    await until("native Save As accepts a new training-file path", () => {
+      picker = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
+        "-Action", "File", "-ProcessId", String(parentPid), "-Value", target, "-Name", "ui-clean-table.csv"],
+      { windowsHide: true, encoding: "utf8", timeout: 8000 });
+      return picker.status === 0;
+    });
+  } catch (error) {
+    console.error("Save As", picker?.error, picker?.stdout, picker?.stderr);
+    throw error;
+  }
   const expectedBytes = await readFile(new URL("../fixtures/import/ui-clean-table.csv", import.meta.url));
   const savedBytes = await until("bundled CSV saved in full", async () => {
     try {

@@ -58,10 +58,29 @@ if ($Action -eq 'File') {
     $dialogElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
     $edits = $dialogElements | Where-Object { $_.Current.ClassName -eq 'Edit' }
     $edit = $edits | Where-Object { $_.Current.AutomationId -eq '1148' } | Select-Object -First 1
+    # Save As can expose 1148 on the combo box instead of its child edit.
+    if (-not $edit) {
+        $hostControl = $dialogElements | Where-Object {
+            $_.Current.AutomationId -in 'FileNameControlHost','1148' -and $_.Current.ClassName -ne 'Edit'
+        } | Select-Object -First 1
+        if ($hostControl) {
+            $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'Edit')
+            $edit = $hostControl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
+        }
+    }
+    if (-not $edit -and $Name) {
+        $matching = @($edits | Where-Object {
+            $pattern = $null
+            $_.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and
+                $pattern.Current.Value -eq $Name
+        })
+        if ($matching.Count -eq 1) { $edit = $matching[0] }
+    }
     if (-not $edit) { $edits | ForEach-Object { $_.Current | Select-Object Name,AutomationId }; throw 'File-name edit not found' }
     [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
     $open = $dialogElements | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
-    [void][PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+    if (-not $open -or -not $open.Current.NativeWindowHandle -or -not $edit.Current.NativeWindowHandle) { throw 'File dialog controls are not ready' }
+    if (-not [PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)) { throw 'File dialog did not accept click' }
     return
 }
 $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
