@@ -9,6 +9,13 @@ Both row- and column-oriented records are checked after mapping and exclusions.
 A row or column containing only whitespace is not an Analysis. Whitespace atoms
 are ignored for record presence, not stripped from the raw tokens of real records.
 
+For transposed tables, an axis label repeated above an identical column of
+field labels is structural. Compare physical positions, including unit suffixes.
+If the same axis label heads at least two paired chemical field names and any
+label differs or is absent, block commit with `TRANSPOSED_FIELDS_DIFFER` at the
+first conflicting cell. Review the ranges separately before applying the plan.
+A shared axis label alone does not remove a numeric analysis.
+
 `value_status` records notation: `numeric`, `missing`, `below_detection_limit`,
 `not_determined` (literal n.d./nd, not an assertion of below detection), or
 `non_numeric`. Raw tokens are retained. `<0.01` keeps its numeric limit;
