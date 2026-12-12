@@ -899,31 +899,43 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
     repeated = repeated_field_columns(sheet, header_row, header_index, start, end)
     fields = [(_mapping_index(item), _measurement_template(item)) for item in mappings if item["target_role"] == "measurement"]
     result: list[dict[str, Any]] = []
-    for column_number in range(int(section["data_start_column"]), int(section["data_end_column"]) + 1):
+    first_column = int(section["data_start_column"])
+    conflict = None
+    # A range can start after a second field column. Find the governing
+    # header even when that column is outside the selected analysis range.
+    for column_number in range(1, int(section["data_end_column"]) + 1):
         column_index = column_number - 1
-        if column_index in repeated:
+        if column_index == header_index or column_index in repeated:
+            conflict = None
             continue
         axis_value = _row_value(axis, column_index)
         if axis_label and _field_label(axis_value) == axis_label:
-            mismatches = []
+            mismatch = None
             paired_fields = 0
-            for number in range(start, end + 1):
+            # Neighbouring rows in this block can identify a field column
+            # even if only one measurement is selected for import.
+            next_header = next((n for n in sheet.header_rows if n > header_row), len(sheet.rows) + 1)
+            for number in range(min(start, header_row + 1), max(end + 1, next_header)):
                 row = sheet.rows[number - 1]
                 original = _row_value(row, header_index) or ""
                 candidate = _row_value(row, column_index) or ""
-                if _field_label(original) != _field_label(candidate):
-                    mismatches.append(number)
-                if recognize_analyte(original)["canonical_field"] and recognize_analyte(candidate)["canonical_field"]:
+                if start <= number <= end and mismatch is None and _field_label(original) != _field_label(candidate):
+                    mismatch = number
+                if paired_fields < 2 and recognize_analyte(original)["canonical_field"] and recognize_analyte(candidate)["canonical_field"]:
                     paired_fields += 1
-            if paired_fields >= 2 and mismatches:
-                issues.append({
-                    "code": "TRANSPOSED_FIELDS_DIFFER", "severity": "error", "blocking": True,
-                    "sheet_name": sheet.name, "block_id": section["block_id"],
-                    "row_number": mismatches[0], "source_column_index": column_index,
-                    "message": "Повторный столбец полей отличается от первого. Проверьте названия и единицы и разделите диапазоны.",
-                })
-                # The remaining values cannot inherit the first column's units, even in preview.
-                break
+                if paired_fields >= 2 and mismatch is not None:
+                    conflict = (column_index, mismatch)
+                    break
+        if column_number < first_column:
+            continue
+        if conflict is not None:
+            issues.append({
+                "code": "TRANSPOSED_FIELDS_DIFFER", "severity": "error", "blocking": True,
+                "sheet_name": sheet.name, "block_id": section["block_id"],
+                "row_number": conflict[1], "source_column_index": conflict[0],
+                "message": "Поля отличаются от выбранных. Проверьте колонку названий полей и диапазон анализов.",
+            })
+            break
         values = [_row_value(sheet.rows[_mapping_index(item)], column_index) for item in mappings]
         if not _has_cell_content(axis_value) and not any(_has_cell_content(value) for value in values):
             continue
