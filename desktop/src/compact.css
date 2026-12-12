@@ -1,0 +1,59 @@
+.compact-toggle { display: none; }
+
+@media (max-width: 700px) {
+  body { min-width: 0; }
+  .app-shell { display: block; }
+  .compact-menu { margin: 0; padding: 0; width: min(320px, 92vw); max-height: 100dvh; border: 0; }
+  .compact-menu::backdrop { background: #10211e88; }
+  .compact-menu .sidebar { height: 100dvh; position: static; overflow: auto; }
+  .compact-menu .brand { margin-top: 12px; }
+  .workspace > .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 6px;
+    min-height: 0;
+    padding: 8px;
+  }
+  .topbar > div:first-of-type { display: contents; }
+  .topbar h2 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .topbar p { font-size: 12px; grid-column: 1 / -1; grid-row: 3; }
+  .topbar .top-actions { display: contents; }
+  .topbar .outline-button { font-size: 12px; padding: 5px 8px; min-height: 34px; }
+  .topbar .top-actions button:nth-child(2) { grid-row: 1; grid-column: 3; }
+  .topbar .top-actions button[data-tour-target] { grid-column: 2 / -1; }
+  .topbar .top-actions .icon-button:disabled { display: none; }
+  .project-navigation, .project-search-form, .project-search-form.project-search-phrase {
+    grid-template-columns: minmax(0,1fr);
+    min-height: 0;
+  }
+  .project-navigation :is(main, aside) { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+  .project-navigation :is(button,input,select) { max-width: 100%; }
+  .project-navigation .overview-event { display: flex; flex-wrap: wrap; }
+  .overview-event > div { flex: 1 1 160px; min-width: 0; }
+  .search-marking > div { position: static; min-width: 0; }
+  .project-search-table { max-height: 55dvh; }
+  .project-search-table table { min-width: 660px; }
+  .compact-toggle { display: flex; width: calc(100% - 16px); margin: 6px 8px; }
+  .compact-toggle::after { content: "▾"; }
+  .compact-toggle[aria-expanded=true]::after { content: "▴"; }
+  .workspace:has(> .analyses-workspace) { height: auto; }
+  .workspace > .analyses-workspace, .workspace > .plot-workspace { display: block; overflow: visible; }
+  .analyses-sources[data-expanded=false], .plot-workspace > aside[data-expanded=false] { display: none; }
+  .analyses-sources, .plot-workspace > aside { position: static; max-height: 55dvh; }
+  .analyses-table-pane { display: flex; flex-direction: column; }
+  .analyses-table-scroll { max-height: 55dvh; min-height: 160px; }
+  .analysis-side-pane { display: flex; flex-direction: column; overflow: visible; }
+  .analysis-side-pane > .analysis-detail { order: -1; }
+  .analyses-toolbar { padding: 6px; gap: 4px; }
+  .analyses-toolbar > *, .analysis-selection-tray > * { min-width: 0; max-width: 100%; }
+  .analysis-selection-tray, .analysis-selection-actions { flex-wrap: wrap; }
+  .analysis-columns-menu[open] { width: 100%; }
+  .analysis-columns-menu > div { position: static; width: 100%; max-height: 45dvh; }
+  .analyses-toolbar .outline-button { display: inline-flex; }
+  .plot-workspace > main { padding: 6px; }
+  .plot-grid, .plot-content-export { grid-template-columns: minmax(0,1fr); }
+  .plot-panel > header, .plot-panel-actions { flex-wrap: wrap; }
+  .plot-panel-controls select { flex-basis: 130px; }
+  .plot-workspace :is(label, select, input, button, details, form, div) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .plot-toolbar, .plot-selection-footer { position: static; flex-wrap: wrap; justify-content: flex-start; }
+}

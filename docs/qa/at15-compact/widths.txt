@@ -1,0 +1,98 @@
+overview-390 [
+  390,
+  390,
+  [ 'topbar', 390, 390 ],
+  [ 'project-navigation overview-navigation', 390, 390 ]
+]
+menu-390 [
+  390,
+  390,
+  [ 'topbar', 390, 390 ],
+  [ 'project-navigation overview-navigation', 390, 390 ]
+]
+search-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'project-search-form project-search-phrase', 351, 351 ],
+  [ 'project-search-form', 351, 351 ]
+]
+analyses-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'analyses-workspace', 375, 375 ],
+  [ 'analyses-toolbar', 375, 375 ],
+  [ 'analysis-side-pane', 374, 374 ],
+  [ 'plot-panel', 352, 352 ],
+  [ 'plot-panel', 352, 352 ]
+]
+selection-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'analyses-workspace', 375, 375 ],
+  [ 'analyses-toolbar', 375, 375 ],
+  [ 'analysis-side-pane', 374, 374 ],
+  [ 'plot-panel', 352, 352 ],
+  [ 'plot-panel', 352, 352 ]
+]
+filters-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'analyses-workspace', 375, 375 ],
+  [ 'analyses-toolbar', 375, 375 ],
+  [ 'analysis-side-pane', 374, 374 ],
+  [ 'plot-panel', 352, 352 ],
+  [ 'plot-panel', 352, 352 ]
+]
+plots-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'plot-workspace', 375, 375 ],
+  [ 'plot-grid', 363, 363 ],
+  [ 'plot-panel', 361, 361 ],
+  [ 'plot-panel', 361, 361 ]
+]
+settings-390 [
+  390,
+  375,
+  [ 'topbar', 375, 375 ],
+  [ 'plot-workspace', 375, 375 ],
+  [ 'plot-grid', 363, 363 ],
+  [ 'plot-panel', 361, 361 ],
+  [ 'plot-panel', 361, 361 ],
+  [ 'plot-panel', 361, 361 ]
+]
+plots-1280 [
+  1280,
+  1265,
+  [ 'topbar', 1060, 1060 ],
+  [ 'plot-workspace', 1060, 1060 ],
+  [ 'plot-grid', 850, 850 ],
+  [ 'plot-panel', 419, 419 ],
+  [ 'plot-panel', 419, 419 ],
+  [ 'plot-panel', 419, 419 ]
+]
+plots-1440 [
+  1440,
+  1425,
+  [ 'topbar', 1187, 1187 ],
+  [ 'plot-workspace', 1187, 1187 ],
+  [ 'plot-grid', 977, 977 ],
+  [ 'plot-panel', 483, 483 ],
+  [ 'plot-panel', 483, 483 ],
+  [ 'plot-panel', 483, 483 ]
+]
+plots-1920 [
+  1920,
+  1905,
+  [ 'topbar', 1667, 1667 ],
+  [ 'plot-workspace', 1667, 1667 ],
+  [ 'plot-grid', 1457, 1457 ],
+  [ 'plot-panel', 723, 723 ],
+  [ 'plot-panel', 723, 723 ],
+  [ 'plot-panel', 723, 723 ]
+]

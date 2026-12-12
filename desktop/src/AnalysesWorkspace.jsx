@@ -268,6 +268,7 @@ function AnalysisDetail({ analysis, formulaCommand, editDraftActions, initialDra
 export function AnalysesWorkspace({ project, formulaCommand, viewMemory, initialFocusedId, initialDraftId, selectedIds, setSelectedIds, onListWorkGroups, onCreateWorkGroup, generationActions, onExportSelection, onPublishSelection, onSummary, onOpenPhotos, onOpenPlots, plotPreview, onListTableViews, onSaveTableView, editDraftActions, hiddenPlotAnalysisIds = [], onSetPlotVisibility, onUndoPlotVisibility, busy, onRefresh, onRetract, onAddData, onLoadMore }) {
   const analyses = project.analyses || [];
   const mineralStatusCounts = project.mineral_status_counts || {};
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const mineralReviewedCount = Object.values(mineralStatusCounts).reduce((total, count) => total + Number(count || 0), 0);
   const mineralAttentionCount = Object.entries(mineralStatusCounts)
     .filter(([status]) => !["consistent", "verified"].includes(status))
@@ -832,7 +833,9 @@ export function AnalysesWorkspace({ project, formulaCommand, viewMemory, initial
 
   return (
     <div className="analyses-workspace" onKeyDown={handleKeys}>
-      <aside className="analyses-sources">
+      <button className="outline-button compact-toggle" aria-expanded={filtersOpen}
+        onClick={() => setFiltersOpen(!filtersOpen)}>Фильтры источников</button>
+      <aside className="analyses-sources" data-expanded={filtersOpen}>
         <div className="analyses-pane-title"><span>Источники</span><b>{project.source_count}</b></div>
         <button className={`analysis-source-row${sourceFilter === "all" ? " active" : ""}`} type="button" onClick={() => { setSourceFilter("all"); setSheetFilter("all"); }}><span>Все источники</span><b>{analyses.length}</b></button>
         {sources.map((source) => (

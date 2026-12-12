@@ -1612,6 +1612,36 @@ test("an edit draft survives reopening and reports external source changes witho
   expect(await readFile(second, "utf8")).toContain("B1,99");
 }, 20000);
 
+test("compact menu restores keyboard focus and exposes source filters and plot settings", async () => {
+  const project_database_path = join(folder, "project.sqlite");
+  const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
+  await invokePetrolab("import.plan.apply", {project_database_path, source_path:second, recipe});
+  const user = userEvent.setup();
+  vi.stubGlobal("matchMedia", () => ({matches:true}));
+  try {
+    render(<App />);
+    await screen.findByRole("heading", { name: "Сегодня в проекте" });
+    const menu = document.querySelector(".compact-menu");
+    menu.showModal = () => { menu.open = true; menu.querySelector("button").focus(); };
+    menu.close = () => { menu.open = false; fireEvent(menu, new Event("close")); };
+    const trigger = await enabledButton("Разделы");
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    await user.click(await enabledButton("Закрыть меню"));
+    expect(document.activeElement).toBe(trigger);
+    for (const [section, controls] of [["Анализы","Фильтры источников"], ["Построение","Раскладка, слои и цвета"]]) {
+      await user.click(trigger);
+      await user.click(await enabledButton(section));
+      expect(menu.open).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      const toggle = await enabledButton(controls);
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await user.click(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    }
+  } finally { vi.unstubAllGlobals(); }
+}, 25000);
+
 test("publication links preserve search marks and support journal undo", async () => {
   const project_database_path = join(folder, "project.sqlite");
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });

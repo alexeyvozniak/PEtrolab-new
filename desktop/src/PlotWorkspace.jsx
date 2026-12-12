@@ -839,6 +839,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   const [savedColors, setSavedColors] = useState(() => viewMemory?.savedColors ?? {});
   const [colorMode, setColorMode] = useState(() => viewMemory?.colorMode || "source");
   const [categoryResult, setCategoryResult] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [schemeColors, setSchemeColors] = useState(() => viewMemory?.schemeColors || []);
   const [schemeRevision, setSchemeRevision] = useState(() => preview ? null : viewMemory?.schemeRevision ?? null);
   const [schemeStatus, setSchemeStatus] = useState("");
@@ -1169,7 +1170,9 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   }
 
   return <section className="plot-workspace">
-    <aside>
+    <button className="outline-button compact-toggle" aria-expanded={settingsOpen}
+      onClick={() => setSettingsOpen(!settingsOpen)}>Раскладка, слои и цвета</button>
+    <aside data-expanded={settingsOpen}>
       <button className="outline-button" type="button" onClick={onBack}>Назад к анализам</button>
       <h3>Раскладка</h3>
       {loadPhotos&&<button type="button" disabled={!panels.length} className="outline-button" onClick={()=>setPhotoView(current=>current?null:{media_asset_id:null,panel_ids:panels.slice(0,3).map(p=>p.id)})}>{photoView?"Закрыть фото":"Фото + диаграммы"}</button>}

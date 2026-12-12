@@ -153,6 +153,15 @@ export function App() {
     return index === current.index ? current : { ...current, index };
   });
   const tourTrigger = useRef(null);
+  const menuButton = useRef(null);
+  const menu = useRef(null);
+  const [compact, setCompact] = useState(() => window.matchMedia?.("(max-width: 700px)").matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.("(max-width: 700px)");
+    const resize = () => setCompact(media.matches);
+    media?.addEventListener?.("change", resize);
+    return () => media?.removeEventListener?.("change", resize);
+  }, []);
   const startTour = () => setTour({ chapter: 0, index: 0 });
   const closeTour = () => {
     setTour(null);
@@ -891,9 +900,8 @@ export function App() {
     setCommandPalette(false);
     command.run();
   };
-  return (
-    <main className="app-shell" data-tour-step={tourStep?.screen === screen ? (tourStep.target ?? tourStep.id) : undefined}>
-      <aside className="sidebar">
+  const sidebar = <aside className="sidebar">
+        {compact && <button className="outline-button" onClick={() => menu.current.close()}>Закрыть меню</button>}
         <div className="brand">
           <div className="brand-mark"><Database size={30} weight="duotone" /></div>
           <div><strong>PetroLab</strong><span>Desktop v2 alpha</span></div>
@@ -905,7 +913,7 @@ export function App() {
               key={label}
               data-tour-screen={label}
               disabled={!enabled || busy || blockDraftDirty || mappingDraftDirty}
-              onClick={() => goTo(label, enabled)}
+              onClick={() => {menu.current?.close(); goTo(label, enabled);}}
               title={enabled ? label : "Экран ещё не подключён в этой alpha-сборке"}
             >
               <Icon size={19} /><span>{label}</span>{!enabled && <small>скоро</small>}
@@ -913,10 +921,16 @@ export function App() {
           ))}
         </nav>
         <div className="side-footer"><Info size={18} /><span>Локальный проект</span></div>
-      </aside>
+      </aside>;
 
+  return (
+    <main className="app-shell" data-tour-step={tourStep?.screen === screen ? (tourStep.target ?? tourStep.id) : undefined}>
+      {compact ? <dialog className="compact-menu" ref={menu} aria-label="Разделы"
+        onClose={() => menuButton.current?.focus()} onKeyDown={e => e.stopPropagation()}>{sidebar}</dialog> : sidebar}
       <section className="workspace">
         <header className="topbar">
+          {compact && <button className="outline-button" ref={menuButton} aria-haspopup="dialog"
+            onClick={() => menu.current.showModal()}>Разделы</button>}
           <div>
             <h2>{screen}</h2>
             <p>Источников: <b>{project.source_count}</b> · импортов: <b>{project.import_batch_count}</b> · анализов: <b>{project.total}</b></p>
