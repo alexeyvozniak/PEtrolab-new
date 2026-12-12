@@ -372,9 +372,9 @@ export function StatisticsWorkspace({ selectedIds, loadGroups, loadCatalog, load
         <h3>Задача</h3>
         <div className="statistics-actions">
           <button type="button" className="outline-button" disabled={pending} aria-pressed={!isComparison}
-            onClick={() => setTask("clustering")}>Найти группы внутри одного набора</button>
+            data-tour-target="stats-choice" onClick={() => setTask("clustering")}>Найти группы внутри одного набора</button>
           <button type="button" className="outline-button" disabled={pending} aria-pressed={isComparison}
-            onClick={() => setTask("comparison")}>Сравнить рабочие группы</button>
+            data-tour-target="stats-choice" onClick={() => setTask("comparison")}>Сравнить рабочие группы</button>
         </div>
         {isComparison ? <>
           {comparisonGroups.map((id, index) => <label key={index} className="statistics-form">
@@ -392,7 +392,7 @@ export function StatisticsWorkspace({ selectedIds, loadGroups, loadCatalog, load
               </option>)}
             </select>
           </label>)}
-          <button className="primary-button" type="button" onClick={chooseInput}
+          <button className="primary-button" type="button" data-tour-target="stats-review" onClick={chooseInput}
             disabled={pending || !selectedGroups.every(Boolean)}>Проверить данные</button>
           {groups.length < 2 && <p>Сохраните две рабочие группы в «Анализах» или в «Поиске».</p>}
         </> : <>
@@ -403,7 +403,7 @@ export function StatisticsWorkspace({ selectedIds, loadGroups, loadCatalog, load
           </option>)}
         </select></label>
         <button className="primary-button" type="button" disabled={pending || size < 2 || size > 10000}
-          onClick={chooseInput}>Проверить данные</button>
+          data-tour-target="stats-review" onClick={chooseInput}>Проверить данные</button>
         {size < 2 && <p>Выберите рабочую группу или отберите не менее двух анализов в таблице.</p>}
         {size > 10000 && <p>Выберите до 10 000 анализов.</p>}
         </>}

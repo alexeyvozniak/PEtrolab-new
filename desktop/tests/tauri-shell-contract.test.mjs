@@ -278,6 +278,7 @@ test("Windows release gate installs and launches the packaged application", asyn
   assert.match(smoke, /qa_installer_ui\.mjs"\) \$appExecutable\.FullName \$LaunchEvidence \$upgradeState/);
   assert.match(nativeSmoke, /\{ projectPath: null \}/);
   assert.match(nativeSmoke, /AT-14-upgrade-saved-plots/);
+  assert.match(nativeSmoke, /installedTour = await checkInstalledTour\(evaluate, screenshot, parentPid\)/);
   assert.match(workflow, /historical_upgrade:/);
   assert.match(workflow, /GITHUB_EVENT_NAME -eq "push" -and \$env:GITHUB_REF -eq "refs\/heads\/main"/);
   assert.match(workflow, /\$historical = \[version\]\$current -gt \[version\]\$previous/);

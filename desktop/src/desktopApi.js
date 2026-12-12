@@ -125,6 +125,7 @@ export async function invokePetrolab(command, payload) {
 export const pickImportFile = () => desktopInvoke("pick_import_file");
 export const pickExistingProject = () => desktopInvoke("pick_existing_project");
 export const openProjectWindow = (path) => desktopInvoke("open_project_window", { path });
+export const saveTourExample = (name) => desktopInvoke("save_tour_example", { name });
 export const openExternalUrl = (url) => desktopInvoke("open_external_url", { url });
 export const pickAnalysisExportPath = (format = "xlsx") => desktopInvoke("pick_analysis_export_path", { format });
 export const pickPlotExportPath = (name) => desktopInvoke("pick_plot_export_path", { name });

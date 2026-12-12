@@ -89,7 +89,7 @@ export function PublicationWorkspace({ load, pickFigure, previewFigureFile, chec
     {status && <p role={status.error ? "alert" : "status"}>{status.error || status.notice}</p>}
     <section className="publication-card publication-profile" aria-label="Настройки пакета">
       <div className="publication-profile-controls">
-        <label>Профиль журнала<select value={settings.profile} disabled={pending}
+        <label>Профиль журнала<select data-tour-target="publication-profile" value={settings.profile} disabled={pending}
           onChange={(event) => changeSettings({ profile: event.target.value })}>
           <option value="neutral" disabled={items.some(({ kind }) => kind === "publication_figure")}>Без профиля</option>
           <option value="lithos">Lithos</option>
@@ -152,7 +152,7 @@ export function PublicationWorkspace({ load, pickFigure, previewFigureFile, chec
           </div>
         </li>)}</ol>
         {items.length === 0 && <p>Добавьте рабочую группу, расчёт или раскладку из библиотеки.</p>}
-        <button className="primary-button" type="button" disabled={pending || !items.length || !name.trim()}
+        <button className="primary-button" type="button" data-tour-target="publication-check" disabled={pending || !items.length || !name.trim()}
           onClick={() => perform(async () => {
             setPrepared(null);
             setFilePreview(null);

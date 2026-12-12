@@ -158,7 +158,7 @@ function CleanReadyPreview({ classification, plan, onDetailed, busy }) {
           <h3>PetroLab однозначно распознал структуру и единицы</h3>
           <p>Clean Table v{classification.clean_table_version}. Исходный файл не изменяется, а provenance каждой ячейки останется доступна.</p>
         </div>
-        <button className="outline-button" type="button" onClick={onDetailed} disabled={busy}>Открыть подробную проверку</button>
+        <button className="outline-button" type="button" data-tour-target="import-detail" onClick={onDetailed} disabled={busy}>Открыть подробную проверку</button>
       </div>
       <div className="workspace-plan-table">
         <div className="workspace-plan-head"><span>Источник</span><span>Analysis</span><span>Measurement</span></div>
@@ -500,7 +500,7 @@ export function ImportWorkspace({
         </main>
 
         <aside className="import-inspector-pane">
-          {onVerifyMinerals && <div className="import-stage-tabs"><button type="button" onClick={() => setMineralReview(false)} disabled={busy}>1 · Структура</button><button type="button" disabled={busy || blockDraftDirty || mappingDraftDirty || plan.ready_to_commit === false} onClick={() => recipe.global_decisions.mineral_verification_enabled ? setMineralReview(true) : onVerifyMinerals()}>2 · Проверить минералы</button></div>}
+          {onVerifyMinerals && <div className="import-stage-tabs"><button type="button" data-tour-target="import-structure" onClick={() => setMineralReview(false)} disabled={busy}>1 · Структура</button><button type="button" disabled={busy || blockDraftDirty || mappingDraftDirty || plan.ready_to_commit === false} data-tour-target="import-minerals" onClick={() => recipe.global_decisions.mineral_verification_enabled ? setMineralReview(true) : onVerifyMinerals()}>2 · Проверить минералы</button></div>}
           <div className="import-sample-group-panel" ref={setSampleGroupPanel} />
           {acceptedFormulae.length > 0 && <details className="mineral-review-item" open={staleFormulae.length > 0 || undefined}>
             <summary>Формулы к сохранению · {acceptedFormulae.length}</summary>
@@ -612,7 +612,7 @@ export function ImportWorkspace({
         <div className="import-footer-safety"><Info size={15} /><span>Исходный файл не изменится</span></div>
         <div className="import-footer-actions">
           <button className="outline-button" type="button" onClick={() => setShowResultPreview(true)} disabled={busy || !plan.planned_records?.length}>Предпросмотр результата</button>
-          <button className="primary-button large" type="button" onClick={onCommit} disabled={busy || !canSaveImport}>
+          <button className="primary-button large" type="button" data-tour-target="review" onClick={onCommit} disabled={busy || !canSaveImport}>
             <CheckCircle size={19} />
             {cleanFast ? "Импортировать таблицу" : canSaveImport ? "Сохранить импорт в проект" : "Импортировать после проверки"}
           </button>

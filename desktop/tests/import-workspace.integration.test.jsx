@@ -11,6 +11,9 @@ import { join, resolve } from "node:path";
 const bridge = vi.hoisted(() => ({ invoke: null }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args) => bridge.invoke(...args) }));
 import { App } from "../src/App";
+import { FirstRunTour } from "../src/FirstRunTour";
+import { TOUR_CHAPTERS } from "../src/firstRunTourContent";
+import { tourExamples } from "../tourExamples.mjs";
 import { invokePetrolab, expandWorkspaceReview } from "../src/desktopApi";
 
 test("compact measurement transport restores every value and rejects incomplete rows", () => {
@@ -222,6 +225,133 @@ test("real Python clean single-source still commits and displays persisted analy
   expect(screen.getAllByText("B2").length).toBeGreaterThan(0);
   expect(requests.filter(r => r.command === "import.workspace.commit")).toHaveLength(1);
 }, 20000);
+
+test("first run tour guides a real import to SVG without making write decisions", async () => {
+  const csv = await readFile(resolve("../fixtures/import/ui-clean-table.csv"), "utf8");
+  const saved = join(folder, "ui-clean-table.csv");
+  queue = [saved];
+  const native = bridge.invoke;
+  bridge.invoke = async (command, args) => {
+    if (command !== "save_tour_example") return native(command, args);
+    expect(args.name).toBe("ui-clean-table.csv");
+    await writeFile(saved, csv, { flag: "wx" });
+  };
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  const region = () => within(screen.getByRole("region", { name: "Тур по PetroLab" }));
+  const active = () => container.querySelector(".app-shell").getAttribute("data-tour-step");
+  await user.keyboard("{Control>}k{/Control}");
+  await user.click(await enabledButton("Обучение: тур по PetroLab"));
+  expect(region().getByRole("heading", { name: "Откройте таблицу" })).toBeTruthy();
+  await user.click(region().getByRole("button", { name: "Сохранить учебный CSV" }));
+  expect(await readFile(saved, "utf8")).toBe(csv);
+  expect(externalUrls).toHaveLength(0);
+  await user.click(region().getByRole("button", { name: /Показать шаг/ }));
+  const pick = await enabledButton("Выбрать файл");
+  expect(active()).toBe("file");
+  expect(queue).toEqual([saved]);
+  expect(requests.some(r => r.command === "import.workspace.create")).toBe(false);
+  await user.click(pick);
+  const commit = await enabledButton("Импортировать таблицу");
+  expect(active()).toBe("review");
+  expect(requests.some(r => r.command === "import.workspace.commit")).toBe(false);
+  await user.click(commit);
+  await waitFor(() => expect(active()).toBe("selection"));
+  await screen.findByRole("checkbox", { name: "Выбрать UI-1" });
+  const table = within(screen.getByRole("checkbox", { name: "Выбрать UI-1" }).closest("table"));
+  await user.click(table.getByRole("checkbox", { name: "Выбрать UI-1" }));
+  await user.click(table.getByRole("checkbox", { name: "Выбрать UI-2" }));
+  const exportSelection = await enabledButton("Экспорт отбора XLSX");
+  expect(container.querySelectorAll(".analysis-selection-tray")).toHaveLength(1);
+  expect(exportSelection.getAttribute("data-tour-target")).toBe("selection-export");
+  await user.click(region().getByRole("button", { name: "Далее" }));
+  expect(active()).toBe("plot");
+  await user.click(await enabledButton("Построить диаграммы из таблицы"));
+  await waitFor(() => expect(active()).toBe("axes"));
+  const kind = (await screen.findAllByRole("combobox", { name: "Тип диаграммы" }))[0];
+  await waitFor(() => expect(within(kind).getByRole("option", { name: "Бинарная" }).disabled).toBe(false));
+  await user.selectOptions(kind, "binary");
+  await screen.findAllByRole("combobox", { name: "Ось 1", exact: true });
+  const axis = (name) => screen.getAllByRole("combobox", { name, exact: true })[0];
+  const axisOption = (name, field) => within(axis(name)).getByRole("option", { name: field }).value;
+  await user.selectOptions(axis("Ось 1"), axisOption("Ось 1", /SiO2.*wt\.%/));
+  await user.selectOptions(axis("Ось 2"), axisOption("Ось 2", /MgO.*wt\.%/));
+  await user.click(region().getByRole("button", { name: "Далее" }));
+  expect(active()).toBe("export");
+  expect(plotExports).toHaveLength(0);
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Выгрузить панель" })[0].disabled).toBe(false));
+  const file = await savePlot(user, 0);
+  expect(await readFile(file, "utf8")).toContain("<svg");
+  expect(await readFile(saved, "utf8")).toBe(csv);
+  expect(requests.filter(r => r.command === "import.workspace.commit")).toHaveLength(1);
+  await user.click(region().getByRole("button", { name: "Завершить" }));
+  expect(screen.queryByRole("region", { name: "Тур по PetroLab" })).toBeNull();
+  const trigger = screen.getByRole("button", { name: "Обучение" });
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  await user.click(trigger);
+  await user.click(region().getByRole("button", { name: "Далее" }));
+  await user.click(region().getByRole("button", { name: "Назад" }));
+  expect(region().getByRole("heading", { name: "Откройте таблицу" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("region", { name: "Тур по PetroLab" })).toBeNull();
+}, 30000);
+
+test("web preview offers all five exact training files without a network or project operation", async () => {
+  const view = render(<div />);
+  const opened = new Set();
+  for (const [chapter, { steps }] of TOUR_CHAPTERS.entries()) {
+    for (const [index, step] of steps.entries()) {
+      if (!Object.hasOwn(tourExamples, step.id)) continue;
+      view.rerender(<FirstRunTour chapter={chapter} index={index} desktopAvailable={false} />);
+      const [label, path] = tourExamples[step.id];
+      const link = screen.getByRole("link", { name: label });
+      expect(link.download).toBe(path.split("/").pop());
+      expect(link.href).toMatch(/^data:[^;]+;base64,/);
+      const downloaded = Buffer.from(link.href.split(",")[1], "base64");
+      expect(downloaded.equals(await readFile(resolve("../fixtures/import", path)))).toBe(true);
+      opened.add(step.id);
+    }
+  }
+  expect(opened.size).toBe(5);
+  expect(externalUrls).toEqual([]);
+  expect(requests.some(r => /\.commit|\.save|\.apply/.test(r.command))).toBe(false);
+});
+
+test("detailed tour exposes nine chapters, lets learners jump, and remains read-only", async () => {
+  const { container } = render(<App />);
+  const user = userEvent.setup();
+  await user.click(await enabledButton("Обучение"));
+  const tour = within(screen.getByRole("region", { name: "Тур по PetroLab" }));
+  const chapters = tour.getByRole("combobox", { name: "Раздел тура" });
+  expect(within(chapters).getAllByRole("option")).toHaveLength(9);
+  const expected = [
+    ["Excel и контроль качества", "Найдите таблицу на листе", "Импорт", 4],
+    ["Анализы, поиск и отбор", "Посмотрите значение и его источник", "Анализы", 4],
+    ["Образцы, шлифы и точки", "Отличайте образец от файла и шлифа", "Образцы", 3],
+    ["Минералы и формулы", "Разберите предложенное название", "Импорт", 3],
+    ["Диаграммы, спектры и поля", "Выберите тип панели и оси", "Построение", 4],
+    ["Статистика", "Выберите задачу и наборы", "Статистика", 3],
+    ["Экспорт и публикация", "Решите, что именно выгружать", "Построение", 3],
+    ["Возврат к работе и перенос", "Сохраните, к чему хотите вернуться", "Обзор", 2],
+  ];
+  for (const [chapter, title, screenName, count] of expected) {
+    await user.selectOptions(chapters, within(chapters).getByRole("option", { name: chapter }).value);
+    expect(tour.getByRole("heading", { name: title })).toBeTruthy();
+    expect(within(tour.getByRole("combobox", { name: "Шаг тура" })).getAllByRole("option")).toHaveLength(count);
+    await user.click(tour.getByText("Тонкости шага"));
+    expect(tour.getByText("Тонкости шага").closest("details").open).toBe(true);
+    await user.click(tour.getByRole("button", { name: /Показать шаг/ }));
+    await within(container.querySelector(".topbar")).findByRole("heading", { name: screenName, exact: true, level: 2 });
+    await user.selectOptions(tour.getByRole("combobox", { name: "Шаг тура" }), String(count - 1));
+    expect(tour.queryByRole("heading", { name: title })).toBeNull();
+    expect(tour.getByText("Тонкости шага").closest("details").open).toBe(false);
+  }
+  expect(queue).toEqual([first, second]);
+  expect(plotExports).toHaveLength(0);
+  expect(requests.some(r => /\.commit|\.export|\.save|\.apply/.test(r.command))).toBe(false);
+  await user.click(tour.getByRole("button", { name: "Закрыть тур" }));
+  expect(container.querySelector("[data-tour-step]")).toBeNull();
+}, 30000);
 
 test("AT-26 marks search ranges, distinguishes a page from all results and journals exact visibility", async () => {
   const content = "Analysis,SiO2 [wt.%],Al2O3 [wt.%]\n"

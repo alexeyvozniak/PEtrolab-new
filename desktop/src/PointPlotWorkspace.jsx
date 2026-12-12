@@ -63,7 +63,7 @@ function BoundPanel({ panel, points, catalog, loadCatalog, loadProjection, updat
     <header className="point-plot-panel-header">
       <h3>{panel.axes.map(axis => axis.field).join(" / ")}</h3>
       <button type="button" className="outline-button" disabled={exportBusy || !markers.length}
-        onClick={() => openExport(panel.id)}>Выгрузить панель</button>
+        data-tour-target="export" onClick={() => openExport(panel.id)}>Выгрузить панель</button>
     </header>
     <div className="point-registry-filters">
       <label>Тип диаграммы<select value={panel.kind} onChange={event => {

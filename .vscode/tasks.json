@@ -77,10 +77,10 @@
         "PetroLab: validate contracts",
         "PetroLab: Python tests",
         "PetroLab: UI tests",
+        "PetroLab: Web build",
         "PetroLab: Sites tests",
         "PetroLab: Tauri contract test",
-        "PetroLab: Rust check",
-        "PetroLab: Web build"
+        "PetroLab: Rust check"
       ],
       "problemMatcher": [],
       "group": {
