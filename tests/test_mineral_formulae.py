@@ -30,6 +30,24 @@ _MCO4_TOTAL_IRON = {
 
 
 class MineralFormulaTests(unittest.TestCase):
+    def test_analysis_cannot_hide_a_second_iron_form_from_titanian_droop(self):
+        with TemporaryDirectory() as folder:
+            database = Path(folder) / "project.sqlite"
+            source = Path(folder) / "garnet.csv"
+            fields = {**_MCO4_NON_IRON, "FeOt": _MCO4_TOTAL_IRON["FeOt"], "FeO": 3.44}
+            with source.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["Analysis", *[f"{name} (wt.%)" for name in fields]])
+                writer.writerow(["MCO4", *fields.values()])
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            row, = list_project_analyses(database)["analyses"]
+            payload = {"project_database_path": str(database), "analysis_id": row["analysis_id"],
+                       "method_id": TITANIAN_GARNET_DROOP["method_id"],
+                       "measurement_ids": [m["measurement_id"] for m in row["measurement_list"] if m["field"] != "FeO"]}
+            reply = handle_request({"request_id": str(uuid4()), "protocol_version": "1.0",
+                                    "command": "formula.review", "payload": payload})
+            self.assertEqual(reply["error"]["code"], "FORMULA_UNRESOLVED_IRON")
+
     def test_titanian_garnet_total_iron_recovers_mco4_and_preserves_input_basis(self):
         baseline = None
         for field, raw in _MCO4_TOTAL_IRON.items():

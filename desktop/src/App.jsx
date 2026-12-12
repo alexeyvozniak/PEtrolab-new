@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   createImportWorkspace, restoreImportWorkspace, addWorkspaceSources, applyWorkspaceDecision, discardImportWorkspace, previewWorkspaceWindow,
-  commitImportWorkspace, listFormulaMethods, previewImportFormula, previewSampleGroups,
+  commitImportWorkspace, listFormulaMethods, invokePetrolab, previewImportFormula, previewSampleGroups,
   createWorkGroup, listWorkGroups, listGenerations, assignGeneration, undoGeneration,
   listTableViews, saveTableView, listWorkspaceSnapshots, saveWorkspaceSnapshot, openWorkspaceSnapshot,
   listEditDrafts, saveEditDraft, checkEditDraft, commitEditDraft,
@@ -1143,6 +1143,8 @@ export function App() {
 
         {screen === "Анализы" && (
           <AnalysesWorkspace key={checkpointEpoch}
+            formulaCommand={async (command, payload) => unwrap(await invokePetrolab(command,
+              { ...payload, project_database_path: databasePath }))}
             viewMemory={viewMemory.table}
             project={navigationAnalysis && !project.analyses.some((item) => item.analysis_id === navigationAnalysis.analysis_id)
               ? { ...project, analyses: [...project.analyses, navigationAnalysis] } : project}

@@ -72,6 +72,13 @@ class OlivineFormulaTests(unittest.TestCase):
             def fingerprints(review):
                 return {name: review[name] for name in ("input_fingerprint", "method_definition_fingerprint")}
 
+            def magnesium_input():
+                group, = call("formula.inputs", analysis_id=analysis_id, method_id=OLIVINE["method_id"])["result"]
+                return next(m for m in group["measurements"] if m["field"] == "MgO")
+
+            initial = magnesium_input()
+            self.assertIsNone(initial["correction"])
+            self.assertIsNone(initial["reason"])
             checked = call("formula.review", **fields)["result"]
             old = call("formula.run", **fields, **fingerprints(checked))["result"]
             self.assertEqual(call("formula.run.open", run_id=old["id"])["result"]["status"], "current")
@@ -105,6 +112,9 @@ class OlivineFormulaTests(unittest.TestCase):
                 return
             self.assertTrue(commit_edit_draft(database, draft["id"], "Проверка", "Контрольная поправка")['applied'])
             stale = call("formula.run.open", run_id=old["id"])["result"]
+            corrected = magnesium_input()
+            self.assertEqual(corrected["raw_token"], initial["raw_token"])
+            self.assertTrue(corrected["correction"]["operation_id"])
             self.assertEqual(stale["stale_reasons"], ["inputs_changed"])
             rejected_path = path / "stale.zip"
             with self.assertRaises(ImportCommandError) as reject:

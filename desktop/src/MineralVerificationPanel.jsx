@@ -7,7 +7,7 @@ const statusLabels = { consistent: 'Совпадает на уровне хим�
 
 const excludedLabels = { unsupported_component: 'Вне выбранного метода', non_quantitative: 'Нет количественного значения',
   incompatible_unit: 'Несовместимая единица', incompatible_iron_form: 'Несовместимая форма железа' };
-const diagnosticLabels = {
+export const diagnosticLabels = {
   oxide_sum_wt_pct: 'Сумма оксидов вне диапазона', cation_sum_apfu: 'Сумма катионов вне диапазона',
   end_member_mol_percent: 'Недостаточно данных для расчёта долей', calcium_partition: 'Недостаточно данных для распределения Ca',
   'droop_Fe3+': 'Оценка по Droop вне области применимости',
@@ -20,7 +20,7 @@ const diagnosticLabels = {
   mica_OH_upper_bound: 'Для оценки верхней границы OH нужны F и Cl', mica_W_site: 'Сумма F и Cl превышает вместимость W-позиции',
 };
 const number = new Intl.NumberFormat('ru', { maximumSignificantDigits: 6 });
-const droopDiagnosticLabels = {
+export const droopDiagnosticLabels = {
   initial_cation_sum: 'Исходная сумма катионов', target_cation_sum: 'Целевая сумма катионов',
   'unconstrained_Fe3+': 'Оценка Fe³⁺ до проверки', normalized_total_Fe: 'Суммарное Fe после нормировки',
 };

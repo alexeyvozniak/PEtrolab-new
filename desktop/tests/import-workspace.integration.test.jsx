@@ -1611,6 +1611,43 @@ test("an edit draft survives reopening and reports external source changes witho
   expect(await readFile(second, "utf8")).toContain("B1,99");
 }, 20000);
 
+test("analysis formula requires a fresh review and compares immutable runs", async () => {
+  const csv = "Analysis,Mineral,SiO2 [wt.%],MgO [wt.%],FeO [wt.%],CaO [wt.%]\nC1,olivine,40,50,10,0\n";
+  await writeFile(second, csv);
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+  const selected = await screen.findByLabelText("Выбрать C1");
+  await user.click(selected);
+  await user.click(selected.closest("tr"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const panel = within(await screen.findByRole("dialog"));
+  await panel.findByRole("option", {name: /Оливин на 4/});
+  await user.selectOptions(panel.getByLabelText("Метод пересчёта"), "formula.olivine.4o");
+  await user.click(await enabledButton("Проверить вход"));
+  await panel.findByText("APFU");
+  const database = { project_database_path: join(folder, "project.sqlite") };
+  expect((await invokePetrolab("formula.runs.list", database)).result).toEqual([]);
+  await user.click(panel.getByLabelText(/CaO F2/));
+  expect(panel.queryByText("Сохранить расчёт")).toBeNull();
+  for (let i = 0; i < 2; i++) {
+    if (i) await user.click(await enabledButton("Пересчитать"));
+    await user.click(await enabledButton("Проверить вход"));
+    await user.click(await enabledButton("Сохранить расчёт"));
+    await waitFor(() => expect(panel.getAllByRole("article")).toHaveLength(i+1));
+  }
+  await user.click(await enabledButton("Закрыть формулу"));
+  expect(selected.checked).toBe(true);
+  await user.click(await enabledButton("Рассчитать формулу"));
+  await screen.findByText("Отметьте два расчёта для сравнения.");
+  const runs = (await invokePetrolab("formula.runs.list", database)).result;
+  expect(new Set(runs.map(r => r.id)).size).toBe(2);
+  expect(await readFile(second,"utf8")).toBe(csv);
+}, 30000);
+
 test("unit suggestions are not dirty edits and one valid mapping can be applied while others remain unresolved", async () => {
   await writeFile(second, 'Analysis,SiO2,MgO\nB1,40,50\nB2,41,49\n');
   queue = [second];

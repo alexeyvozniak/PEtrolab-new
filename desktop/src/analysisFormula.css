@@ -1,0 +1,68 @@
+.analysis-formula {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+  max-height: 92vh;
+  padding: 0;
+  color: #203833;
+  background: #f2f6f5;
+  border: 1px solid #cadad4;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.analysis-formula::backdrop { background: #132d2966; }
+.analysis-formula > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 14px 18px;
+  border-bottom: 1px solid #cadad4;
+}
+.analysis-formula header button { flex: none; }
+.analysis-formula :is(h2,h3,h4,p) { margin: 0 0 8px; }
+.analysis-formula h2 { font-size: 19px; }
+.analysis-formula fieldset {
+  display: grid;
+  grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);
+  align-items: start;
+  gap: 14px;
+  border: none;
+  padding: 14px;
+  margin: 0;
+  min-width: 0;
+}
+.analysis-formula :is(section,article) {
+  padding: 14px;
+  background: white;
+  border: 1px solid #d5e0dc;
+  border-radius: 10px;
+  min-width: 0;
+}
+.analysis-formula label { display: block; margin: 7px 0; }
+.analysis-formula select { width: 100%; padding: 7px; margin: 4px 0; }
+.analysis-formula input { accent-color: #136b57; margin-right: 6px; }
+.analysis-formula small { display: block; color: #576b64; font-size: 12px; }
+.analysis-formula :is(summary,a) { cursor: pointer; color: #096552; }
+.analysis-formula table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.analysis-formula :is(th,td) { text-align: left; padding: 7px; border-bottom: 1px solid #d5e0dc; }
+.analysis-formula th { background: #edf5f2; }
+.analysis-formula th:first-child { width: 45%; }
+.analysis-formula fieldset button { margin: 12px 0; }
+.analysis-formula .formula-results { scroll-margin-top: 100px; }
+.analysis-formula dl { margin: 0 0 10px; }
+.analysis-formula dl > div { display: flex; justify-content: space-between; gap: 6px; padding: 4px; }
+.analysis-formula dl > div:nth-child(odd) { background: #f2f6f5; }
+.analysis-formula dd { font-variant-numeric: tabular-nums; margin: 0; font-weight: bold; }
+.analysis-formula .formula-warning, .analysis-formula [role=alert] { color: #874409; background: #fff3da; padding: 6px; }
+.analysis-formula [role=alert] { position: sticky; bottom: 0; }
+.formula-compare { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); gap: 8px; }
+@media (max-width: 900px) {
+  .analysis-formula fieldset { grid-template-columns: minmax(0,1fr); padding: 6px; }
+  .analysis-formula > header { flex-wrap: wrap; padding: 8px; }
+  .analysis-formula section { padding: 8px; }
+}

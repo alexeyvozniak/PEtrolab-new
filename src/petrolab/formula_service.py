@@ -56,6 +56,38 @@ def _calculate(values, method):
     return calculate_mineral_formula(values, method)
 
 
+def _validate_garnet_exclusions(method, excluded, values, contexts):
+    method_id = method["method_id"]
+    is_titanian_droop = method_id == TITANIAN_GARNET_DROOP["method_id"]
+    if method_id in {TITANIAN_GARNET["method_id"], TITANIAN_GARNET_DROOP["method_id"]}:
+        for row in excluded:
+            field = row["field"]
+            if (field not in _FORMULA_COMPOSITION_FIELDS or row["unit"] != method["input_unit"]
+                    or (contexts and (row["method"], row["measurement_set"]) not in contexts)
+                    or row["value_status"] == "missing"):
+                continue
+            if is_titanian_droop and field in _IRON_FORMS:
+                if row["reason"] == "non_quantitative" and field in {"FeOt", "Fe2O3t"} and not (
+                    {"FeOt", "Fe2O3t"} & values.keys()
+                ):
+                    raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
+                                             f"{field}: требуется определённое числовое измерение суммарного железа.")
+                raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                         "Для этого метода нужна одна однозначно заданная форма суммарного железа.")
+            if _measurement_numeric_value(row) == 0:
+                continue
+            if field in {"FeOt", "Fe2O3t"} and row["reason"] == "unsupported_component":
+                raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                         "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
+            if row["reason"] == "unsupported_component":
+                raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
+                                         f"{field}: компонент вне модели титанистого граната.",
+                                         {"unsupported_components": [field]})
+            if field not in method["required_components"] and row["reason"] == "non_quantitative":
+                raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
+                                         f"{field}: требуется определённое числовое измерение.")
+
+
 def review_import_formula(record, method_id):
     method = _method(method_id)
     inputs = []
@@ -96,34 +128,7 @@ def review_import_formula(record, method_id):
     fingerprint = _fingerprint({"preview_id": record["preview_id"], "method": method,
                                 "measurements": record["measurements"]})
     try:
-        is_titanian_droop = method_id == TITANIAN_GARNET_DROOP["method_id"]
-        if method_id in {TITANIAN_GARNET["method_id"], TITANIAN_GARNET_DROOP["method_id"]}:
-            for row in excluded:
-                field = row["field"]
-                if (field not in _FORMULA_COMPOSITION_FIELDS or row["unit"] != method["input_unit"]
-                        or (contexts and (row["method"], row["measurement_set"]) not in contexts)
-                        or row["value_status"] == "missing"):
-                    continue
-                if is_titanian_droop and field in _IRON_FORMS:
-                    if row["reason"] == "non_quantitative" and field in {"FeOt", "Fe2O3t"} and not (
-                        {"FeOt", "Fe2O3t"} & values.keys()
-                    ):
-                        raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
-                                                 f"{field}: требуется определённое числовое измерение суммарного железа.")
-                    raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
-                                             "Для этого метода нужна одна однозначно заданная форма суммарного железа.")
-                if _measurement_numeric_value(row) == 0:
-                    continue
-                if field in {"FeOt", "Fe2O3t"} and row["reason"] == "unsupported_component":
-                    raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
-                                             "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
-                if row["reason"] == "unsupported_component":
-                    raise ImportCommandError("FORMULA_UNSUPPORTED_COMPONENTS",
-                                             f"{field}: компонент вне модели титанистого граната.",
-                                             {"unsupported_components": [field]})
-                if field not in method["required_components"] and row["reason"] == "non_quantitative":
-                    raise ImportCommandError("FORMULA_INVALID_MEASUREMENT",
-                                             f"{field}: требуется определённое числовое измерение.")
+        _validate_garnet_exclusions(method, excluded, values, contexts)
         result = _calculate(values, method)
     except ImportCommandError as error:
         missing = [field for field in method["required_components"] if field not in values]
@@ -142,6 +147,42 @@ def review_import_formula(record, method_id):
     return {"preview_id": record["preview_id"], "method_definition": method, "measurements": inputs,
             "excluded_measurements": excluded, "preview": result,
             "confirmation_fingerprint": fingerprint}
+
+
+def formula_inputs(database_path, analysis_id, method_id):
+    """Present all original cells, including unusable ones, before review."""
+    _selection([analysis_id])
+    method = _method(method_id)
+    with closing(open_project(database_path)) as connection:
+        connection.execute("BEGIN")
+        rows = connection.execute("""SELECT m.measurement_id, m.canonical_field AS field, m.source_cell,
+            m.method, m.measurement_set, m.unit, m.raw_token, m.qualifier, m.value_status, m.reported_fe_form
+            FROM measurement m JOIN analysis a USING (analysis_id)
+            JOIN import_batch b USING (import_batch_id)
+            LEFT JOIN import_batch_retraction x USING (import_batch_id)
+            WHERE a.analysis_id = ? AND b.status = 'applied' AND x.import_batch_id IS NULL
+            ORDER BY m.source_column_index, m.measurement_id""", (analysis_id,)).fetchall()
+        if not rows:
+            raise ImportCommandError("FORMULA_INPUT_UNAVAILABLE", "Измерения анализа недоступны.")
+        corrections = _corrections(connection, json.dumps([r["measurement_id"] for r in rows]))
+    groups = {}
+    for row in rows:
+        item = dict(row)
+        item["correction"] = corrections.get(item["measurement_id"])
+        field = item["field"]
+        reason = None
+        if field not in method["components"]:
+            reason = "Вне метода"
+        elif item["unit"] != method["input_unit"]:
+            reason = "Требуются единицы " + method["input_unit"]
+        elif field in _IRON_FORMS and item["reported_fe_form"] != field:
+            reason = "Уточните форму железа"
+        elif _effective_number(item, item["correction"]) is None:
+            reason = "Ниже предела обнаружения" if item["value_status"] == "below_detection_limit" else "Нет числа"
+        item["reason"] = reason
+        groups.setdefault((row["method"], row["measurement_set"]), []).append(item)
+    return [{"method": key[0], "measurement_set": key[1], "measurements": items}
+            for key, items in groups.items()]
 
 
 def _read_input(connection, analysis_id, measurement_ids, method):
@@ -166,6 +207,44 @@ def _read_input(connection, analysis_id, measurement_ids, method):
     if len({row["canonical_field"] for row in rows}) != len(rows):
         raise ImportCommandError("FORMULA_AMBIGUOUS_COMPONENT", "Для каждого оксида выберите одно измерение.")
 
+    corrections = _corrections(connection, encoded)
+    inputs = []
+    values = {}
+    for row in rows:
+        measurement = dict(row)
+        oxide = row["canonical_field"]
+        if oxide in _IRON_FORMS and row["reported_fe_form"] != oxide:
+            raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Форма железа в источнике не соответствует выбранному оксиду.")
+        correction = corrections.get(row["measurement_id"])
+        number = _effective_number(measurement, correction)
+        if number is None:
+            raise ImportCommandError("FORMULA_INVALID_MEASUREMENT", f"{oxide}: требуется определённое числовое измерение.")
+        inputs.append({**measurement, "correction": correction, "effective_value": number})
+        values[oxide] = number
+    if method["method_id"] in {TITANIAN_GARNET["method_id"], TITANIAN_GARNET_DROOP["method_id"]}:
+        _check_omitted_garnet_inputs(connection, analysis_id, method, values, rows[0])
+    fingerprint = _fingerprint({"analysis_id": analysis_id, "source": dict(source), "measurements": inputs})
+    return {"analysis_id": analysis_id, "source": dict(source), "measurements": inputs, "input_fingerprint": fingerprint}, values
+
+
+def _check_omitted_garnet_inputs(connection, analysis_id, method, values, selected):
+    # A distinct unselected oxide in the same set can invalidate the model.
+    rows = connection.execute("""SELECT measurement_id, canonical_field AS field, raw_token,
+            qualifier, value_status, unit, method, measurement_set FROM measurement
+            WHERE analysis_id = ? AND method IS ? AND measurement_set IS ? AND unit = ?""",
+            (analysis_id, selected["method"], selected["measurement_set"], method["input_unit"])).fetchall()
+    omitted = [dict(row) for row in rows if row["field"] not in values and row["field"] in _FORMULA_COMPOSITION_FIELDS]
+    corrections = _corrections(connection, json.dumps([row["measurement_id"] for row in omitted]))
+    for row in omitted:
+        correction = corrections.get(row["measurement_id"])
+        if correction:
+            row.update(raw_token=correction["raw_token"], qualifier=None, value_status=value_status(correction["raw_token"]))
+        row["reason"] = ("unsupported_component" if row["field"] not in method["components"]
+                         else "non_quantitative" if _measurement_numeric_value(row) is None else "unselected")
+    _validate_garnet_exclusions(method, omitted, values, set())
+
+
+def _corrections(connection, encoded):
     corrections = {}
     for row in connection.execute("""SELECT d.measurement_id, j.entry_json
         FROM edit_draft d JOIN operation_journal j ON j.edit_draft_id = d.id
@@ -179,23 +258,13 @@ def _read_input(connection, analysis_id, measurement_ids, method):
         corrections[row["measurement_id"]] = {"operation_id": edit["id"], "raw_token": edit["parameters"]["change"]["new_value"],
                                                "source_sha256": edit["parameters"]["after_sha256"]}
 
-    inputs = []
-    values = {}
-    for row in rows:
-        measurement = dict(row)
-        oxide = row["canonical_field"]
-        if oxide in _IRON_FORMS and row["reported_fe_form"] != oxide:
-            raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Форма железа в источнике не соответствует выбранному оксиду.")
-        correction = corrections.get(row["measurement_id"])
-        effective = measurement if correction is None else {**measurement, "raw_token": correction["raw_token"],
-            "qualifier": None, "value_status": value_status(correction["raw_token"])}
-        number = _measurement_numeric_value(effective)
-        if number is None:
-            raise ImportCommandError("FORMULA_INVALID_MEASUREMENT", f"{oxide}: требуется определённое числовое измерение.")
-        inputs.append({**measurement, "correction": correction, "effective_value": number})
-        values[oxide] = number
-    fingerprint = _fingerprint({"analysis_id": analysis_id, "source": dict(source), "measurements": inputs})
-    return {"analysis_id": analysis_id, "source": dict(source), "measurements": inputs, "input_fingerprint": fingerprint}, values
+    return corrections
+
+
+def _effective_number(measurement, correction):
+    effective = measurement if correction is None else {**measurement, "raw_token": correction["raw_token"],
+        "qualifier": None, "value_status": value_status(correction["raw_token"])}
+    return _measurement_numeric_value(effective)
 
 
 def review_formula(database_path, method_id, analysis_id, measurement_ids):

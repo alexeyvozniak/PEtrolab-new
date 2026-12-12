@@ -1,3 +1,4 @@
+import { AnalysisFormula } from "./AnalysisFormula";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CaretDown,
@@ -186,7 +187,7 @@ function AnalysisMineralReview({ analysis }) {
   </section>;
 }
 
-function AnalysisDetail({ analysis, editDraftActions, initialDraftId, hiddenPlotAnalysisIds, onSetPlotVisibility, onUndoPlotVisibility, busy, provenanceFocus, onCopyComposition }) {
+function AnalysisDetail({ analysis, formulaCommand, editDraftActions, initialDraftId, hiddenPlotAnalysisIds, onSetPlotVisibility, onUndoPlotVisibility, busy, provenanceFocus, onCopyComposition }) {
   const detailRef = useRef(null);
   useEffect(() => {
     if (!provenanceFocus || provenanceFocus.analysisId !== analysis?.analysis_id) return;
@@ -210,6 +211,8 @@ function AnalysisDetail({ analysis, editDraftActions, initialDraftId, hiddenPlot
         <span>Выбранный анализ</span>
         <h2>{mainIdentity(analysis)}</h2>
         <p>{analysis.source_name} · {analysis.sheet_name} · {originLabel(analysis)}</p>
+        {formulaCommand && measurements.length > 0 && <AnalysisFormula key={analysis.analysis_id}
+          analysis={analysis} label={mainIdentity(analysis)} command={formulaCommand} disabled={busy} />}
         <button className="outline-button" type="button" disabled={!measurements.length} onClick={()=>onCopyComposition(analysis)}>Копировать состав в Excel</button>
         {onSetPlotVisibility && <button className="outline-button" type="button" disabled={busy}
           onClick={() => onSetPlotVisibility([analysis.analysis_id], !hiddenOnPlots)}>
@@ -262,7 +265,7 @@ function AnalysisDetail({ analysis, editDraftActions, initialDraftId, hiddenPlot
   );
 }
 
-export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initialDraftId, selectedIds, setSelectedIds, onListWorkGroups, onCreateWorkGroup, generationActions, onExportSelection, onPublishSelection, onSummary, onOpenPhotos, onOpenPlots, plotPreview, onListTableViews, onSaveTableView, editDraftActions, hiddenPlotAnalysisIds = [], onSetPlotVisibility, onUndoPlotVisibility, busy, onRefresh, onRetract, onAddData, onLoadMore }) {
+export function AnalysesWorkspace({ project, formulaCommand, viewMemory, initialFocusedId, initialDraftId, selectedIds, setSelectedIds, onListWorkGroups, onCreateWorkGroup, generationActions, onExportSelection, onPublishSelection, onSummary, onOpenPhotos, onOpenPlots, plotPreview, onListTableViews, onSaveTableView, editDraftActions, hiddenPlotAnalysisIds = [], onSetPlotVisibility, onUndoPlotVisibility, busy, onRefresh, onRetract, onAddData, onLoadMore }) {
   const analyses = project.analyses || [];
   const mineralStatusCounts = project.mineral_status_counts || {};
   const mineralReviewedCount = Object.values(mineralStatusCounts).reduce((total, count) => total + Number(count || 0), 0);
@@ -1097,7 +1100,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
           }}
           busy={busy} onOpenPhotos={onOpenPhotos} onExpand={() => onOpenPlots(previewInputIds, plotPreview.viewMemory)} />
           : analyses.length > 0 && <p className="analysis-plot-empty">Нет строк для предпросмотра диаграмм.</p>)}
-        <AnalysisDetail analysis={focused} onCopyComposition={analysis=>copy(()=>compositionTsv(analysis))} provenanceFocus={provenanceFocus} editDraftActions={editDraftActions} initialDraftId={initialDraftId} hiddenPlotAnalysisIds={hiddenPlotAnalysisIds}
+        <AnalysisDetail analysis={focused} formulaCommand={formulaCommand} onCopyComposition={analysis=>copy(()=>compositionTsv(analysis))} provenanceFocus={provenanceFocus} editDraftActions={editDraftActions} initialDraftId={initialDraftId} hiddenPlotAnalysisIds={hiddenPlotAnalysisIds}
           onSetPlotVisibility={onSetPlotVisibility} onUndoPlotVisibility={onUndoPlotVisibility} busy={busy} />
       </div>
 
