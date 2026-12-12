@@ -1,0 +1,109 @@
+{
+  "layouts": [
+    {
+      "width": 1280,
+      "height": 800,
+      "boxes": {
+        "columns": [
+          {
+            "left": 227,
+            "right": 729
+          },
+          {
+            "left": 741,
+            "right": 1243
+          }
+        ],
+        "viewerWidth": 472,
+        "galleryWidth": 502
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "boxes": {
+        "columns": [
+          {
+            "left": 260,
+            "right": 825.5
+          },
+          {
+            "left": 837.5,
+            "right": 1403
+          }
+        ],
+        "viewerWidth": 535.5,
+        "galleryWidth": 565.5
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "boxes": {
+        "columns": [
+          {
+            "left": 260,
+            "right": 1065.5
+          },
+          {
+            "left": 1077.5,
+            "right": 1883
+          }
+        ],
+        "viewerWidth": 775.5,
+        "galleryWidth": 805.5
+      }
+    }
+  ],
+  "rows": [
+    {
+      "name": "A1 · K-17",
+      "selected": false
+    },
+    {
+      "name": "S1 · K-17",
+      "selected": false
+    }
+  ],
+  "selectedAnalysis": "A1 · K-17",
+  "reopened": true,
+  "sourceSha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+  "markedPng": {
+    "version": 2,
+    "media_asset_id": "67da8f94-0490-4483-8611-7b5f278fefb6",
+    "source_sha256": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+    "annotation_ids": [
+      "16b64e20-1c49-433c-904f-7e659cb77899",
+      "1f09bf72-b5a0-4b7f-ac43-73806dc32c6a"
+    ],
+    "options": {
+      "annotation_ids": [
+        "16b64e20-1c49-433c-904f-7e659cb77899",
+        "1f09bf72-b5a0-4b7f-ac43-73806dc32c6a"
+      ],
+      "calibration": {
+        "reference_length": 50,
+        "reference_pixels": 200,
+        "unit": "µm"
+      },
+      "labels": true,
+      "legend": true,
+      "points": true,
+      "regions": true,
+      "scale_bar": true
+    },
+    "rendered_scale": {
+      "pixels": 160,
+      "length": 40.0,
+      "unit": "µm"
+    },
+    "rendered_legend": {
+      "points": 1,
+      "regions": 1
+    }
+  },
+  "originalHashes": {
+    "field": "9b991177597fb7e0bb60f0f3d116e449c8e35cc93d2f1c77e9156268b29238f4",
+    "section": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e"
+  }
+}

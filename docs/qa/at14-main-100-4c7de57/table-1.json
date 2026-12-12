@@ -1,0 +1,254 @@
+{
+  "candidate": {
+    "sha256": "e7f5c9bc7724dfc8b7172b502080d34fa132f8fff526763648106cb57ddd4947",
+    "artifact_id": 16616753277,
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "commit": "4c7de57513eefb996b84f9e805729aedcbaa818f",
+    "run_id": 48972844690,
+    "archive_sha256": "d6c0e3453f57a2207663b5ce62fb8b28e472e5292c22ea0320db1c7b6542ef5c"
+  },
+  "results": {
+    "first": {
+      "points": 500,
+      "renderedRows": 20,
+      "width": 1264,
+      "height": 626,
+      "docWidth": 1249,
+      "previewCount": 2,
+      "scrollHeight": 361,
+      "loadMoreBottom": 616
+    },
+    "next": {
+      "points": 1000,
+      "renderedRows": 29,
+      "width": 1264,
+      "height": 626,
+      "docWidth": 1249,
+      "previewCount": 2,
+      "scrollHeight": 188,
+      "loadMoreBottom": 443
+    },
+    "scrolled": {
+      "label": "Выбрать A0000029",
+      "pageTop": 0
+    },
+    "horizontal": {
+      "delta": 1745,
+      "checkboxOffset": 0,
+      "previewOffset": 0
+    },
+    "pagination": {
+      "visible": true,
+      "bottom": 443
+    },
+    "selectedAfter": [
+      "06e77100-4cf9-437c-9814-6f104faeafef",
+      "06e77100-4cf9-437c-9814-6f104faeafef"
+    ],
+    "sourceActions": {
+      "noOverlap": true,
+      "clickable": true
+    },
+    "allPages": [
+      {
+        "points": 1500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2197
+      },
+      {
+        "points": 2000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2373
+      },
+      {
+        "points": 2500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2450
+      },
+      {
+        "points": 3000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2624
+      },
+      {
+        "points": 3500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2742
+      },
+      {
+        "points": 4000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2820
+      },
+      {
+        "points": 4500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 2970
+      },
+      {
+        "points": 5000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3114
+      },
+      {
+        "points": 5500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3183
+      },
+      {
+        "points": 6000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3376
+      },
+      {
+        "points": 6500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3455
+      },
+      {
+        "points": 7000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3653
+      },
+      {
+        "points": 7500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3755
+      },
+      {
+        "points": 8000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 3830
+      },
+      {
+        "points": 8500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 4019
+      },
+      {
+        "points": 9000,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 4197
+      },
+      {
+        "points": 9500,
+        "renderedRows": 29,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 188,
+        "loadMoreBottom": 443,
+        "elapsedMs": 4289
+      },
+      {
+        "points": 10000,
+        "renderedRows": 30,
+        "width": 1264,
+        "height": 626,
+        "docWidth": 1249,
+        "previewCount": 2,
+        "scrollHeight": 236,
+        "elapsedMs": 4399
+      }
+    ]
+  },
+  "projectSha256": "ad85ea0c2ee5ce404b72805339ec73d64206877e021b6c265adc57183a4f086f",
+  "sourceSha256": "9c56f73bcb78883aee49994ee64332d71d72bf01139475bbc39dd3bfc1c93592"
+}

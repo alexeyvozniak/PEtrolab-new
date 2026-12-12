@@ -958,7 +958,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
             style={virtual ? { width: 42 + visibleColumns.reduce((sum, column) => sum + (columnWidths[column.id] || 150), 0) } : undefined}>
             <thead>
               <tr>
-                <th className="analysis-select-cell"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} aria-label="Выбрать показанные анализы" /></th>
+                <th className="analysis-select-cell"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} data-tour-target="selection" aria-label="Выбрать показанные анализы" /></th>
                 {visibleColumns.map((column) => (
                   <th key={column.id} className={pinClass(column.id)} style={columnStyle(column.id)}><button type="button" onClick={() => changeSort(column.id)}
                     onDoubleClick={event => { event.preventDefault(); autoWidth(column); }}>{column.label}{sort.id === column.id ? (sort.direction === "asc" ? <CaretUp size={12} /> : <CaretDown size={12} />) : null}</button>
@@ -1063,7 +1063,7 @@ export function AnalysesWorkspace({ project, viewMemory, initialFocusedId, initi
               {onOpenPlots && <button className="outline-button" type="button" disabled={busy} onClick={onOpenPlots}>Диаграммы отбора</button>}
               {onSummary && <button className="outline-button" type="button" disabled={busy || selectedIds.length>50000} onClick={onSummary}>{selectedIds.length===2?"Сравнить составы":"Статистика отбора"}</button>}
               {onExportSelection && <>
-                <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>
+                <button className="outline-button" type="button" disabled={busy} data-tour-target="selection-export" onClick={() => onExportSelection("xlsx")}>Экспорт отбора XLSX</button>
                 <button className="outline-button" type="button" disabled={busy} onClick={() => onExportSelection("csv")}>Экспорт отбора CSV</button>
               </>}
               {onPublishSelection && <button className="outline-button" type="button" disabled={busy} onClick={onPublishSelection}>Добавить таблицу в пакет</button>}

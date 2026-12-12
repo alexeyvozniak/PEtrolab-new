@@ -257,6 +257,31 @@ fn pick_named_export_path(name: &str, label: &str) -> Option<String> {
         })
 }
 
+// The renderer supplies only one known basename, never bytes or a source/destination path.
+#[tauri::command]
+async fn save_tour_example(name: String) -> Result<(), String> {
+    let bytes: &'static [u8] = match name.as_str() {
+        "ui-clean-table.csv" => include_bytes!("../../../fixtures/import/ui-clean-table.csv"),
+        "m1_1_ambiguous_multisheet.xlsx" => include_bytes!("../../../fixtures/import/m1_1_ambiguous_multisheet.xlsx"),
+        "ui-olivine-practice.csv" => include_bytes!("../../../fixtures/import/ui-olivine-practice.csv"),
+        "ui-afm-practice.csv" => include_bytes!("../../../fixtures/import/ui-afm-practice.csv"),
+        "val-d-ala-trace-averages.csv" => include_bytes!("../../../fixtures/import/mineral-recognition/val-d-ala-trace-averages.csv"),
+        _ => return Err("Неизвестный учебный файл.".to_owned()),
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(path) = pick_named_export_path(&name, "PetroLab") {
+            let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)
+                .map_err(|error| {
+                    if error.kind() == std::io::ErrorKind::AlreadyExists {
+                        "Файл уже существует. Выберите новое имя для учебной копии.".to_owned()
+                    } else { format!("Не удалось создать учебный файл: {error}") }
+                })?;
+            file.write_all(bytes).map_err(|error| format!("Не удалось сохранить учебный файл: {error}"))?;
+        }
+        Ok(())
+    }).await.map_err(|error| format!("Не удалось открыть диалог сохранения: {error}"))?
+}
+
 #[tauri::command]
 async fn pick_plot_export_path(name: String) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || pick_named_export_path(&name, "PetroLab"))
@@ -385,6 +410,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             petrolab_command,
             pick_import_file,
+            save_tour_example,
             pick_existing_project,
             open_project_window,
             pick_analysis_export_path,

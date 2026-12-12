@@ -209,6 +209,70 @@ async function click(evaluate, label) {
   }, label));
 }
 
+// A fresh WebView sees the built bundle, not the source tree. Check that the
+// optional detailed tour is present there and that browsing it imports nothing.
+async function checkInstalledTour(evaluate, screenshot, parentPid) {
+  const before = serviceRequest("project.analyses.list");
+  assert.equal(await evaluate(() => !!document.querySelector(".first-run-tour")), false,
+    "The installed app must not open the tour automatically");
+  await click(evaluate, "Обучение");
+  const chapters = await until("installed tour chapters", () => evaluate(() => {
+    const select = document.querySelector(".first-run-tour select");
+    return select && Array.from(select.options, o => o.textContent);
+  }));
+  assert.ok(chapters.length >= 9, "Detailed chapters missing from installed bundle");
+  assert.ok(chapters.includes("Excel и контроль качества"));
+  // Save the bytes from the installed application, not from a network URL or
+  // a local checkout. Use a new path in this test's private workspace.
+  const target = join(workspace, "AT-02-offline-example.csv");
+  await click(evaluate, "Сохранить учебный CSV");
+  const helper = fileURLToPath(new URL("./qa_native_import.ps1", import.meta.url));
+  await until("native Save As accepts a new training-file path", () =>
+    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-File", helper,
+      "-Action", "File", "-ProcessId", String(parentPid), "-Value", target],
+    { windowsHide: true, encoding: "utf8", timeout: 8000 }).status === 0);
+  const expectedBytes = await readFile(new URL("../fixtures/import/ui-clean-table.csv", import.meta.url));
+  const savedBytes = await until("bundled CSV saved in full", async () => {
+    try {
+      const bytes = await readFile(target);
+      return bytes.length >= expectedBytes.length ? bytes : null;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    }
+  });
+  assert.deepEqual(savedBytes, expectedBytes, "Installed app saved different example bytes");
+  const sampleSha256 = createHash("sha256").update(savedBytes).digest("hex");
+  await evaluate(() => {
+    const select = document.querySelector(".first-run-tour select");
+    select.value = Array.from(select.options).find(o => o.textContent === "Excel и контроль качества").value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const steps = await until("Excel chapter in installed tour", () => evaluate(() => {
+    const region = document.querySelector(".first-run-tour");
+    if (region?.querySelector("h3")?.textContent !== "Найдите таблицу на листе") return null;
+    return region.querySelectorAll("select")[1]?.options.length;
+  }));
+  assert.ok(steps >= 4);
+  await click(evaluate, "Показать шаг: Найдите таблицу на листе");
+  await until("tour navigates to import without opening a file", () => evaluate(() =>
+    document.querySelector(".topbar h2")?.textContent === "Импорт" &&
+    !!document.querySelector('.app-shell[data-tour-step="import-detail"]')));
+  await evaluate(() => document.querySelector(".first-run-tour details summary").click());
+  await until("detailed Excel tips visible", () => evaluate(() =>
+    !!document.querySelector(".first-run-tour details[open] li")?.textContent.trim()));
+  await screenshot("AT-02-installed-tour-excel");
+  await click(evaluate, "Закрыть тур");
+  await until("tour closed and focus returned", () => evaluate(() =>
+    !document.querySelector(".first-run-tour") && document.activeElement?.textContent === "Обучение"));
+  await click(evaluate, "Обзор");
+  await until("unchanged project counts after tour", () => evaluate(() =>
+    [...document.querySelectorAll(".overview-navigation aside dd")].map(node => node.textContent).join(",") === "1,7"));
+  assert.deepEqual(serviceRequest("project.analyses.list"), before, "Tour changed the fixture analyses");
+  assert.equal(await readFile(source, "utf8"), original, "Tour changed the source file");
+  return { chapterCount: chapters.length, excelSteps: steps, sampleSha256, unchangedAnalyses: before.total };
+}
+
 async function fillWorkPlanTitle(evaluate, title) {
   await until("work plan title field", () => evaluate((title) => {
     const input = document.querySelector(".overview-work-plan form input");
@@ -389,13 +453,14 @@ const point = serviceRequest("analytical_point.create", {
   sample_name: "AT-37 Sample", point_name: "AT-37 Point", analysis_ids: expectedIds.slice(0, 2), link_type: "same_point",
 });
 
-let plotZoom;
-await withWindow(async (evaluate, screenshot, command) => {
+let plotZoom, installedTour;
+await withWindow(async (evaluate, screenshot, command, parentPid) => {
   await until("project name, status and recent import", () => evaluate(() =>
     document.querySelector(".overview-navigation .project-name b")?.textContent === "AT 14 Project"
     && document.querySelector(".overview-navigation .overview-event")?.textContent.includes("at14-analyses.csv")
     && [...document.querySelectorAll(".overview-navigation aside dd")].map((value) => value.textContent).join(",") === "1,7"));
   await screenshot("AT-01-overview");
+  installedTour = await checkInstalledTour(evaluate, screenshot, parentPid);
   await click(evaluate, "Добавить задачу");
   await fillWorkPlanTitle(evaluate, initialTaskTitle);
   await click(evaluate, "Сохранить задачу");
@@ -1238,7 +1303,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
+  installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
