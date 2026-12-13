@@ -1,4 +1,5 @@
 // Exercise AT-14 through the native PetroLab window on an isolated project.
+import { checkFirstExcel } from "./qa_installer_first_excel.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -462,6 +463,10 @@ if (upgradeStatePath) {
   console.log("The installed upgrade opened the original Windows project and restored the saved group and plots.");
   process.exit(0);
 }
+
+const firstExcel = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted"
+  ? await checkFirstExcel({ workspace, withWindow, serviceRequest, until, click }) : null;
+if (firstExcel) console.log("Verified first-launch Excel import:", JSON.stringify(firstExcel));
 
 const original = "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\n"
   + "P1,11,22,67\nP2,23,41,36\nP3,25,35,40\nP4,29,35,36\nP5,31,12,57\nP6,44,31,25\nP7,35,14,51\n";
@@ -1326,7 +1331,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
+  firstExcel, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },

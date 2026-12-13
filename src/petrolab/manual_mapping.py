@@ -182,6 +182,7 @@ def _rebuild_section_mappings(inspection: Any, section: dict[str, Any]) -> list[
         int(section.get("data_start_column", 2)),
         int(section.get("data_end_column", max_columns)),
         context_unit,
+        header_row=int(section["header_row"]),
     )
     return mappings
 

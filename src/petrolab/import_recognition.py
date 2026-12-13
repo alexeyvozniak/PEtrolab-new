@@ -19,6 +19,7 @@ IDENTITY_FIELDS = {
     "спектр": "Analysis",
     "sample": "Sample",
     "sampleid": "Sample",
+    "smpno": "Sample",
     "образец": "Sample",
     "образца": "Sample",
     "образецid": "Sample",
@@ -64,6 +65,8 @@ METADATA_FIELDS = {
     "commentlena": "Comment",
     "commentgalya": "Comment",
     "position": "Position",
+    "sampleposition": "Position",
+    "samplepositionwithindyke": "Position",
     "photono": "Photo number",
     "sizeµm": "Size (µm)",
     "sizeum": "Size (µm)",
@@ -156,7 +159,10 @@ def mapping_for_header(
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     normalized_header = normalized(header)
     token = field_token(header)
-    identity = IDENTITY_FIELDS.get(normalized_header) or IDENTITY_FIELDS.get(token)
+    # An explicit position describes where a sample was taken, not its identifier.
+    identity = IDENTITY_FIELDS.get(normalized_header)
+    if METADATA_FIELDS.get(normalized_header) != "Position":
+        identity = identity or IDENTITY_FIELDS.get(token)
     index_key = _index_key(source_axis)
     base = {"source_axis": source_axis, index_key: source_index, "source_header": header}
 
@@ -247,6 +253,27 @@ def mappings_for_row_header(header: tuple[str | None, ...], context_unit: str | 
     return mappings, warnings
 
 
+def _field_mapping(rows, index, header, axis, context_unit, cell):
+    """Keep the original header and an independent physical unit reference."""
+    from .import_preview import standalone_unit, _column_letters
+    if not cell:
+        return mapping_for_header(index, header, source_axis=axis, context_unit=context_unit)
+    row, col = cell
+    raw = rows[row - 1][col]
+    unit = standalone_unit(re.sub(r"^all results in\s+", "", raw.strip(), flags=re.I))
+    mapping, warning = mapping_for_header(index, header, source_axis=axis, context_unit=unit)
+    if "recognition" in mapping:
+        recognition = mapping["recognition"]
+        recognition["unit_evidence"] = {"source_cell": f"{_column_letters(col)}{row}", "raw_token": raw}
+        if mapping["target_role"] == "measurement" and unit and mapping["unit"] != unit:
+            field = mapping["canonical_field"]
+            mapping = ignored_mapping(index, source_axis=axis, source_header=header)
+            mapping.update(suggested_target="measurement", suggested_canonical_field=field, recognition=recognition)
+            warning = {"code": "UNIT_REQUIRES_REVIEW", "source_header": header, _index_key(axis): index,
+                       "source_axis": axis, "canonical_field": field}
+    return mapping, warning
+
+
 def mappings_for_row_block(
     rows: tuple[tuple[str | None, ...], ...],
     header_row: int,
@@ -255,7 +282,9 @@ def mappings_for_row_block(
     context_unit: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build mappings for every populated physical column in a row-oriented block."""
+    from .import_preview import field_unit_cells
     header = rows[header_row - 1]
+    units = field_unit_cells(rows, header_row, data_start_row)
     bounded_end = min(len(rows), data_end_row)
     max_columns = max(
         [len(header), *(len(rows[index - 1]) for index in range(data_start_row, bounded_end + 1))],
@@ -274,7 +303,7 @@ def mappings_for_row_block(
         if raw_header in (None, ""):
             mappings.append(ignored_mapping(column, source_axis="column", source_header=None))
             continue
-        mapping, warning = mapping_for_header(column, str(raw_header), source_axis="column", context_unit=context_unit)
+        mapping, warning = _field_mapping(rows, column, str(raw_header), "column", context_unit, units.get(column))
         mappings.append(mapping)
         if warning:
             warnings.append(warning)
@@ -312,8 +341,12 @@ def mappings_for_column_block(
     data_start_column: int,
     data_end_column: int,
     context_unit: str | None = None,
+    *,
+    header_row: int | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build mappings for every populated physical field row in a transposed block."""
+    from .import_preview import aligned_unit_column
+    unit_column = aligned_unit_column(rows, header_row, header_column, field_start_row, field_end_row) if header_row else None
     mappings: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     header_column_index = header_column - 1
@@ -332,7 +365,10 @@ def mappings_for_column_block(
         if raw_header in (None, ""):
             mappings.append(ignored_mapping(source_index, source_axis="row", source_header=None))
             continue
-        mapping, warning = mapping_for_header(source_index, str(raw_header), source_axis="row", context_unit=context_unit)
+        unit_cell = None
+        if unit_column and unit_column < data_start_column and unit_column <= len(row) and row[unit_column - 1]:
+            unit_cell = (row_number, unit_column - 1)
+        mapping, warning = _field_mapping(rows, source_index, str(raw_header), "row", context_unit, unit_cell)
         mappings.append(mapping)
         if warning:
             warnings.append(warning)

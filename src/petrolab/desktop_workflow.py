@@ -60,7 +60,9 @@ def _looks_like_service_preamble(row: Any) -> bool:
 
 def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str | None) -> dict[str, Any] | None:
     """Return conservative structural evidence for a column-oriented block."""
+    from .import_preview import aligned_unit_column, _transposed_axis
     header_row = int(block["header_row"])
+    strong_axis = _transposed_axis(sheet.rows, header_row - 1)
     field_start = int(block["data_start_row"])
     field_end = int(block["data_end_row"])
     header = sheet.rows[header_row - 1]
@@ -82,19 +84,28 @@ def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str |
         recognized = sum(1 for mapping in mappings if mapping.get("target_role") != "ignore")
         unit_pending = sum(1 for warning in mapping_warnings if warning.get("code") == "UNIT_REQUIRES_REVIEW")
         evidence_count = recognized + unit_pending
-        if evidence_count < 3 or evidence_count / len(mappings) < 0.6:
+        if evidence_count < 3 or (evidence_count / len(mappings) < 0.6 and strong_axis != header_column_index):
             continue
 
+        unit_column = aligned_unit_column(sheet.rows, header_row, header_column_index + 1, field_start, field_end)
         repeated = repeated_field_columns(sheet, header_row, header_column_index, field_start, field_end)
         analysis_columns = [
             column_index
             for column_index in range(header_column_index + 1, len(header))
-            if column_index not in repeated and header[column_index] not in (None, "")
+            if column_index + 1 != unit_column and column_index not in repeated and header[column_index] not in (None, "")
             and (header[column_index].strip() or any(
                 column_index < len(row) and (row[column_index] or "").strip()
                 for row in sheet.rows[field_start - 1:field_end]
             ))
         ]
+        # Do not extend an explicit sample axis across an empty divider
+        # into a separate calculation area full of cached Excel errors.
+        if strong_axis == header_column_index:
+            for i in range(2, len(analysis_columns)):
+                left, right = analysis_columns[i - 1:i + 1]
+                if right - left > 2 and header[right].strip().upper() in {"#DIV/0!", "#REF!", "#VALUE!", "#N/A"}:
+                    analysis_columns = analysis_columns[:i]
+                    break
         if len(analysis_columns) < 2:
             continue
 
@@ -109,6 +120,82 @@ def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str |
         if best is None or score > best["score"]:
             best = {**candidate, "score": score}
     return best
+
+
+def _isotope_export_bounds(rows: tuple, block: dict[str, Any]) -> tuple[int, int, int] | None:
+    """Propose one labelled instrument stream, not adjacent independent series.
+
+    A VSMOW reference by itself identifies neither isotope nor scale. Only
+    suggest the local analysis label and the paired signal's physical range.
+    """
+    header = rows[block["header_row"] - 1]
+    labels = [str(value or "").strip().casefold() for value in header]
+    signature = ["identifier 1", "area all", "delta vsmow"]
+    if any(labels.count(label) != 1 for label in signature):
+        return None
+    column = labels.index(signature[0])
+    if labels[column:column + 3] != signature:
+        return None
+    start, end = block["data_start_row"], block["data_end_row"]
+    first = start
+    leading = rows[start - 1]
+    # Accept only an isolated run year and an optional unlabelled index.
+    if start < end and not _meaningful_row_values(rows[start]):
+        prefix = _meaningful_row_values(leading[:column])
+        year = leading[column] if len(leading) > column else None
+        isolated_year = year and len(year) == 4 and year.isdecimal() and 1900 <= int(year) <= 2099
+        index_only = not prefix or (len(prefix) == 1 and prefix[0].isdigit())
+        if (isolated_year and index_only and not _meaningful_row_values(leading[column + 1:])
+                and not _meaningful_row_values(header[:column])):
+            first += 2
+    paired = []
+    for number in range(first, end + 1):
+        fields = rows[number - 1][column:column + 3]
+        if not _meaningful_row_values(fields):
+            continue
+        if (len(fields) != 3 or not (fields[0] or "").strip()
+                or any(value_status(v) != "numeric" for v in fields[1:])):
+            return None
+        paired.append(number)
+    if len(paired) < 2 or paired[0] != first:
+        return None
+    last = paired[-1]
+    # Never crop a second series or a measurement-only row as a footer.
+    if last < end:
+        if _meaningful_row_values(rows[last]):
+            return None
+        for row in rows[last:end]:
+            values = _meaningful_row_values(row)
+            if values and (len(values) != 1 or not values[0][0].isalpha()
+                           or value_status(values[0]) != "non_numeric"):
+                return None
+    return column, first, last
+
+
+def _compound_report_data_end(rows, block):
+    """Exclude the separated summary footer of a labelled compound-% report."""
+    header = block["header_row"]
+    prefix = tuple(str(v or "").strip().casefold() for v in rows[header - 1][:2])
+    if prefix != ("spectrum", "in stats."):
+        return None
+    if not any(_meaningful_row_values(row) == ["All results in compound%"]
+               for row in rows[max(0, header - 6):header - 1]):
+        return None
+    last = block["data_end_row"]
+    footer = {"mean", "std. deviation", "max.", "min."}
+    matched = []
+    while last > block["data_start_row"]:
+        row = rows[last - 1]
+        if (len(row) < 3 or str(row[0] or "").strip().casefold() not in footer
+                or str(row[1] or "").strip() or not _meaningful_row_values(row[2:])):
+            break
+        matched.append(str(row[0]).strip().casefold())
+        last -= 1
+    if len(matched) < 2 or len(set(matched)) != len(matched) or _meaningful_row_values(rows[last - 1]):
+        return None
+    while last > block["data_start_row"] and not _meaningful_row_values(rows[last - 1]):
+        last -= 1
+    return last
 
 
 def suggest_import_recipe(source_path: str | Path) -> dict[str, Any]:
@@ -133,6 +220,13 @@ def suggest_import_recipe(source_path: str | Path) -> dict[str, Any]:
                 context = None
             context_unit = context.get("unit") if isinstance(context, dict) else None
 
+            compound_end = _compound_report_data_end(sheet.rows, block)
+            if compound_end is not None:
+                block = {**block, "data_end_row": compound_end}
+            instrument = _isotope_export_bounds(sheet.rows, block)
+            if instrument is not None:
+                column, first, last = instrument
+                block = {**block, "data_start_row": first, "data_end_row": last}
             row_mappings, row_mapping_warnings = mappings_for_row_block(
                 sheet.rows,
                 header_row,
@@ -140,6 +234,10 @@ def suggest_import_recipe(source_path: str | Path) -> dict[str, Any]:
                 int(block["data_end_row"]),
                 context_unit,
             )
+            if instrument is not None:
+                label = next(mapping for mapping in row_mappings if mapping["source_column_index"] == column)
+                label.update(target_role="identity", canonical_field="Analysis",
+                             measurement_semantics="identity", review_decision="recognized")
             row_has_identity = any(mapping.get("target_role") == "identity" for mapping in row_mappings)
             row_measurement_evidence = sum(
                 mapping.get("target_role") == "measurement" or mapping.get("suggested_target") == "measurement"
@@ -159,6 +257,7 @@ def suggest_import_recipe(source_path: str | Path) -> dict[str, Any]:
                     transposed["data_start_column"],
                     transposed["data_end_column"],
                     context_unit,
+                    header_row=header_row,
                 )
                 section: dict[str, Any] = {
                     "sheet_name": sheet.name,
@@ -578,10 +677,17 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
             ]
             totals = Counter(item["field"] for item in measurement_list)
             numeric_count = sum(item["numeric_value"] is not None for item in measurement_list)
-            weight_values = [item["numeric_value"] for item in measurement_list
-                             if item["unit"] == "wt.%" and item["field"] != "Total"
-                             and item["numeric_value"] is not None]
-            weight_total = sum(weight_values) if weight_values else None
+            weight_items = [item for item in measurement_list
+                            if item["unit"] == "wt.%" and item["field"] != "Total"
+                            and item["numeric_value"] is not None]
+            # Do not silently add replicates, or total Fe alongside another Fe form.
+            # Separately reported FeO and Fe2O3 can be independent components.
+            weight_fields = {item["field"] for item in weight_items}
+            iron_fields = weight_fields & IRON_FIELDS
+            overlaps = len(weight_fields) < len(weight_items) or (
+                len(iron_fields) > 1 and iron_fields != {"FeO", "Fe2O3"}
+            )
+            weight_total = sum(item["numeric_value"] for item in weight_items) if weight_items and not overlaps else None
             seen: Counter[str] = Counter()
             measurement_map: dict[str, dict[str, Any]] = {}
             for measurement in measurement_list:
@@ -602,7 +708,7 @@ def list_project_analyses(database_path: str | Path, limit: int = 500, offset: i
                 "composition_summary": {
                     "measurement_count": len(measurement_list),
                     "numeric_count": numeric_count,
-                    "weight_percent_count": len(weight_values),
+                    "weight_percent_count": len(weight_items),
                     "non_numeric_count": len(measurement_list) - numeric_count,
                     "reported_weight_percent_total": weight_total if weight_total is not None and math.isfinite(weight_total) else None,
                 },

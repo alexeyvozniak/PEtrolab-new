@@ -7,6 +7,7 @@ import json
 import sqlite3
 import shutil
 import uuid
+from collections import Counter
 from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -667,6 +668,10 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
                 ),
             )
             metadata_count += 1
+        # ADR 0012: only cell provenance can identify repeated raw headers.
+        # The legacy row table keys by name, so leave that key NULL for
+        # every ambiguous occurrence. Preserve all raw tokens in both tables.
+        header_counts = Counter(m["source_header"] for m in record["measurements"]) if orientation == "rows_are_analyses" else {}
         for measurement in record["measurements"]:
             enqueue(
                 """INSERT INTO measurement
@@ -692,7 +697,8 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
                     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)""",
                     (
                         _id(), batch_id, record["sheet_name"], measurement["physical_source_row_number"],
-                        measurement["source_header"], measurement["raw_token"], measurement["qualifier"], analysis_id, measurement["value_status"],
+                        measurement["source_header"] if header_counts[measurement["source_header"]] == 1 else None,
+                        measurement["raw_token"], measurement["qualifier"], analysis_id, measurement["value_status"],
                     ),
                 )
             enqueue(

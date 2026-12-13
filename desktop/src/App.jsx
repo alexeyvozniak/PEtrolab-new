@@ -133,6 +133,11 @@ export function App() {
   const desktopRuntimeAvailable = isPetrolabDesktop();
   const [screen, setScreen] = useState("Обзор");
   const [databasePath, setDatabasePath] = useState("");
+  const [projectOpenError, setProjectOpenError] = useState(null);
+  const projectUnavailable = desktopRuntimeAvailable && !databasePath;
+  const canImport = desktopRuntimeAvailable && Boolean(databasePath);
+  const importHint = !desktopRuntimeAvailable ? "Полный импорт доступен в установленном PetroLab Desktop"
+    : projectOpenError ? "Сначала откройте совместимый проект PetroLab" : undefined;
   const [presentationKey,setPresentationKey] = useState("");
   const [presentationReady,setPresentationReady] = useState(false);
   // Read only non-scientific preferences; data-bound state remains session scoped.
@@ -328,22 +333,24 @@ export function App() {
     let cancelled = false;
     setBusy(true);
     (async () => {
+      let path = "", opened = false;
       try {
-        const path = await getProjectDatabasePath();
+        path = await getProjectDatabasePath();
         if (cancelled) return;
-        setDatabasePath(path);
         const result = unwrap(await listProjectAnalyses(path, ANALYSES_PAGE_SIZE, 0));
         if (cancelled) return;
         const enriched = await attachMineralIdentifications(path, result);
         if (cancelled) return;
         // The database's identity, not its path, isolates local presentation state.
-        let key="", saved=null;
-        try {
-          const overview=unwrap(await getProjectOverview(path));
-          key=sessionKey(overview?.project_id);
-          saved=readSession(window.localStorage,key);
-        } catch {}
-        if(cancelled)return;
+        const overview = unwrap(await getProjectOverview(path));
+        if (cancelled) return;
+        const key = sessionKey(overview?.project_id);
+        let saved = null;
+        try { saved = readSession(window.localStorage, key); } catch {}
+        // A default filename can refer to an incompatible older project. Do not
+        // expose it to staging, navigation or child queries before validation.
+        opened = true;
+        setDatabasePath(path);
         setPresentationKey(key);
         setProject(enriched);
         const restored = unwrap(await restoreImportWorkspace(path));
@@ -356,7 +363,10 @@ export function App() {
         }
         if(!cancelled)setPresentationReady(true);
       } catch (caught) {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : String(caught));
+        if (cancelled) return;
+        const message = caught instanceof Error ? caught.message : String(caught);
+        if (!opened) setProjectOpenError({ path, message });
+        else setError(message);
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -400,7 +410,7 @@ export function App() {
   };
 
   const chooseFile = async () => {
-    if (busy || blockDraftDirty || mappingDraftDirty) return;
+    if (!canImport || busy || blockDraftDirty || mappingDraftDirty) return;
     setBusy(true);
     setActivity("1/4 · Выберите файл…");
     setError("");
@@ -521,7 +531,7 @@ export function App() {
 
 
   const startNewImport = () => {
-    if (busy) return;
+    if (!canImport || busy) return;
     setScreen("Импорт");
     if (!workspace) chooseFile();
   };
@@ -542,7 +552,7 @@ export function App() {
   };
 
   const goTo = (label, enabled) => {
-    if (!enabled || busy || blockDraftDirty || mappingDraftDirty) return;
+    if (!enabled || blockedNavigation) return;
     setError("");
     if (label === "Построение") {
       if (pointPlot || viewMemory.plot.opened) setScreen("Построение");
@@ -886,10 +896,10 @@ export function App() {
     }
   };
 
-  const blockedNavigation = busy || blockDraftDirty || mappingDraftDirty;
+  const blockedNavigation = busy || projectUnavailable || blockDraftDirty || mappingDraftDirty;
   const paletteCommands = [
     ...navigation.filter(([, , enabled]) => enabled).map(([, label]) => ({ label: "Открыть: " + label, disabled: blockedNavigation, run: () => goTo(label, true) })),
-    { label: "Добавить данные / импорт Excel", disabled: blockedNavigation || !desktopRuntimeAvailable, run: startNewImport },
+    { label: "Добавить данные / импорт Excel", disabled: blockedNavigation || !canImport, run: startNewImport },
     { label: "Построить диаграммы из отбора", disabled: blockedNavigation || !databasePath || !selectedAnalysisIds.length, run: () => openPlots() },
     { label: "Снять отбор", disabled: blockedNavigation || !selectedAnalysisIds.length, run: () => setSelectedAnalysisIds([]) },
     { label: "Обучение: тур по PetroLab", run: startTour },
@@ -912,7 +922,7 @@ export function App() {
               className={`${screen === label ? "nav-item active" : "nav-item"}${enabled ? "" : " disabled"}`}
               key={label}
               data-tour-screen={label}
-              disabled={!enabled || busy || blockDraftDirty || mappingDraftDirty}
+              disabled={!enabled || blockedNavigation}
               onClick={() => {menu.current?.close(); goTo(label, enabled);}}
               title={enabled ? label : "Экран ещё не подключён в этой alpha-сборке"}
             >
@@ -933,12 +943,13 @@ export function App() {
             onClick={() => menu.current.showModal()}>Разделы</button>}
           <div>
             <h2>{screen}</h2>
-            <p>Источников: <b>{project.source_count}</b> · импортов: <b>{project.import_batch_count}</b> · анализов: <b>{project.total}</b></p>
+            {projectUnavailable ? <p>{projectOpenError ? "Проект не открыт" : "Открываю проект…"}</p> :
+              <p>Источников: <b>{project.source_count}</b> · импортов: <b>{project.import_batch_count}</b> · анализов: <b>{project.total}</b></p>}
           </div>
           <div className="top-actions">
             <button type="button" ref={tourTrigger} className="outline-button" aria-expanded={tour !== null}
               onClick={tour === null ? startTour : closeTour}>Обучение</button>
-            <button className="outline-button" onClick={startNewImport} disabled={busy || !desktopRuntimeAvailable} title={desktopRuntimeAvailable ? undefined : "Полный импорт доступен в установленном PetroLab Desktop"}><Plus size={18} /> Добавить данные</button>
+            <button className="outline-button" onClick={startNewImport} disabled={busy || !canImport} title={importHint}><Plus size={18} /> Добавить данные</button>
             <button className="outline-button" type="button" data-tour-target="checkpoint" disabled={blockedNavigation||!databasePath||!desktopRuntimeAvailable} onClick={()=>setCheckpointOpen(true)}>Рабочие состояния</button>
             <button className="icon-button" disabled title="Настройки будут подключены позже"><GearSix size={21} /></button>
           </div>
@@ -961,7 +972,7 @@ export function App() {
           archiveCommand={desktopRuntimeAvailable && databasePath ? async (action, payload) =>
             unwrap(await invokePetrolab("project.archive." + action, { ...payload, project_database_path: databasePath })) : null}
           onSaveTask={async (task) => unwrap(await saveProjectWorkPlanTask(databasePath, task))}
-          selectionCount={selectedAnalysisIds.length} busy={busy} canImport={desktopRuntimeAvailable} onImport={startNewImport}
+          selectionCount={selectedAnalysisIds.length} busy={busy} canImport={canImport} onImport={startNewImport} projectOpenError={projectOpenError}
           onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
         {screen === "Поиск" && <ProjectSearch seed={searchSeed} queryProject={queryProject} onOpenAnalysis={openSearchAnalysis}
           publicationCommand={databasePath && (async (command, payload) => unwrap(await invokePetrolab(command,
@@ -1095,7 +1106,7 @@ export function App() {
                 <div className="file-start-icon"><FileArrowUp size={46} weight="duotone" /></div>
                 <h1>Добавить файл</h1>
                 <p>Если это PetroLab Clean Table, импорт будет коротким. Сырые и неоднозначные Excel откроются в отдельной подготовке.</p>
-                <button className="primary-button large" data-tour-target="file" onClick={chooseFile} disabled={busy || !desktopRuntimeAvailable} title={desktopRuntimeAvailable ? undefined : "Полный импорт доступен в установленном PetroLab Desktop"}>
+                <button className="primary-button large" data-tour-target="file" onClick={chooseFile} disabled={busy || !canImport} title={importHint}>
                   {busy ? <SpinnerGap className="spin" size={20} /> : <FileArrowUp size={20} />}
                   {busy ? "Открываю файл…" : "Выбрать файл"}
                 </button>

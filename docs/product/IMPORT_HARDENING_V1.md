@@ -46,3 +46,25 @@ a SQLite backup before pending migrations. Plan JSON retains these same statuses
 Regression gates: identity Ignore/fix/apply, blank identity cells, transposed
 identity, all requested tokens through plan/SQLite/provenance, Fe source forms,
 unchanged source hashes, existing single-source import tests, visible UI blocker.
+
+### Multi-table structural evidence
+
+A single standalone unit label aligned with the first header cell or an explicit
+`All results in …` declaration immediately before the header (apart from
+blank lines) may supply a common unit. A citation mentioning multiple units,
+the previous table's header and grouped method captions may not supply one.
+Method bands do not replace analyte names. Censored measurements are data,
+not generic header labels. See `tests/test_excel_structural_units.py`.
+
+Adjacent unit rows and labelled transposed unit columns apply only at the
+corresponding physical field. A bare percent sign does not establish a mass
+basis. Conflicting header and adjacent-cell labels require a review. A saved
+recipe cannot be rebound automatically when the unit band changes. In a
+transposed block, analyte labels repeated at the right edge are not identities.
+
+For simultaneous spectrum panels, separate declarations must match each
+panel's start. The legacy three-panel fixture now maps mass and atomic
+percent independently rather than imposing atomic percent on the entire
+sheet. Its 807 `compound%` measurements no longer receive a guessed unit.
+They remain in review (first-pass measurements 2487 → 1680, unresolved
+fields 142 → 231, unit scopes 7 → 14, same 146 proposed analyses).

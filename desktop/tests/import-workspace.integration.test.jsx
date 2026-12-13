@@ -2928,3 +2928,89 @@ test("statistics reviews mixed domains before clustering and preserves saved clu
   expect(zip.includes(Buffer.from("manifest.json"))).toBe(true);
   expect(zip.includes(Buffer.from("data/derived_values.csv"))).toBe(true);
 }, 20000);
+
+test("AT-01 incompatible default project never reaches Excel staging and can still open a compatible project", async () => {
+  const damaged = join(folder, "project.sqlite");
+  execFileSync("python", ["-c", [
+    "import sqlite3, sys",
+    "db=sqlite3.connect(sys.argv[1])",
+    "db.execute('CREATE TABLE schema_migration (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)')",
+    "db.executemany('INSERT INTO schema_migration VALUES (?,?)', [(n,'old') for n in range(1,12)])",
+    "db.execute('CREATE TABLE mineral_decision (id TEXT)')",
+    "db.commit(); db.close()",
+  ].join("\n"), damaged]);
+  const original = await readFile(damaged);
+  const target = join(folder, "compatible.sqlite");
+  expect((await invokePetrolab("project.overview", { project_database_path: target })).result.project_id).toBeTruthy();
+  const calls = [];
+  const picks = [null, target];
+  const invoke = bridge.invoke;
+  bridge.invoke = async (command, args) => {
+    calls.push([command,args]);
+    if (command === "pick_existing_project") return picks.shift();
+    if (command === "open_project_window") return;
+    return invoke(command, args);
+  };
+  const user = userEvent.setup();
+  render(<App />);
+  const explanation = await screen.findByText(/миграции рабочих групп.*\(11\)/);
+  expect(screen.getByText(damaged)).toBeTruthy();
+  expect(screen.queryByText("Импортируйте таблицу, чтобы начать работу с анализами.")).toBeNull();
+  for (const name of ["Добавить данные", "Импорт", "Рабочие состояния"]) {
+    const button = screen.getByRole("button", { name });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+  }
+  await user.keyboard("{Control>}k{/Control}");
+  expect(screen.getByRole("button", { name: "Добавить данные / импорт Excel" }).disabled).toBe(true);
+  await user.keyboard("{Escape}");
+  const action = "Открыть существующий проект";
+  await user.click(await enabledButton(action));
+  expect(explanation.isConnected).toBe(true);
+  await user.click(await enabledButton(action));
+  await screen.findByText("Проект открывается в отдельном окне.");
+  expect(calls.filter(([cmd]) => cmd === "open_project_window")).toEqual([["open_project_window", {path:target}]]);
+  expect(calls.some(([cmd]) => ["pick_import_file","stage_import_file"].includes(cmd))).toBe(false);
+  expect(requests.filter(({payload}) => payload.project_database_path === damaged).map(r => r.command)).toEqual(["project.analyses.list"]);
+  expect(requests.some(r => r.command.startsWith("import.workspace."))).toBe(false);
+  expect(await readFile(damaged)).toEqual(original);
+}, 20000);
+
+test("AT-01/02 fresh project persists native-style workbook import and exact cells after service restart", async () => {
+  const xlsx = join(folder, "Первые анализы.xlsx");
+  execFileSync("python", ["-c", [
+    "from openpyxl import Workbook",
+    "import sys",
+    "w=Workbook(); a=w.active; a.title='Startup'",
+    "a.append(['Analysis','SiO2 [wt.%]','F [wt.%]'])",
+    "a.append(['Launch1',41.25,0]); a.append(['Launch2',42.75,'<DL'])",
+    "w.save(sys.argv[1]); w.close()",
+  ].join("\n"), xlsx]);
+  const bytes = await readFile(xlsx);
+  queue = [xlsx];
+  const db = { project_database_path: join(folder, "project.sqlite") };
+  const user = userEvent.setup();
+  const app = render(<App />);
+  const choose = await enabledButton("Выбрать файл");
+  const initial = (await invokePetrolab("project.overview", { ...db, existing_only: true })).result;
+  expect(initial.project_id).toBeTruthy();
+  expect(initial.recent_imports).toEqual([]);
+  await user.click(choose);
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("checkbox", { name: "Выбрать Launch2" });
+  app.unmount();
+  await stopService();
+  await startService();
+  render(<App />);
+  await user.click(await enabledButton("Анализы"));
+  await screen.findByRole("checkbox", { name: "Выбрать Launch1" });
+  const result = (await invokePetrolab("project.analyses.list", db)).result;
+  expect(result.total).toBe(2);
+  expect(result.analyses.map(a => a.measurement_list.find(m => m.field === "F"))
+    .sort((a,b) => a.source_cell.localeCompare(b.source_cell))).toMatchObject([
+    { raw_token:"0", numeric_value:0, source_cell:"C2", unit:"wt.%" },
+    { raw_token:"<DL", numeric_value:null, source_cell:"C3", unit:"wt.%" },
+  ]);
+  expect((await invokePetrolab("project.overview", db)).result.project_id).toBe(initial.project_id);
+  expect(await readFile(xlsx)).toEqual(bytes);
+}, 20000);

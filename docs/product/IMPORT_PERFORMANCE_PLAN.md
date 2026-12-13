@@ -84,3 +84,13 @@ Use the existing activity message and spinner as an accessible stage indicator: 
 ### Import polish — 6/6
 
 Switching blocks of the same ready workbook now sends an exact plan reference rather than re-copying, serializing and re-parsing all measurements. Python recomputes current authoritative readiness and plan hash, so changed files or recipes return a full projection. Client checks source/workspace/fingerprint and falls back to full get if necessary. Existing physical preview and full search remain available across all sheets. Regression covers mutated input and two-way sheet navigation, and the comparative benchmark reports activation response bytes and time. Native UI acceptance still required.
+
+### XLSX formatting tails
+
+Read worksheet row elements incrementally and discard their XML after parsing.
+Trailing rows containing only formatting do not extend the data preview.
+Interior gaps retain their physical positions, including implicit row
+numbers following a formatted row. Explicit empty text and uncached formulas
+are retained, and warnings for hidden rows, drawings and merged ranges remain
+available independently of the data extent. This does not cap or truncate
+actual data, even when it appears after a long empty interval.

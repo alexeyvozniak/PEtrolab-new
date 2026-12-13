@@ -88,6 +88,8 @@ For transposed blocks, Python creates a logical transposed view in memory for va
 
 Row number + source column name is insufficient for orientation-normalized planning. New import plans expose physical `source_row_number`, `source_column_index` and source header for every value. Persistence may keep legacy row fields for compatibility, but no new feature may rely on logical position as physical provenance.
 
+For repeated measurement headers in a single row, the name alone is ambiguous. Keep the exact header and coordinates on every measurement and source cell. Retain one legacy row-provenance token per measurement with a null column name for each repeated name, rather than inventing a unique label or keeping only the first value. Unique headings keep their names.
+
 ### 8. Repeated headers and instrument preambles are structure, not data
 
 A row/column whose normalized header signature equals the active block header is skipped as structural content. Detection should normally split such content into multiple blocks, but planning has the same guard for manually widened ranges.
