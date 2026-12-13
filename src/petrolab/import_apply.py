@@ -189,6 +189,20 @@ def _source_metadata_for_record(inspection: Any, recipe: dict[str, Any], record:
     return result
 
 
+def _matches_rocks_pilot(connection: sqlite3.Connection) -> bool:
+    """Identify the released pilot by exact schema objects, never just version 26."""
+    with closing(sqlite3.connect(":memory:")) as template:
+        for name in ("0027_rock_registry.sql", "0028_rock_cohort_origin.sql"):
+            template.executescript((MIGRATIONS / name).read_text(encoding="utf-8"))
+        expected = {name: (kind, table, sql) for name, kind, table, sql in template.execute(
+            "SELECT name, type, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL"
+        )}
+    observed = {name: (kind, table, sql) for name, kind, table, sql in connection.execute(
+        "SELECT name, type, tbl_name, sql FROM sqlite_master"
+    ) if name in expected}
+    return observed == expected
+
+
 def open_project(database_path: str | Path, *, existing_only: bool = False) -> sqlite3.Connection:
     if existing_only:
         path = Path(database_path)
@@ -304,21 +318,41 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
         connection.close()
         raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Структура проекта не соответствует миграции избранных диаграмм.",
                                  {"incompatible_migration": 25})
-    if 26 in applied and not {"publication_source", "analysis_publication"} <= existing_tables:
+    pilot = (
+        applied == set(range(1, 28)) and {26, 27, 28} <= supported_versions
+        and not {"publication_source", "analysis_publication"} & existing_tables
+        and "rock_cohort_origin" in existing_tables
+        and _matches_rocks_pilot(connection)
+    )
+    if 26 in applied and not pilot and not {"publication_source", "analysis_publication"} <= existing_tables:
         connection.close()
         raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Не найдены таблицы связей с публикациями.",
                                  {"incompatible_migration": 26})
+    if 27 in applied:
+        from .rocks import registry_schema_present
+        if not registry_schema_present(connection):
+            connection.close()
+            raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Структура проекта не соответствует миграции реестра пород.",
+                                     {"incompatible_migration": 27})
+    if 28 in applied and ("rock_cohort_origin" not in existing_tables or
+            not {"rock_cohort_no_update","rock_cohort_no_delete"} <= {r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='rock_cohort_origin'")}):
+        connection.close()
+        raise ImportCommandError("PROJECT_SCHEMA_UNSUPPORTED", "Не удалось проверить журнал выборок пород.",
+                                 {"incompatible_migration": 28})
     meta = None
     if "project_meta" in existing_tables:
         meta = connection.execute("SELECT project_schema_version FROM project_meta WHERE singleton = 1").fetchone()
-        if meta and meta[0] > max(applied, default=0):
+        if (pilot and (not meta or meta[0] != 27)) or (meta and meta[0] > max(applied, default=0)):
             connection.close()
             raise ImportCommandError(
                 "PROJECT_SCHEMA_UNSUPPORTED",
                 "Версия схемы проекта не соответствует истории миграций. Проект не изменён.",
-                {"project_schema_version": meta[0], "latest_recorded_migration": max(applied, default=0)},
+                {"project_schema_version": meta[0] if meta else None, "latest_recorded_migration": max(applied, default=0)},
             )
-    pending = [item for item in migrations if int(item.name.split("_", 1)[0]) not in applied]
+    # The pilot already has both Rocks migrations. Refile their original
+    # timestamps and apply publications in the same transaction, after backup.
+    effective_applied = (applied - {26}) | {28} if pilot else applied
+    pending = [item for item in migrations if int(item.name.split("_", 1)[0]) not in effective_applied]
     backup_path = None
     if applied and pending:
         backup_path = Path(str(database_path) + f".before-v{int(pending[0].name.split('_', 1)[0])}-{_id()}.bak")
@@ -337,6 +371,17 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
         try:
             script = ["BEGIN IMMEDIATE;",
                       "CREATE TABLE IF NOT EXISTS schema_migration (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);"]
+            if pilot:
+                def verify_pilot():
+                    history = {row[0] for row in connection.execute("SELECT version FROM schema_migration")}
+                    if history != applied or not _matches_rocks_pilot(connection):
+                        raise sqlite3.DatabaseError("Pilot schema changed before migration")
+                connection.create_function("petrolab_verify_pilot", 0, verify_pilot)
+                script.extend([
+                    "SELECT petrolab_verify_pilot();",
+                    "UPDATE schema_migration SET version = 28 WHERE version = 27;",
+                    "UPDATE schema_migration SET version = 27 WHERE version = 26;",
+                ])
             for migration in pending:
                 migrating = migration.name
                 version = int(migrating.split("_", 1)[0])
@@ -352,6 +397,8 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
             connection.create_function("petrolab_migration_step", 1, mark_migration)
             connection.executescript("\n".join(script))
             connection.create_function("petrolab_migration_step", 1, None)
+            if pilot:
+                connection.create_function("petrolab_verify_pilot", 0, None)
         except (sqlite3.Error, OSError, UnicodeError) as exc:
             connection.rollback()
             connection.close()
@@ -620,6 +667,7 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
     # Parameter order within each table is unchanged. Flushes use the caller's
     # existing transaction; no intermediate commit or constraint bypass.
     pending = {}
+    domain_rows = []
     queued_count = 0
 
     def enqueue(sql, parameters):
@@ -631,11 +679,18 @@ def _persist_import(connection, database_path, source_path, recipe, inspection, 
         nonlocal queued_count
         for sql, parameters in pending.items():
             connection.executemany(sql, parameters)
+        if domain_rows:
+            from .rocks import record_import_domain
+            for analysis_id, review in domain_rows:
+                record_import_domain(connection, analysis_id=analysis_id, timestamp=timestamp, **review)
+            domain_rows.clear()
         pending.clear()
         queued_count = 0
 
     for record in plan["planned_records"]:
         analysis_id = _id()
+        if 'analysis_domain_review' in record:
+            domain_rows.append((analysis_id, record['analysis_domain_review']))
         orientation = record.get("orientation", "rows_are_analyses")
         enqueue(
             """INSERT INTO analysis

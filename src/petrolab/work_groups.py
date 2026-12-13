@@ -1,6 +1,6 @@
 """Immutable named snapshots of project Analysis IDs."""
 
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 from uuid import UUID
 
@@ -8,7 +8,7 @@ from .import_apply import _id, _now, open_project
 from .import_preview import ImportCommandError
 
 
-def create_work_group(database_path, name, analysis_ids, created_by, description="", *, calculation_origin=None):
+def create_work_group(database_path, name, analysis_ids, created_by, description="", *, calculation_origin=None, transaction=None):
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 120:
         raise ImportCommandError("WORK_GROUP_NAME_INVALID", "Укажите название рабочей группы до 120 символов.")
     if not isinstance(created_by, str) or not created_by.strip():
@@ -23,8 +23,10 @@ def create_work_group(database_path, name, analysis_ids, created_by, description
     if len(set(analysis_ids)) != len(analysis_ids):
         raise ValueError("analysis_ids")
 
-    with closing(open_project(database_path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
+    with (closing(open_project(database_path)) if transaction is None else nullcontext(transaction)) as connection, (
+            connection if transaction is None else nullcontext()):
+        if transaction is None:
+            connection.execute("BEGIN IMMEDIATE")
         unavailable = connection.execute("""
             SELECT requested.value FROM json_each(?) requested
             LEFT JOIN analysis a ON a.analysis_id = requested.value

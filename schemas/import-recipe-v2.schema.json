@@ -106,6 +106,52 @@
         },
         "mineral_acceptances": {
           "type": "object"
+        },
+        "analysis_domain_reviews": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope_fingerprint",
+              "rows"
+            ],
+            "properties": {
+              "scope_fingerprint": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "rows": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "domain",
+                    "author",
+                    "basis"
+                  ],
+                  "properties": {
+                    "domain": {
+                      "enum": [
+                        "whole-rock",
+                        "mineral",
+                        "other"
+                      ]
+                    },
+                    "author": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "basis": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
