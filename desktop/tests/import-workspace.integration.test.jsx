@@ -346,7 +346,7 @@ test("detailed tour exposes nine chapters, lets learners jump, and remains read-
     expect(within(tour.getByRole("combobox", { name: "Шаг тура" })).getAllByRole("option")).toHaveLength(count);
     await user.click(tour.getByText("Тонкости шага"));
     expect(tour.getByText("Тонкости шага").closest("details").open).toBe(true);
-    await user.click(tour.getByRole("button", { name: /Показать шаг/ }));
+    await user.click(await enabledButton(/^Показать шаг:/));
     await within(container.querySelector(".topbar")).findByRole("heading", { name: screenName, exact: true, level: 2 });
     await user.selectOptions(tour.getByRole("combobox", { name: "Шаг тура" }), String(count - 1));
     expect(tour.queryByRole("heading", { name: title })).toBeNull();
