@@ -28,9 +28,13 @@ jobs:
         env:
           MANUAL_HISTORICAL: ${{ inputs.historical_upgrade }}
           BEFORE_COMMIT: ${{ github.event.before }}
+          PR_HEAD: ${{ github.head_ref }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $historical = $env:MANUAL_HISTORICAL -eq "true"
+          if ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:PR_HEAD -eq "codex/rocks-on-current-main-20261213") {
+            $historical = $true
+          }
           if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/main") {
             $current = (Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
             if ($env:BEFORE_COMMIT -match '^0{40}$') {
@@ -130,6 +134,7 @@ jobs:
           path: |
             ${{ runner.temp }}/petrolab-at14/*.png
             ${{ runner.temp }}/petrolab-at14/acceptance.json
+            ${{ runner.temp }}/petrolab-at14/AT-rocks-native.json
             ${{ runner.temp }}/petrolab-at14/webview-startup-failure.json
           if-no-files-found: ignore
           retention-days: 14

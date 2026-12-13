@@ -280,6 +280,9 @@ test("Windows release gate installs and launches the packaged application", asyn
   assert.match(nativeSmoke, /AT-14-upgrade-saved-plots/);
   assert.match(nativeSmoke, /installedTour = await checkInstalledTour\(evaluate, screenshot, parentPid\)/);
   assert.match(workflow, /historical_upgrade:/);
+  assert.match(workflow, /branches: \[main, codex\/petrolab-2-release, "codex\/release-candidate\/\*\*"\]/);
+  assert.match(workflow, /GITHUB_EVENT_NAME -eq "push" -and \$env:GITHUB_REF -like "refs\/heads\/codex\/release-candidate\/\*"\) \{\s+\$historical = \$true/);
+  assert.match(nativeSmoke, /installedTour = await checkInstalledTour\(evaluate, screenshot, parentPid\)/);
   assert.match(workflow, /GITHUB_EVENT_NAME -eq "push" -and \$env:GITHUB_REF -eq "refs\/heads\/main"/);
   assert.match(workflow, /\$historical = \[version\]\$current -gt \[version\]\$previous/);
   assert.ok(workflow.includes('git log -1 --format="%(trailers:key=PetroLab-Historical-Upgrade,valueonly)" HEAD'));

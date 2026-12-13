@@ -1,0 +1,17 @@
+.import-domain { border: 1px solid var(--border, #b6c4c4); border-radius: 6px; margin: .5rem 0; min-width: 0; }
+.import-domain-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; padding: .6rem .7rem; width: 100%; text-align: left; }
+.import-domain-heading span { font-weight: 650; }
+.import-domain-heading small { font-size: .79rem; }
+.import-domain-body { padding: .1rem .7rem .75rem; }
+.import-domain-body p { margin: .5rem 0; }
+.import-domain-body fieldset { min-width: 0; padding: .5rem; border: 1px solid var(--border, #b6c4c4); }
+.import-domain-actions,.import-domain-fields { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: .45rem 0; }
+.import-domain-fields label { display: grid; flex: 1 1 11rem; gap: .15rem; min-width: 0; }
+.import-domain-fields input,.import-domain-fields select { width: 100%; min-width: 0; }
+.import-domain-table { max-height: 15rem; overflow: auto; }
+.import-domain-table table { width: 100%; border-collapse: collapse; }
+.import-domain-table th,.import-domain-table td { text-align: left; padding: .16rem .4rem; overflow-wrap: anywhere; }
+
+.import-inspector-pane > .import-domain { max-height: 65vh; min-height: 3rem; overflow-y: auto; flex: 0 1 auto; }
+
+.import-domain-sample { display: block; font-size: .76rem; }
