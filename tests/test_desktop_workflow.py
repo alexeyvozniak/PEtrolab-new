@@ -58,6 +58,30 @@ class DesktopWorkflowTests(unittest.TestCase):
             self.assertEqual(rows["A2"]["composition_summary"]["weight_percent_count"], 0)
             self.assertIsNone(rows["A2"]["composition_summary"]["reported_weight_percent_total"])
 
+    def test_weight_summary_omits_overlapping_measurements_without_losing_values(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "overlap.csv"
+            source.write_text(
+                "Analysis,SiO2 (wt.%),SiO2 (wt.%),FeO (wt.%),Fe2O3 (wt.%),Fe2O3t (wt.%),FeOt (wt.%)\n"
+                "A1,40,41,5,,,\n"
+                "A2,40,,5,,11,\n"
+                "A3,40,,5,6,,\n"
+                "A4,40,,,,11,10\n"
+                "A5,40,,0,,,\n", encoding="utf-8",
+            )
+            database = root / "project.sqlite"
+            apply_import_plan(database, source, suggest_import_recipe(source)["recipe"])
+            rows = {row["identity"]["Analysis"]: row for row in list_project_analyses(database)["analyses"]}
+            for name in ("A1", "A2", "A4"):
+                summary = rows[name]["composition_summary"]
+                self.assertIsNone(summary["reported_weight_percent_total"])
+                self.assertEqual(summary["weight_percent_count"], 3)
+            self.assertEqual(rows["A3"]["composition_summary"]["reported_weight_percent_total"], 51)
+            self.assertEqual(rows["A5"]["composition_summary"]["reported_weight_percent_total"], 40)
+            self.assertEqual([m["raw_token"] for m in rows["A1"]["measurement_list"][:2]], ["40", "41"])
+            self.assertEqual(rows["A2"]["measurements"]["Fe2O3t"]["source_cell"], "F3")
+
     def test_suggested_recipe_is_conservative_and_valid(self) -> None:
         suggestion = suggest_import_recipe(FIXTURE)
         recipe = suggestion["recipe"]

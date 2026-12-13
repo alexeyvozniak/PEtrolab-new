@@ -8,9 +8,9 @@
       "sheets": 7,
       "blocks": 21,
       "planned_analyses": 146,
-      "planned_measurements": 2487,
-      "unresolved_fields": 142,
-      "bulk_unit_scopes": 7,
+      "planned_measurements": 1680,
+      "unresolved_fields": 231,
+      "bulk_unit_scopes": 14,
       "bulk_ignore_scopes": 1,
       "duplicate_groups": 16
     },
@@ -97,13 +97,13 @@
       "sha256": "d08fbd1a25f7bbb1054fabe3e01bf6e0c0c6f6e51b8542eef322b5602ae6138d",
       "source_format": "xlsx",
       "sheets": 5,
-      "blocks": 13,
-      "planned_analyses": 162,
+      "blocks": 5,
+      "planned_analyses": 184,
       "planned_measurements": 0,
-      "unresolved_fields": 706,
+      "unresolved_fields": 222,
       "bulk_unit_scopes": 5,
       "bulk_ignore_scopes": 1,
-      "duplicate_groups": 42
+      "duplicate_groups": 44
     },
     {
       "name": "анализы гранатов из литературы .xlsx",

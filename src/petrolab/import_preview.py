@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from .analyte_dictionary import UNIT_PATTERNS, recognize_analyte
+
 
 XLSX_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 XLSX_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -163,10 +165,17 @@ def _looks_like_generic_header(rows: list[list[str | None]], index: int) -> bool
     separate vocabulary path and do not need this fallback.
     """
     row = rows[index]
-    populated = [(column, value) for column, value in enumerate(row) if value not in (None, "")]
+    # Formula errors in calculated columns are never evidence of another
+    # table header. Keep those cells in the raw sheet and provenance.
+    excel_errors = {"#div/0!", "#ref!", "#value!", "#n/a", "#name?", "#num!", "#null!", "#spill!", "#calc!"}
+    populated = [(column, value) for column, value in enumerate(row)
+                 if value not in (None, "") and value.strip().casefold() not in excel_errors]
     if len(populated) < 3:
         return False
-    if any(_number(value) is not None for _, value in populated):
+    if any(_number(value) is not None or _qualifier(value)[0] == "below_detection_limit"
+           for _, value in populated):
+        return False
+    if _unit_band(row) or _method_band(row):
         return False
     if any(len(str(value).strip()) > 120 for _, value in populated):
         return False
@@ -192,12 +201,44 @@ def _looks_like_generic_header(rows: list[list[str | None]], index: int) -> bool
     return numeric_rows >= 2
 
 
+def _transposed_axis(rows, index):
+    """Strong vertical evidence even with numeric IDs or intervening captions."""
+    row = rows[index]
+    for column, label in enumerate(row[:4]):
+        if _header_token(label) not in {"sample", "analysis", "образец", "анализ", "field", "element", "элемент"}:
+            continue
+        ids = [j for j in range(column + 1, len(row)) if _has_cell_content(row[j])]
+        if len(ids) < 2:
+            continue
+        if sum(recognize_analyte(row[j])["automatic"] for j in ids[:8]) >= 2:
+            continue
+        fields = 0
+        for following in rows[index + 1:index + 10]:
+            field = _row_value(following, column)
+            if field and recognize_analyte(field)["automatic"] and sum(
+                _number(_row_value(following, j)) is not None
+                or _qualifier(_row_value(following, j))[0] == "below_detection_limit"
+                for j in ids
+            ) >= 2:
+                fields += 1
+                if fields >= 3:
+                    return column
+    return None
+
+
 def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
     result: list[int] = []
     short_tokens = {token for token in KNOWN_HEADER_TOKENS if len(token) <= 2}
     long_tokens = tuple(token for token in KNOWN_HEADER_TOKENS if len(token) > 2)
     missing_markers = {"n.d.", "n/d", "n.a.", "n/a", "#div/0!", "#value!"}
+    axis = None
     for index, row in enumerate(rows):
+        if len(row) >= 3:
+            candidate = _transposed_axis(rows, index)
+            if candidate is not None:
+                axis = candidate
+                result.append(index + 1)
+                continue
         matches = 0
         for value in row:
             if not value or str(value).strip().lower() in missing_markers:
@@ -209,8 +250,20 @@ def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
                 matches += 1
                 if matches >= 2:
                     break
+        # A mirrored analyte label at the far edge of a transposed table
+        # (La ... La, Ce ... Ce) is not a new block. Nor is an unlabelled
+        # description row between the sample IDs and the first measurements.
+        if axis is not None:
+            label = _row_value(row, axis)
+            if matches < 2 and not _has_cell_content(label):
+                continue
+            if label and _header_token(label) in KNOWN_HEADER_TOKENS and any(
+                _number(v) is not None for v in row
+            ) and sum(_header_token(v) == _header_token(label) for v in row if v) >= 2:
+                continue
         if matches >= 2 or _looks_like_generic_header(rows, index):
             result.append(index + 1)
+            axis = None
     # Narrow fallback for an otherwise unrecognized two-column labelled table.
     # Do not change block boundaries in already recognized complex workbooks.
     if not result:
@@ -248,14 +301,103 @@ def _unit_from_text(text: str) -> str | None:
     return None
 
 
-def _unit_context(rows: tuple[tuple[str | None, ...], ...], header_row: int) -> dict[str, Any] | None:
-    for number in range(header_row, max(0, header_row - 6), -1):
-        text = " | ".join(str(value).strip() for value in rows[number - 1] if value not in (None, ""))
-        if not text:
+def standalone_unit(value: str | None) -> str | None:
+    """A complete unit label, never a substring of a citation or sample name."""
+    text = (value or "").strip().lower()
+    if not text:
+        return None
+    if (text[0], text[-1]) in {("(", ")"), ("[", "]")}:
+        text = text[1:-1].strip()
+    if re.fullmatch(r"ppm\s*\(г\s*/\s*т\)", text):
+        return "ppm"
+    for unit, pattern in UNIT_PATTERNS:
+        if re.fullmatch(pattern, text):
+            return unit
+    if text in {"вес", "вес.", "weight", "mass", "атом", "атом.", "atomic"}:
+        return _unit_from_text(text)
+    return None
+
+
+def _unit_band(row) -> bool:
+    """Recognize aligned unit labels; '%' alone says nothing about the basis."""
+    labels = 0
+    for index, cell in enumerate(row):
+        if not cell or not cell.strip():
             continue
-        unit = _unit_from_text(text)
+        if standalone_unit(cell) or cell.strip() in {"%", "(%)", "[%]"}:
+            labels += 1
+        elif cell.strip().upper() in {"LREE", "HREE"}:
+            continue
+        elif index != 0 or _number(cell) is not None or cell.strip().startswith("<"):
+            return False
+    return labels >= 2
+
+
+def aligned_unit_row(rows, header_row, data_start_row):
+    """Return a physical unit row, or None if absent/ambiguous."""
+    bands = [n for n in (header_row - 1, header_row + 1)
+             if 1 <= n < data_start_row and n <= len(rows) and _unit_band(rows[n - 1])]
+    return bands[0] if len(bands) == 1 else None
+
+
+def field_unit_cells(rows, header_row, data_start_row):
+    """Physical (row, column) of each field's unit, never forward-fill a gap."""
+    unit_row = aligned_unit_row(rows, header_row, data_start_row)
+    if unit_row:
+        return {i: (unit_row, i) for i, v in enumerate(rows[unit_row - 1]) if _has_cell_content(v)}
+
+    # Some instrument exports put separate result panels side by side.
+    # Require a full set of declarations aligned to repeated Spectrum headers.
+    header = rows[header_row - 1]
+    starts = [i for i, v in enumerate(header) if _header_token(v) in {"spectrum", "меткаспектра"}]
+    if len(starts) < 2:
+        return {}
+    for number in range(header_row - 1, max(0, header_row - 6), -1):
+        row = rows[number - 1]
+        positions = [i for i, v in enumerate(row) if _has_cell_content(v)]
+        if not positions:
+            continue
+        if positions != starts or not all(re.match(r"all results in\s+", row[i].strip(), re.I) for i in starts):
+            return {}
+        return {i: (number, first) for first, last in zip(starts, starts[1:] + [len(header)])
+                for i in range(first, last)}
+    return {}
+
+
+def aligned_unit_column(rows, header_row, header_column, start, end):
+    """Recognize only a labelled unit axis immediately after the field names."""
+    label = _row_value(rows[header_row - 1], header_column)
+    if _header_token(label) not in {"unit", "units", "едизм", "единицы", "единица"}:
+        return None
+    cells = [_row_value(row, header_column) for row in rows[start - 1:end]]
+    return header_column + 1 if _unit_band([None, *cells]) else None
+
+
+def _method_band(row) -> bool:
+    """Grouped method captions are not analyte names or per-field units."""
+    labels = [v.strip() for v in row if v and v.strip()]
+    return len(labels) >= 2 and all(
+        re.fullmatch(r"(?:XRF|LA-ICP-MS|ICP-MS|ICP-OES|EDS|WDS|EPMA)\s+(?:data\s+)?\([^)]+\)", v, re.I)
+        and _unit_from_text(v) for v in labels
+    )
+
+
+def _unit_context(rows: tuple[tuple[str | None, ...], ...], header_row: int) -> dict[str, Any] | None:
+    # A previous table, a citation naming several units or a set of aligned
+    # per-field labels must never become a single default for the whole block.
+    for number in range(header_row - 1, max(0, header_row - 6), -1):
+        values = [v.strip() for v in rows[number - 1] if v and v.strip()]
+        if not values:
+            continue
+        header_start = next((i for i, v in enumerate(rows[header_row - 1]) if _has_cell_content(v)), 0)
+        if len(values) != 1 or not _has_cell_content(_row_value(rows[number - 1], header_start)):
+            return None
+        text = values[0]
+        label = re.sub(r"^(?:all results in\s+|units?\s*:\s*)", "", text, flags=re.I)
+        unit = standalone_unit(label)
         if unit:
             return {"unit": unit, "row_number": number, "text": text[:240]}
+        return None
     return None
 
 
@@ -301,6 +443,19 @@ def candidate_blocks(sheet: SheetInspection) -> list[dict[str, Any]]:
         data_start = _next_nonempty_row(sheet.rows, header_row + 1, boundary)
         if data_start is None:
             continue
+        # A grouped method caption may follow a citation and a rock-group
+        # caption. Skip only a text-only, single-cell preamble ending in that
+        # explicit band, never infer that a unit spans neighbouring columns.
+        for number in range(data_start, min(data_start + 4, boundary)):
+            row = sheet.rows[number - 1]
+            if _method_band(row) or (number == data_start and _unit_band(row)):
+                following = _next_nonempty_row(sheet.rows, number + 1, boundary)
+                if following is not None:
+                    data_start = following
+                break
+            values = [v for v in row if _has_cell_content(v)]
+            if len(values) > 1 or any(_number(v) is not None or v.startswith("<") for v in values):
+                break
         data_end = _last_nonempty_row(sheet.rows, data_start, boundary - 1)
         blocks.append({
             "block_id": f"{sheet.name}:{header_row}",
@@ -311,6 +466,54 @@ def candidate_blocks(sheet: SheetInspection) -> list[dict[str, Any]]:
             "unit_context": _unit_context(sheet.rows, header_row),
         })
     return blocks
+
+
+def _read_worksheet(stream, shared):
+    """Stream rows. Excel can style 1,048,576 rows even for small exports."""
+    rows: list[list[str | None]] = []
+    hidden_rows: list[int] = []
+    uncached_formula_cells: list[str] = []
+    sheet_data = None
+    sheet_data_tag, row_tag = f"{{{XLSX_MAIN}}}sheetData", f"{{{XLSX_MAIN}}}row"
+    row_number = 0
+    events = ET.iterparse(stream, events=("start", "end"))
+    for event, row in events:
+        if row.tag == sheet_data_tag:
+            sheet_data = row if event == "start" else None
+            continue
+        if event != "end" or row.tag != row_tag or sheet_data is None:
+            continue
+        # Release completed row elements, but retain sibling metadata
+        # (merged ranges, drawings) before and after the sheet data.
+        sheet_data.clear()
+        row_number = int(row.get("r") or row_number + 1)
+        if row.get("hidden") in {"1", "true"}:
+            hidden_rows.append(row_number)
+        # A style-only cell has no child nodes. Even empty <is>, <v> and
+        # uncached <f> are data-bearing markup and must not be discarded.
+        if not any(len(cell) for cell in row):
+            continue
+        # Materialize blank positions only if another real row follows.
+        while len(rows) < row_number - 1:
+            rows.append([])
+        cells: list[str | None] = []
+        for cell in row.findall("x:c", NS):
+            index = _column_index(cell.attrib.get("r", "A1"))
+            while len(cells) <= index:
+                cells.append(None)
+            value_node = cell.find("x:v", NS)
+            value = value_node.text if value_node is not None else None
+            cell_type = cell.attrib.get("t")
+            if cell_type == "inlineStr":
+                inline = cell.find("x:is", NS)
+                value = "".join(inline.itertext()) if inline is not None else None
+            elif cell_type == "s" and value is not None:
+                value = shared[int(value)]
+            if cell.find("x:f", NS) is not None and value is None:
+                uncached_formula_cells.append(cell.attrib.get("r", ""))
+            cells[index] = value
+        rows.append(cells)
+    return events.root, rows, hidden_rows, uncached_formula_cells
 
 
 def _read_xlsx(path: Path | io.BytesIO) -> tuple[SheetInspection, ...]:
@@ -340,42 +543,17 @@ def _read_xlsx(path: Path | io.BytesIO) -> tuple[SheetInspection, ...]:
                 raise ImportCommandError("SOURCE_UNREADABLE", "Worksheet relationship is missing.")
             sheet_path = "xl/" + target if not target.startswith("xl/") else target
             try:
-                root = ET.fromstring(archive.read(sheet_path))
+                with archive.open(sheet_path) as stream:
+                    root, rows, hidden_rows, uncached_formula_cells = _read_worksheet(stream, shared)
             except (KeyError, ET.ParseError) as exc:
                 raise ImportCommandError("SOURCE_UNREADABLE", "Worksheet XML is invalid.") from exc
-            rows: list[list[str | None]] = []
             warnings: list[dict[str, Any]] = []
             if root.find('x:drawing', NS) is not None or root.find('x:legacyDrawing', NS) is not None:
                 warnings.append({'code': 'EMBEDDED_DRAWINGS_NOT_PREVIEWED', 'sheet_name': sheet.attrib['name'],
                                  'workbook_embedded_media_count': embedded_media_count})
-            hidden_rows: list[int] = []
-            uncached_formula_cells: list[str] = []
             merged_ranges = [item.attrib.get("ref") for item in root.findall("x:mergeCells/x:mergeCell", NS)]
             if merged_ranges:
                 warnings.append({"code": "MERGED_HEADERS", "sheet_name": sheet.attrib["name"], "ranges": merged_ranges})
-            for row in root.findall("x:sheetData/x:row", NS):
-                row_number = int(row.attrib.get("r", len(rows) + 1))
-                while len(rows) < row_number - 1:
-                    rows.append([])
-                if row.attrib.get("hidden") in {"1", "true"}:
-                    hidden_rows.append(row_number)
-                cells: list[str | None] = []
-                for cell in row.findall("x:c", NS):
-                    index = _column_index(cell.attrib.get("r", "A1"))
-                    while len(cells) <= index:
-                        cells.append(None)
-                    value_node = cell.find("x:v", NS)
-                    value = value_node.text if value_node is not None else None
-                    cell_type = cell.attrib.get("t")
-                    if cell_type == "inlineStr":
-                        inline = cell.find("x:is", NS)
-                        value = "".join(inline.itertext()) if inline is not None else None
-                    elif cell_type == "s" and value is not None:
-                        value = shared[int(value)]
-                    if cell.find("x:f", NS) is not None and value is None:
-                        uncached_formula_cells.append(cell.attrib.get("r", ""))
-                    cells[index] = value
-                rows.append(cells)
             if hidden_rows:
                 warnings.append({"code": "HIDDEN_ROWS", "sheet_name": sheet.attrib["name"], "row_numbers": hidden_rows})
             if uncached_formula_cells:
@@ -545,17 +723,27 @@ def recipe_sheet_layout(sheet: SheetInspection, sections: list[dict[str, Any]]) 
     """Physical structure that must match before rebinding a saved recipe."""
     header_rows = set(sheet.header_rows)
     transposed_headers = []
+    unit_bands = []
     for section in sections:
         if section["sheet_name"] != sheet.name:
             continue
         if section.get("orientation") == "columns_are_analyses":
             column = section.get("header_column", 1) - 1
+            unit_column = aligned_unit_column(
+                sheet.rows, section["header_row"], column + 1, section["data_start_row"], section["data_end_row"]
+            ) if section["header_row"] <= len(sheet.rows) else None
+            if unit_column is not None:
+                unit_bands.append([_row_value(r, unit_column - 1)
+                                   for r in sheet.rows[section["data_start_row"] - 1:section["data_end_row"]]])
             transposed_headers.append([
                 row[column] if column < len(row) else None
                 for row in sheet.rows[section["data_start_row"] - 1:section["data_end_row"]]
             ])
         else:
             header_rows.add(section["header_row"])
+            if section["header_row"] <= len(sheet.rows):
+                cells = field_unit_cells(sheet.rows, section["header_row"], section["data_start_row"])
+                unit_bands.extend((row, col, sheet.rows[row - 1][col]) for row, col in sorted(set(cells.values())))
     return {
         "extent": (len(sheet.rows), max((len(row) for row in sheet.rows), default=0)),
         "blocks": candidate_blocks(sheet),
@@ -565,6 +753,7 @@ def recipe_sheet_layout(sheet: SheetInspection, sections: list[dict[str, Any]]) 
             for number in sorted(header_rows)
         ],
         "transposed_headers": transposed_headers,
+        "unit_bands": unit_bands,
         "warnings": sheet.warnings,
     }
 
@@ -643,9 +832,12 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
             seen.add((axis, index))
             source_header = mapping.get("source_header")
             observed = _observed_header(sheet, section, mapping)
-            if observed != source_header:
-                raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source header differs from recipe.", {"expected": source_header, "observed": observed})
             role = mapping.get("target_role")
+            # Automatic recipes use null for unnamed, ignored fields. XLSX can
+            # encode the same empty header as an explicit zero-length string.
+            ignored_empty_header = role == "ignore" and observed in (None, "") and source_header in (None, "")
+            if observed != source_header and not ignored_empty_header:
+                raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source header differs from recipe.", {"expected": source_header, "observed": observed})
             if role not in ROLE_SEMANTICS:
                 raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Recipe mapping role is unknown.", {"role": role})
             semantics = mapping.get("measurement_semantics")
@@ -694,7 +886,13 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
     return {"source_fingerprint": inspection.fingerprint, "sections": normalized_sections, "warnings": []}
 
 
-BELOW_DETECTION_MARKERS = frozenset({"<dl", "<dl>", "bdl", "b.d."})
+BELOW_DETECTION_MARKERS = frozenset({"<dl", "<dl>", "bdl", "b.d.", "<mdl", "<по", "belowlod", "below lod"})
+
+
+def is_below_detection_marker(token: str) -> bool:
+    """Match complete markers only; keep the original spelling on measurement records."""
+    value = token.strip().lower()
+    return value in BELOW_DETECTION_MARKERS or bool(re.fullmatch(r"<\s+(?:mdl|по)", value))
 
 
 def _qualifier(token: str | None) -> tuple[str | None, float | None]:
@@ -708,7 +906,7 @@ def _qualifier(token: str | None) -> tuple[str | None, float | None]:
         mantissa = re.split(r"[eE]", numeric_token, maxsplit=1)[0]
         underflow = limit == 0 and any(char in "123456789" for char in mantissa)
         return "below_detection_limit", limit if math.isfinite(limit) and not underflow else None
-    if token.strip().lower() in BELOW_DETECTION_MARKERS:
+    if is_below_detection_marker(token):
         return "below_detection_limit", None
     return None, None
 
@@ -844,6 +1042,17 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
         values = [_row_value(sheet.rows[_mapping_index(item)], column_index) for item in mappings]
         if not _has_cell_content(axis_value) and not any(_has_cell_content(value) for value in values):
             continue
+        # A blank-axis column repeating three or more physical field labels
+        # and nothing else is a mirrored legend, not an anonymous analysis.
+        if not _has_cell_content(axis_value):
+            field_column = int(section.get("header_column", 1)) - 1
+            populated = [row for row in sheet.rows[section["data_start_row"] - 1:section["data_end_row"]]
+                         if _has_cell_content(_row_value(row, column_index))]
+            if len(populated) >= 3 and all(
+                _row_value(row, field_column) == _row_value(row, column_index)
+                and recognize_analyte(row[column_index])["automatic"] for row in populated
+            ):
+                continue
         identity_values: list[str] = []
         if section.get("analysis_axis_role", "Analysis") != "Ignore":
             identity_values.append(str(axis_value or ""))

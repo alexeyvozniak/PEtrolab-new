@@ -10,7 +10,7 @@ import re
 from typing import Any
 
 from .analyte_dictionary import REPORTED_INDICES, REPORTED_INDEX_UNITS
-from .import_preview import SourceInspection, create_import_plan, semantic_fingerprint
+from .import_preview import SourceInspection, create_import_plan, semantic_fingerprint, _unit_band, _method_band
 
 
 CLEAN_TABLE_VERSION = "1.0"
@@ -214,6 +214,9 @@ def classify_clean_table(inspection: SourceInspection, *, on_clean_plan=None) ->
             reasons.append({"code": "CLEAN_TABLE_NO_DATA_ROWS", "sheet_name": sheet.name})
             continue
 
+        if _unit_band(sheet.rows[1]) or _method_band(sheet.rows[1]):
+            reasons.append({"code": "CLEAN_TABLE_EXTRA_HEADER", "sheet_name": sheet.name, "row_number": 2})
+            continue
         used_columns = _used_columns(sheet.rows, end_row)
         header = sheet.rows[0] if sheet.rows else ()
         if not used_columns:

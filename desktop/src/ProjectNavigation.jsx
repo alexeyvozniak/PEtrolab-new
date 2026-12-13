@@ -9,7 +9,7 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" }) : "";
 }
 
-export function ProjectOverview({ load, project, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask }) {
+export function ProjectOverview({ load, project, projectOpenError, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [editingTasks, setEditingTasks] = useState(false);
@@ -41,6 +41,19 @@ export function ProjectOverview({ load, project, workspace, selectionCount, busy
     } finally {
       setSavingTask(false);
     }
+  }
+  if (projectOpenError) {
+    return <section className="project-navigation overview-navigation">
+      <main>
+        <h2>Не удалось открыть проект</h2>
+        {projectOpenError.path && <p className="project-fingerprint">{projectOpenError.path}</p>}
+        <p role="alert">{projectOpenError.message}</p>
+        <p>Импорт недоступен. Откройте другой проект PetroLab (.sqlite) в отдельном окне.</p>
+        <button className="primary-button" type="button" onClick={onOpenProject} disabled={busy}>
+          Открыть существующий проект
+        </button>
+      </main>
+    </section>;
   }
   const events = [
     ...imports.map((item) => ({ ...item, key: item.import_batch_id, time: item.applied_at, kind: "import" })),
