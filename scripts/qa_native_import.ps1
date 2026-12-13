@@ -92,17 +92,12 @@ if ($Action -eq 'File') {
         $buffer = New-Object System.Text.StringBuilder 32768
         [void][PetroLabCapture]::ReadText($handle, 0x000D, [IntPtr]$buffer.Capacity, $buffer)
         if ($buffer.ToString() -ne $Value) { throw 'Save As did not retain the requested file name' }
-        $invoke = $null
-        if ($open.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
-            $invoke.Invoke()
-        } elseif ($open.Current.NativeWindowHandle) {
-            [void][PetroLabCapture]::PostMessage([IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-        } else { throw 'Save As button unavailable' }
-        for ($attempt = 0; $attempt -lt 30; $attempt++) {
-            if (Test-Path -LiteralPath $Value -PathType Leaf) { return }
-            Start-Sleep -Milliseconds 100
-        }
-        throw 'Save As accepted the name but did not create the file within three seconds'
+        # As for Open, post the click without blocking the automation process
+        # on a modal shell dialog. The caller verifies the resulting file.
+        if (-not $open.Current.NativeWindowHandle -or -not [PetroLabCapture]::PostMessage(
+            [IntPtr]$open.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero
+        )) { throw 'Save As button unavailable' }
+        return
     }
     if (-not $open.Current.NativeWindowHandle -or -not $edit.Current.NativeWindowHandle) { throw 'File dialog controls are not ready' }
     [void][PetroLabCapture]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value)
