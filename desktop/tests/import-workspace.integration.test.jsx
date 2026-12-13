@@ -1651,6 +1651,9 @@ test("publication links preserve search marks and support journal undo", async (
   await screen.findByRole("heading", { name: "Сегодня в проекте" });
   await user.click(await enabledButton("Поиск"));
   await user.click(await screen.findByLabelText("Отметить B1"));
+  const filters = screen.getByLabelText("Условия поиска");
+  expect(filters.contains(await enabledButton("Журнал связей"))).toBe(false);
+  expect(filters.querySelectorAll("button")).toHaveLength(0);
   await user.click(await enabledButton("Привязать публикацию"));
   await user.click(await enabledButton("Новая запись"));
   await user.type(screen.getByLabelText("Название статьи"), "Пироксены");

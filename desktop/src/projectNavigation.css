@@ -52,8 +52,10 @@
 .project-search-form.project-search-phrase { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 10px; }
 .project-search-form label { min-width: 0; display: grid; gap: 5px; font-size: 12px; }
 .project-search-form input { width: 100%; min-width: 0; height: 38px; padding: 6px 9px; border: 1px solid #aabdaf; border-radius: 7px; color: inherit; }
-.project-search-chips, .project-search-page { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 10px; }
-.project-search-chips .outline-button, .project-search-table .outline-button { min-height: 28px; font-size: 11px; padding: 4px 8px; }
+.project-search-actions, .project-search-chips, .project-search-page { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 10px; }
+.project-search-actions .project-search-chips { margin: 0; min-width: 0; }
+.project-search-actions .project-search-chips:empty { display: none; }
+.project-search-actions .outline-button, .project-search-chips .outline-button, .project-search-table .outline-button { min-height: 28px; font-size: 11px; padding: 4px 8px; }
 .search-marked-actions { padding: 9px; border: 1px solid #cadbd0; border-radius: 8px; }
 .search-marking { position: relative; width: fit-content; margin-top: 8px; }
 .search-marking > summary { width: fit-content; padding: 5px 8px; border: 1px solid #cadbd0; border-radius: 6px; cursor: pointer; font-size: 12px; }

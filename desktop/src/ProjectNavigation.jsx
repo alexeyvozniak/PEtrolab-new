@@ -348,18 +348,20 @@ export function ProjectSearch({ seed, queryProject, queryAnalysisIds, interpretP
         </label>)}
         <button className="primary-button" disabled={locked}><MagnifyingGlass size={17} /> Найти</button>
       </form>
-      <div className="project-search-chips" aria-label="Условия поиска">
+      <div className="project-search-actions">
         {publicationCommand && <button className="outline-button" disabled={locked}
           onClick={() => setLinkDialog({ journal: true })}>Журнал связей</button>}
-        {publicationFilter && <button className="outline-button" disabled={locked}
-          onClick={() => remove("source_id")}>Публикация · {citation(publicationFilter)} <X size={12}/></button>}
-        {applied.sample_id && <button type="button" className="outline-button" onClick={() => remove("sample_id")} disabled={locked}>
-          Образец: {seed?.sample_label || applied.sample_id} <X size={12} />
-        </button>}
-        {Object.entries(SEARCH_FIELDS).filter(([key]) => applied[key]).map(([key, label]) =>
-          <button type="button" className="outline-button" key={key} onClick={() => remove(key)} disabled={locked}>
-            {label}: {applied[key]} <X size={12} />
-          </button>)}
+        <div className="project-search-chips" role="group" aria-label="Условия поиска">
+          {publicationFilter && <button className="outline-button" disabled={locked}
+            onClick={() => remove("source_id")}>Публикация · {citation(publicationFilter)} <X size={12}/></button>}
+          {applied.sample_id && <button type="button" className="outline-button" onClick={() => remove("sample_id")} disabled={locked}>
+            Образец: {seed?.sample_label || applied.sample_id} <X size={12} />
+          </button>}
+          {Object.entries(SEARCH_FIELDS).filter(([key]) => applied[key]).map(([key, label]) =>
+            <button type="button" className="outline-button" key={key} onClick={() => remove(key)} disabled={locked}>
+              {label}: {applied[key]} <X size={12} />
+            </button>)}
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       {(pending || result) && <p role="status">{pending ? "Ищу анализы…" : `Найдено анализов: ${result.total}. Отмечено: ${marked.length}. В отборе: ${selectionCount}.${markedHidden ? ` Скрыто на графиках из отмеченных: ${markedHidden}.` : ""}`}</p>}
