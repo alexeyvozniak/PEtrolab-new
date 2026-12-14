@@ -781,6 +781,55 @@ class NdjsonServiceTests(unittest.TestCase):
             self.assertEqual(changed["views"], [saved])
             self.assertNotEqual(changed["data_universe_fingerprint"], saved["data_universe_fingerprint"])
 
+    @unittest.skipUnless(sys.platform == "win32", "Confirmed Excel edits require Windows file locking")
+    def test_selection_export_distinguishes_confirmed_zero_from_conflicting_draft(self):
+        import csv
+        from openpyxl import Workbook
+        from petrolab.desktop_workflow import suggest_import_recipe
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "project.sqlite"
+            source = root / "values.xlsx"
+            workbook = Workbook()
+            workbook.active.append(["Analysis", "MgO (wt.%)"])
+            workbook.active.append(["A", 1])
+            workbook.active.append(["B", 2])
+            workbook.save(source)
+
+            def call(command, **payload):
+                response = handle_request({"protocol_version": PROTOCOL_VERSION, "request_id": str(uuid.uuid4()),
+                    "command": command, "payload": {"project_database_path": str(database), **payload}})
+                self.assertIn("result", response)
+                return response["result"]
+
+            call("import.plan.apply", source_path=str(source), recipe=suggest_import_recipe(source)["recipe"])
+            a, b = call("project.analyses.list")["analyses"]
+
+            def change(row, token):
+                draft = call("edit_draft.save", measurement_id=row["measurement_list"][0]["measurement_id"], new_value=token)
+                return call("edit_draft.commit", draft_id=draft["id"], actor="QA", reason="Known reference")
+
+            zero = change(a, "0")
+            self.assertTrue(zero["applied"])
+            self.assertFalse(change(b, "77")["applied"])
+            before = database.read_bytes()
+            for selection in ([b], [b, a]):
+                output = root / f"export-{len(selection)}.csv"
+                call("analysis.selection.export_csv", analysis_ids=[row["analysis_id"] for row in selection],
+                     output_path=str(output))
+                with output.open(encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream))
+                self.assertEqual([row["analysis_id"] for row in rows], [row["analysis_id"] for row in selection])
+                self.assertEqual(rows[0]["raw_token"], "2")
+                for key in ("corrected_token", "corrected_value_status", "correction_operation_id", "corrected_source_sha256"):
+                    self.assertEqual(rows[0][key], "")
+                if len(selection) == 2:
+                    self.assertEqual((rows[1]["raw_token"], rows[1]["corrected_token"]), ("1", "0"))
+                    self.assertEqual(rows[1]["corrected_value_status"], "numeric")
+                    self.assertEqual(rows[1]["correction_operation_id"], zero["operation"]["id"])
+            self.assertEqual(database.read_bytes(), before)
+
     def test_selection_export_keeps_exact_ids_raw_cells_and_source_fingerprints(self) -> None:
         from hashlib import sha256
         from openpyxl import load_workbook
