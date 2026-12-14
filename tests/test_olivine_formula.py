@@ -1,4 +1,5 @@
 from contextlib import closing
+from hashlib import sha256
 import csv
 from io import StringIO
 import json
@@ -12,6 +13,8 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from openpyxl import load_workbook
 
 from petrolab.desktop_workflow import suggest_import_recipe
 from petrolab.edit_drafts import commit_edit_draft, save_edit_draft
@@ -98,7 +101,28 @@ class OlivineFormulaTests(unittest.TestCase):
                 self.assertEqual(magnesium["method_version"], OLIVINE["version"])
                 original, = [row for row in measured if row["measurement_id"] == measurements["MgO"]]
                 self.assertEqual((original["unit"], original["raw_token"]), ("wt.%", "47.971"))
+            def exported_mg(name):
+                for ext in ("csv", "xlsx"):
+                    output = path / f"{name}.{ext}"
+                    result = call(f"analysis.selection.export_{ext}", analysis_ids=[analysis_id], output_path=str(output))
+                    self.assertIn("result", result)
+                    if ext == "csv":
+                        rows = list(csv.DictReader(StringIO(output.read_text(encoding="utf-8-sig"))))
+                    else:
+                        with closing(load_workbook(output, read_only=True)) as book:
+                            values = iter(book["Measurements"].values)
+                            header = next(values)
+                            rows = [dict(zip(header, row)) for row in values]
+                    self.assertEqual(len(rows), len(measurements))
+                    self.assertFalse(any(r["correction_operation_id"] for r in rows if r["canonical_field"] != "MgO"))
+                    mg, = (r for r in rows if r["canonical_field"] == "MgO")
+                    self.assertEqual((mg["measurement_id"], mg["raw_token"]), (measurements["MgO"], "47.971"))
+                    yield mg
+
             draft = save_edit_draft(database, measurements["MgO"], "46.5")
+            for row in exported_mg("draft"):
+                self.assertFalse(row["correction_operation_id"])
+                self.assertFalse(row["corrected_token"])
             self.assertEqual(call("formula.run.open", run_id=old["id"])["result"]["status"], "current")
             if os.name != "nt":
                 # Protected XLSX writes are deliberately Windows-only; keep all
@@ -115,6 +139,11 @@ class OlivineFormulaTests(unittest.TestCase):
             corrected = magnesium_input()
             self.assertEqual(corrected["raw_token"], initial["raw_token"])
             self.assertTrue(corrected["correction"]["operation_id"])
+            for row in exported_mg("committed"):
+                self.assertEqual(row["corrected_token"], "46.5")
+                self.assertEqual(row["corrected_value_status"], "numeric")
+                self.assertEqual(row["correction_operation_id"], corrected["correction"]["operation_id"])
+                self.assertEqual(row["corrected_source_sha256"], sha256(source.read_bytes()).hexdigest())
             self.assertEqual(stale["stale_reasons"], ["inputs_changed"])
             rejected_path = path / "stale.zip"
             with self.assertRaises(ImportCommandError) as reject:

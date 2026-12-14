@@ -907,7 +907,36 @@ assert.deepEqual(serviceRequest("formula.runs.list", { ...editProject, analysis_
   .map(({ id }) => id), [secondOlivine.id, firstOlivine.id]);
 assert.equal(magnesium.raw_token, "47.971");
 assert.deepEqual(serviceRequest("project.analyses.list", editProject).analyses, editBefore);
-const olivineEvidence = { oldRunId: firstOlivine.id, newRunId: secondOlivine.id, measurementId: magnesium.measurement_id,
+const correctionExports = {};
+for (const format of ["csv", "xlsx"]) {
+  const output = join(workspace, "confirmed-selection." + format);
+  serviceRequest("analysis.selection.export_" + format, {
+    ...editProject, analysis_ids: [olivine.analysis_id], output_path: output,
+  });
+  const row = JSON.parse(python(`
+import csv, json, sys
+from openpyxl import load_workbook
+if sys.argv[1].endswith(".csv"):
+    with open(sys.argv[1], encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+else:
+    book = load_workbook(sys.argv[1], read_only=True)
+    values = iter(book["Measurements"].values)
+    header = next(values)
+    rows = [dict(zip(header, row)) for row in values]
+    book.close()
+corrected, = [r for r in rows if r["correction_operation_id"]]
+print(json.dumps(corrected))
+`, output));
+  assert.equal(row.measurement_id, magnesium.measurement_id);
+  assert.equal(row.raw_token, "47.971");
+  assert.equal(row.corrected_token, "46.5");
+  assert.equal(row.corrected_value_status, "numeric");
+  assert.equal(row.corrected_source_sha256, sha256(await readFile(editableBook)));
+  correctionExports[format] = { operationId: row.correction_operation_id, sha256: sha256(await readFile(output)) };
+}
+assert.equal(correctionExports.csv.operationId, correctionExports.xlsx.operationId);
+const olivineEvidence = { correctionExports, oldRunId: firstOlivine.id, newRunId: secondOlivine.id, measurementId: magnesium.measurement_id,
   staleReasons: staleOlivine.stale_reasons, oldMgApfu: firstOlivine.result_manifest.apfu.Mg, newMgApfu: secondOlivine.result_manifest.apfu.Mg,
   oldInputFingerprint: firstOlivine.input_fingerprint, newInputFingerprint: secondOlivine.input_fingerprint };
 const editDraft = {

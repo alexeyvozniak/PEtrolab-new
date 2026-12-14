@@ -16,16 +16,43 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.writer.excel import ExcelWriter
 
-from .import_preview import ImportCommandError
+from .import_preview import ImportCommandError, value_status
 
 
-def _append_projection(workbook, name, cursor):
+def _confirmed_edits(connection, selected, parameters):
+    edits = {}
+    for measurement_id, entry in connection.execute(selected + """
+            SELECT d.measurement_id, j.entry_json
+            FROM edit_draft d JOIN operation_journal j ON j.edit_draft_id = d.id
+            JOIN measurement m ON m.measurement_id = d.measurement_id
+            JOIN selected ON selected.analysis_id = m.analysis_id
+            WHERE json_extract(j.entry_json, '$.action') = 'commit_edit_draft'
+              AND json_extract(j.entry_json, '$.state') = 'applied'
+              AND json_extract(j.entry_json, '$.parameters.phase') = 'completed'
+            """, parameters):
+        if measurement_id in edits:
+            raise ImportCommandError("EXPORT_AMBIGUOUS_CORRECTION",
+                                     "Для измерения найдено несколько подтверждённых поправок.")
+        operation = json.loads(entry)
+        change = operation["parameters"]
+        token = change["change"]["new_value"]
+        edits[measurement_id] = (token, value_status(token), operation["id"], change["after_sha256"])
+    return edits
+
+
+def _append_projection(workbook, name, cursor, *, edits=None):
     sheet = workbook.create_sheet(name)
-    sheet.append([column[0] for column in cursor.description])
+    headers = [column[0] for column in cursor.description]
+    if edits is not None:
+        measurement_index = headers.index("measurement_id")
+        headers.extend(["corrected_token", "corrected_value_status", "correction_operation_id", "corrected_source_sha256"])
+    sheet.append(headers)
     sheet.freeze_panes = "A2"
     for row_number, row in enumerate(cursor, start=2):
         if row_number > 1_048_576:
             raise ImportCommandError("EXPORT_XLSX_LIMIT", f"Превышен предел строк XLSX на листе {name}.")
+        if edits is not None and row[measurement_index] in edits:
+            row = (*row, *edits[row[measurement_index]])
         for column_number, value in enumerate(row, start=1):
             if isinstance(value, str):
                 if len(value.encode("utf-16-le")) > 65_534 or ILLEGAL_CHARACTERS_RE.search(value):
@@ -82,7 +109,7 @@ def _selection_workbook(database_path, analysis_ids):
                        m.measurement_set, m.method, m.reported_fe_form, m.fe_handling
                 FROM selected JOIN measurement m USING (analysis_id)
                 ORDER BY selected.position, m.source_column_index, m.rowid
-            """, parameters))
+            """, parameters), edits=_confirmed_edits(connection, selected, parameters))
             _append_projection(workbook, "Source metadata", connection.execute(selected + """
                 SELECT m.analysis_id, m.canonical_field, m.raw_token, m.source_header, m.source_row_number,
                        m.source_column_index, m.source_cell
