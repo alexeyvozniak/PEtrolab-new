@@ -1,0 +1,54 @@
+{
+  "archiveProducedBy": "PetroLab_0.1.8_x64_en-US.msi",
+  "archiveSha256": "1b4cfe1048bd61934a7afb612b408a3df6fa3195a5315cac6f0f1916a2a82ce4",
+  "candidateInstaller": {
+    "commit": "018ba8e261bab7a9f66f0103396e805ac44f15f9",
+    "run_id": "50477927558",
+    "sha256": "8c2e02253af23eaea751c4ee6dcf60c9ae491e2ab8b83dedd88071e788c2ee3c",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "attempt": "1",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi"
+  },
+  "snapshotId": "e4c4a568-6082-4c15-94f2-fd3a84c71ab5",
+  "visibleAnalysisIdsPerPanel": [
+    [
+      "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+      "e6d7f8d9-954e-4090-a814-6b22c5875084"
+    ],
+    [
+      "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+      "e6d7f8d9-954e-4090-a814-6b22c5875084"
+    ]
+  ],
+  "restoredSelectionIds": [
+    "e6d7f8d9-954e-4090-a814-6b22c5875084",
+    "f64ac712-298c-4301-9ae1-05f3a77694a6"
+  ],
+  "previousDatabaseSHA256": "b09b92abbc8cc892be8ce72b2260c24490c11186d96d56dcd8d38e65bec77efb",
+  "previousVersion": "0.1.9",
+  "schemaMigrationLastEntries": [
+    25,
+    28
+  ],
+  "identicalRowsInOriginalColumns": {
+    "analysis": 4,
+    "measurement": 12,
+    "source_file": 2,
+    "source_row_provenance": 12,
+    "source_cell_provenance": 12,
+    "workspace_snapshot": 1,
+    "plot_specification": 1,
+    "table_view": 1,
+    "import_batch": 2
+  },
+  "matchingSourceSHA256": [
+    "a0ddf1b06e1de29866fffa55d0318d6ef1043978b8dca26d01f09a51d6471655",
+    "fcd064b94f6148dc2759b88f88de6534d50a76b2ea5ca71799d37dc91244b8f1"
+  ],
+  "integrityCheck": "ok",
+  "foreignKeyViolations": 0,
+  "matchingStarts": 2
+}
