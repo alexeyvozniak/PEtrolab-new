@@ -1,65 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PetroLab 2 · Независимая проверка</title>
+<title>Снято с приёмки · PetroLab 2 · Независимая проверка</title>
 <style>
 *{box-sizing:border-box}body{max-width:860px;margin:auto;padding:28px 4%;font:17px/1.5 system-ui;background:#f6f7f3;color:#19352e}h1{line-height:1.15}h2{font-size:20px;margin-top:0}section{border:1px solid #d6e0d9;background:white;border-radius:12px;padding:20px;margin:18px 0}fieldset{border:0;border-top:1px solid #d6e0d9;margin:18px 0;padding:16px 0 0;min-width:0}label{display:block;margin:10px 0}input,textarea,button,select{font:inherit;max-width:100%;padding:8px;border:1px solid #93aca1;border-radius:6px;color:inherit}textarea,input[type=text]{width:100%}button{background:#1c624c;color:white;border:0;padding:12px 20px;cursor:pointer}button:disabled{opacity:.55;cursor:default}code{overflow-wrap:anywhere;font-size:14px}a{color:#17624d}output{display:block;font-weight:600;margin-top:8px}small{color:#51665c}p{margin:8px 0}strong{color:#154936}
 </style>
-<small>PetroLab 2 · Windows x64 · 1.0.0 · Кандидат</small>
-<h1>Проверка перед выпуском</h1>
-<p>Работайте на копии проекта. Нужные учебные файлы доступны в <a href="PetroLab-Guide.html" target="_blank">практикуме</a>. Эта страница работает локально. Она не устанавливает программу и не отправляет отчёт.</p>
-<section><h2>Проверьте установщик до запуска</h2>
-<p>Сборка <code>018ba8e261bab7a9f66f0103396e805ac44f15f9</code><br>SHA-256 установщика <code id="expected">8c2e02253af23eaea751c4ee6dcf60c9ae491e2ab8b83dedd88071e788c2ee3c</code></p>
-<label>Выберите файл .msi из комплекта <input id="file" type="file" accept=".msi"></label>
-<output id="result">Файл ещё не проверен.</output><p>Если сумма не совпадает, остановитесь. Проверка сверяет файл с комплектом. Она не подтверждает личность издателя.</p></section>
-<section><h2>Проверьте результат каждого действия</h2>
-<div id="checks"></div></section>
-<section><h2>Решение проверяющего</h2>
-<label>Ваше имя или инициалы <input id="person" type="text"></label>
-<label>Windows, разрешение и масштаб экрана <input id="system" type="text" placeholder="Например, Windows 11, 1920 × 1080, 125%"></label>
-<label>Где возникла проблема и что получилось <textarea id="notes" rows="4" placeholder="Укажите номер шага. Не включайте частные данные."></textarea></label>
-<label>Моё решение <select id="decision"><option>Проверка не завершена</option><option>Остановить выпуск</option><option>Маршрут пройден, выпуск поддерживаю</option></select></label>
-<output id="notice"></output>
-<button id="save">Скачать текстовый отчёт</button>
-<p><small>Сохраните отчёт перед закрытием страницы. Если вы обнаружили потерю данных, неправильную связь или недоступную команду, выберите «Остановить выпуск».</small></p></section>
-<script>
-const $=id=>document.getElementById(id);
-const steps=[
-["Обучение","После сверки файла установите PetroLab. На копии проекта запишите число анализов. Откройте и закройте «Обучение». Число не изменилось."],
-["Импорт","В «Быстром старте» сохраните учебный CSV, затем выберите его в «Импорте». Сохраните импорт один раз. Добавилось ровно два анализа. У UI-2 литий записан как <0.5 ppm."],
-["График","Отметьте UI-1 и UI-2 в «Анализах». Откройте «Диаграммы отбора». В бинарной диаграмме выберите SiO₂ по X, MgO по Y. Значения точек в мас.% равны (40,1 и 20,2) и (39,8 и 19,7)."],
-["SVG и повторный запуск","Выгрузите панель в SVG и откройте файл. Проверьте обе точки и подписи осей. Перезапустите PetroLab, откройте тот же проект и обучение. Обе строки на месте, дубликатов нет."],
-["Титанистые гранаты","По упражнению 10 импортируйте MCO4.csv и проверьте все четыре строки по Droop. Для первых двух ожидаются Fe²⁺ ≈ 0,247 и Fe³⁺ ≈ 1,105. Для Censored и Outside не должно быть принятых формул."],
-["Перенос","По упражнению 18 сохраните полный архив и восстановите его в новый каталог. Сверьте число анализов, обе формулы и исходные таблицы с копией до переноса."]
-];
-let actual="",generation=0;
-for(const [i,[name,body]] of steps.entries()){
- const f=document.createElement("fieldset"),t=document.createElement("strong"),p=document.createElement("p"),s=document.createElement("select");
- t.textContent=(i+1)+". "+name;p.textContent=body;s.setAttribute("aria-label",name);
- for(const label of ["Не проверено","Совпало","Расхождение"])s.add(new Option(label));
- f.append(t,p,s);$("checks").append(f);
-}
-function answers(){return Array.from($("checks").querySelectorAll("select"),s=>s.value)}
-function allowed(){return actual===$("expected").textContent && answers().every(x=>x==="Совпало") && $("person").value.trim()!=="" && $("system").value.trim()!==""}
-function refresh(){
- const blocked=$("decision").selectedIndex===2&&!allowed();
- $("save").disabled=blocked;
- $("notice").textContent=blocked?"Для положительного решения сверьте MSI, отметьте все шаги и заполните имя и сведения о системе.":"";
-}
-document.addEventListener("input",refresh);
-$("file").onchange=async()=>{
- const token=++generation; actual="";refresh();
- const f=$("file").files[0];$("result").textContent=f?"Проверяю…":"Файл ещё не проверен.";if(!f)return;
- try{
- const digest=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());
- if(token!==generation)return;
- actual=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
- $("result").textContent=actual===$("expected").textContent?"Контрольная сумма совпала.":"Файл отличается. Не запускайте его.";
- }catch(e){if(token===generation)$("result").textContent="Не удалось проверить файл. Откройте страницу в Edge или Chrome."}
- refresh();
-};
-$("save").onclick=()=>{
- refresh();if($("save").disabled)return;
- const results=answers();
- const lines=["PetroLab 2 · 018ba8e261bab7a9f66f0103396e805ac44f15f9",new Date().toISOString(),"Ожидался SHA-256 "+$("expected").textContent,"Получен SHA-256 "+(actual||"не проверен"),$("person").value,$("system").value,...steps.map(([name],i)=>name+" — "+results[i]),$("notes").value,$("decision").value];
- const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"}));link.download="PetroLab-018ba8e-review.txt";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-};
-</script></html>
+<small>PetroLab 2 · Windows x64 · 1.0.0 · 018ba8e</small>
+<h1>Сборка снята с приёмки. Ошибка выбора соседней точки.</h1><p>Для новой проверки потребуется другой установщик. Проверьте прежние отборы по таблице до расчётов и экспорта.</p><a href="https://github.com/alexeyvozniak/PEtrolab-new/pull/149">Исправление AT-07</a></html>
