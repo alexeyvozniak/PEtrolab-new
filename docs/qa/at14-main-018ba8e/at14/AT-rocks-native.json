@@ -1,0 +1,16 @@
+{
+  "samples": [
+    "0127cbde-1dcc-46c3-83a4-a3a062ec8a52",
+    "18757650-1ea2-4327-8bbb-ce291d4f46f9"
+  ],
+  "selected": [
+    "e68a7384-b039-4bb2-b7f3-a93db3dfa037",
+    "22dd36e2-9a21-4dc0-8b7b-b92c0a6bd31d"
+  ],
+  "excluded": [
+    "728bcf66-8e6c-40a4-90f0-eda09c49b457",
+    "7b3599ca-1d4e-4b59-8237-c76dd19c4e1e"
+  ],
+  "measuredMgO": 0,
+  "unchangedSampleRecords": true
+}

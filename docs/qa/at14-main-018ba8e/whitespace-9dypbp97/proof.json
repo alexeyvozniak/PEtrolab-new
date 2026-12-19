@@ -1,0 +1,47 @@
+{
+  "cells": {
+    "D2": {
+      "numeric_value": 0.0,
+      "raw_token": "0",
+      "value_status": "numeric",
+      "detection_limit": null
+    },
+    "E2": {
+      "numeric_value": null,
+      "raw_token": null,
+      "value_status": "missing",
+      "detection_limit": null
+    },
+    "F2": {
+      "numeric_value": null,
+      "raw_token": "<0.01",
+      "value_status": "below_detection_limit",
+      "detection_limit": 0.01
+    }
+  },
+  "source": "2f11324334f04f99607b4fa2afe87e8d3e19bfd8a75e4c2087decc5962186c19",
+  "ids": {
+    "2": "0f54b9c3-77f6-4da2-b5dc-702921ca5fe0",
+    "3": "386f49be-5f52-4e48-a034-3799d7471c83",
+    "4": "a5f2f0cf-8055-453e-a51f-e8fe50f89a94",
+    "5": "5b08195e-118a-4ff6-87ae-599faf4cffef",
+    "6": "09e978b2-5f2b-4580-b2e7-efde147552a2",
+    "7": "e0fe283c-99ff-4386-9bcb-7e138bc6cb66",
+    "8": "d044e8b5-dfeb-4657-a1d3-6d976975783e",
+    "9": "6cf50103-628a-429d-a9b3-b8947b29417c",
+    "10": "9845fd5d-e8fa-4100-a267-1e6c7e96aa38",
+    "13": "bf311307-af56-4a2c-8a40-1434cc540994",
+    "14": "0e28c05a-5868-4f11-a249-2dbf86b68b41",
+    "15": "dbadb9d0-99be-4a10-9a85-d4f0356d0f71",
+    "16": "c3be4930-ed28-457b-ae50-5b99b66cb6af",
+    "17": "fd859261-64a0-412b-89f4-a16e277a2105",
+    "20": "5e29f76f-d5eb-477d-9b2d-6dfbcae76df9",
+    "21": "edc64842-095e-45fa-8415-202f7436b285",
+    "22": "897d20e1-ac66-4d91-b682-2e7e53172d14",
+    "23": "b0bb2ef7-d373-44e6-b8ab-1ab525eda472",
+    "24": "cae807ee-5e59-451f-ab58-c6092b812745",
+    "25": "2e03e89f-3eb6-43ce-8cc5-6b2d6ceef711",
+    "26": "3a3a80aa-1587-42a1-976c-cc6a8eee27a4",
+    "27": "9b7dbc60-cadd-41c9-9a97-f86dcdf5885c"
+  }
+}

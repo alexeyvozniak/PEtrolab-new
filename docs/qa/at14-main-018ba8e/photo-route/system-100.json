@@ -1,0 +1,52 @@
+{
+  "system": {
+    "maximized": false,
+    "screens": [
+      {
+        "width": 1920,
+        "primary": true,
+        "height": 1080,
+        "workArea": {
+          "left": 0,
+          "right": 1920,
+          "bottom": 1032,
+          "top": 0
+        }
+      }
+    ],
+    "fitsWorkArea": true,
+    "scalePercent": 100,
+    "window": {
+      "left": 239,
+      "right": 1681,
+      "bottom": 1021,
+      "top": 12
+    },
+    "dpi": 96
+  },
+  "ui": {
+    "width": 1440,
+    "height": 977,
+    "ratio": 1,
+    "docWidth": 1425,
+    "buttons": [
+      {
+        "label": "Добавить диаграмму",
+        "right": 1179.171875,
+        "bottom": 135,
+        "disabled": false
+      },
+      {
+        "label": "Выгрузить раскладку",
+        "right": 1405,
+        "bottom": 135,
+        "disabled": false
+      }
+    ]
+  },
+  "ids": [
+    "64e55c9e-6bca-4ebd-9726-3685a1a2ef16",
+    "badc9b0b-06df-446f-b35f-d1299033a1c5"
+  ],
+  "initial": "78b59ec0658c3dd0df5c3cd6003b5a6cedcb6b3405fa52fffa54f41a70b4d784"
+}

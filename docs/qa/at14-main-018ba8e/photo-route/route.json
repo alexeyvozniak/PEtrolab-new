@@ -1,0 +1,13 @@
+{
+  "point": "0dd622ab-482d-4641-9e7b-d7679a241f9f",
+  "expected": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+  "marker": {
+    "id": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+    "label": "Выбрать точку A1 · K-17",
+    "title": "A1 · K-17 · second.csv · 39 / 19"
+  },
+  "photo": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+  "svg": "A1-93f06bc0.svg",
+  "hash": "6b69114bfd78e41a5af47f2754ab8c0b51b0b9cbf364845cbac7222a1fb7b77d",
+  "reopened": true
+}

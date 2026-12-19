@@ -1,0 +1,152 @@
+{
+  "build": {
+    "commit": "018ba8e261bab7a9f66f0103396e805ac44f15f9",
+    "run_id": "50477927558",
+    "sha256": "8c2e02253af23eaea751c4ee6dcf60c9ae491e2ab8b83dedd88071e788c2ee3c",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "attempt": "1",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi"
+  },
+  "desktop": "654e0134708db105f52ddaa2a2a2d2fb76887064477284c67bf18847ce39e8d2",
+  "service": "885db99993e77004a2f3d95e6b90ae1e17561fee20857bc555a372a211ec8396",
+  "tests": {
+    "tour": {
+      "exit": 0,
+      "seconds": 16.6,
+      "log": "tour.log"
+    },
+    "queue": {
+      "exit": 0,
+      "seconds": 21.8,
+      "log": "queue.log"
+    },
+    "sample-groups": {
+      "exit": 0,
+      "seconds": 16.4,
+      "log": "sample-groups.log"
+    },
+    "page-groups": {
+      "exit": 0,
+      "seconds": 22.4,
+      "log": "page-groups.log"
+    },
+    "mica": {
+      "exit": 0,
+      "seconds": 14.3,
+      "log": "mica.log"
+    },
+    "mica-check": {
+      "exit": 0,
+      "seconds": 0.8,
+      "log": "mica-check.log"
+    },
+    "garnet": {
+      "exit": 0,
+      "seconds": 25.0,
+      "log": "garnet.log"
+    },
+    "spectra": {
+      "exit": 0,
+      "seconds": 17.3,
+      "log": "spectra.log"
+    },
+    "spectra-check": {
+      "exit": 0,
+      "seconds": 1.1,
+      "log": "spectra-check.log"
+    },
+    "iso-seed": {
+      "exit": 0,
+      "seconds": 3.6,
+      "log": "iso-seed.log"
+    },
+    "isotopes": {
+      "exit": 0,
+      "seconds": 14.2,
+      "log": "isotopes.log"
+    },
+    "photo-seed": {
+      "exit": 0,
+      "seconds": 7.9,
+      "log": "photo-seed.log"
+    },
+    "photo": {
+      "exit": 0,
+      "seconds": 13.6,
+      "log": "photo.log"
+    },
+    "snapshot": {
+      "exit": 0,
+      "seconds": 0.3,
+      "log": "snapshot.log"
+    },
+    "visibility": {
+      "exit": 0,
+      "seconds": 9.5,
+      "log": "visibility.log"
+    },
+    "verify-photo": {
+      "exit": 0,
+      "seconds": 0.3,
+      "log": "verify-photo.log"
+    },
+    "archive": {
+      "exit": 0,
+      "seconds": 13.4,
+      "log": "archive.log"
+    },
+    "formula": {
+      "exit": 0,
+      "seconds": 8.2,
+      "log": "formula.log"
+    },
+    "edit-export": {
+      "exit": 0,
+      "seconds": 8.9,
+      "log": "edit-export.log"
+    },
+    "verify-export": {
+      "exit": 0,
+      "seconds": 0.8,
+      "log": "verify-export.log"
+    },
+    "archive-dialog": {
+      "exit": 0,
+      "seconds": 9.6,
+      "log": "archive-dialog.log"
+    },
+    "compact": {
+      "exit": 0,
+      "seconds": 21.4,
+      "log": "compact.log"
+    },
+    "large-0": {
+      "exit": 0,
+      "seconds": 76.7,
+      "log": "large-0.log"
+    },
+    "large-0-verify": {
+      "exit": 0,
+      "seconds": 9.0,
+      "log": "large-0-verify.log"
+    },
+    "large-1": {
+      "exit": 0,
+      "seconds": 76.9,
+      "log": "large-1.log"
+    },
+    "large-1-verify": {
+      "exit": 0,
+      "seconds": 8.7,
+      "log": "large-1-verify.log"
+    },
+    "styled-rows": {
+      "exit": 0,
+      "seconds": 33.7,
+      "log": "styled-rows.log"
+    }
+  }
+}

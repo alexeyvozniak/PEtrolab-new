@@ -1,0 +1,154 @@
+{
+  "unchangedTables": {
+    "schema_migration": "bd07f6798f532805eea1a094c65469c063b4789bd88960873baf360fffa3f8f3",
+    "project_meta": "863db19a0920862220070426cba4c0bece33ce251cf8e730a70a68e7d4e0e92f",
+    "source_file": "6fb794dc735b252952d8d4acbecd5f69ccc5a4f0667882df41cfea046fcfe15e",
+    "import_recipe_revision": "9e3217526277bf5e9bb577b633455f2adc0a5c1f2306077703e28d139180fcc5",
+    "import_batch": "5086dd148f3af3cb57b9a60acd2e63fca6ee76b9c6721da41bef6a9540d97e0e",
+    "analysis": "b5f7317b6ec416c71df42e7024a3b1805801c7d4905d472bb02329d068e30c41",
+    "sample": "0278a57f06d852c693850847e251c7490331eec2e78593488067733ec6094162",
+    "thin_section": "6e621ffbd7ac3223a6aa2f07d3639f5460280b3d07d73847e106809156bcd7e7",
+    "analytical_point": "bb8062b62416bfa492382ca26ddb087cd7b230ca5046747940618612d3ed14ca",
+    "analytical_point_analysis": "90d594d90516e28d0f52a12f321cbcdf4c95c68221356a1245db4779f36add72",
+    "media_import_batch": "72fbbd1a11f7946f0bdb3abb5d3f48640fac5bc866b7c389b729dba0e64c663c",
+    "spatial_annotation": "6d715a2d8b7d38335bf26cceaf222be22898734a00bdc026669efea891de1ce4",
+    "analytical_point_annotation": "5c13a708c13f9f69f8ad421c1592a897524ce701f9b499628b3b343f3f06ba35",
+    "import_batch_retraction": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "analysis_source_metadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "measurement": "408cca9b16688e3de5765d71644c9a8671af6730c83d2015473a1b3e83e38ced",
+    "source_row_provenance": "fd43390fd16edeaaff8722e2aba913a153d6d151e9a03bf26538d6e97ad8e05e",
+    "source_cell_provenance": "eb69e00b5c0587ebfd18d61813104997350177f76f3b8d0c50ebc11c4b632f86",
+    "analysis_import_semantics": "bdb75496e6684a58db0867f83e7d4af54c667cb0e873dab16e544076db9d39c8",
+    "project_analyte_alias": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "project_identity": "7d8618209172f257c99bff54387873428f87e0f0f0bc3565685186b6126fdf86",
+    "work_group": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "work_group_analysis": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "table_view": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "edit_draft": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "plot_specification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sample_context": "7b1a218483fcc86d23426d499fae7bd4d3f2c81445cbec8b0a6df296ed625e0a",
+    "sample_note": "0f6c81c3c8312b5d1dd1859150496274b65df94fada01f574196f7d87d62eb29",
+    "calculation_run": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "work_group_calculation_origin": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "workspace_snapshot": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "analysis_template": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "media_link": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "media_import_draft": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "media_asset": "fd03408caeea2f11bdec62503b57ff6bf9405d4266d4bc8e13a86460612ab7dd",
+    "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "analysis_generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "project_work_plan_task": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "project_plot_colors": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "project_plot_presets": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "publication_source": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "analysis_publication": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "rock_type": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "rock_type_revision": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "rock_assignment_revision": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "analysis_domain_revision": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "rock_cohort_origin": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "unchangedFiles": {
+    "first.csv": "23df4f2c53a5859ffc5c4385a3bf0659e4f6f0d2fba2986e82db1ddddcb7e8fb",
+    "second.csv": "36ee5229481fd81bb1659f166f5ba647b11d39c8d527718d368ef55dbe1f70a4",
+    "sources\\2e9431a3-0e6b-4ba1-8fcb-0facd37277b6.csv": "36ee5229481fd81bb1659f166f5ba647b11d39c8d527718d368ef55dbe1f70a4",
+    "sources\\49e34460-cf21-4c52-a3f5-b1f80c7a2f9b.csv": "23df4f2c53a5859ffc5c4385a3bf0659e4f6f0d2fba2986e82db1ddddcb7e8fb",
+    "media\\40127200-d3aa-4414-ba0d-de9a6bf5f2ee.png": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+    "media\\b70e1608-b642-40b4-8d07-b9f741889a35.png": "9b991177597fb7e0bb60f0f3d116e449c8e35cc93d2f1c77e9156268b29238f4",
+    "thin-section-test.png": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e"
+  },
+  "addedOperations": [
+    {
+      "id": "4329da68-aad0-46a9-b6a8-c700ffce4428",
+      "project_id": "fdcf7ab1-5ca6-471c-84eb-64d0f55fd2f4",
+      "action": "hide_plot_points",
+      "category": "view_only",
+      "scope": [
+        {
+          "entity_type": "analysis",
+          "entity_id": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+          "expected_revision": null,
+          "result_revision": null
+        }
+      ],
+      "parameters": {
+        "analysis_ids": [
+          "badc9b0b-06df-446f-b35f-d1299033a1c5"
+        ],
+        "hidden": true,
+        "session_id": "95a571b6-5d19-438b-a749-e8e6ef574928"
+      },
+      "reversible": true,
+      "inverse_action": {
+        "action": "restore_plot_points",
+        "parameters": {
+          "analysis_ids": [
+            "badc9b0b-06df-446f-b35f-d1299033a1c5"
+          ]
+        }
+      },
+      "state": "applied",
+      "actor": "\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0439 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c",
+      "created_at": "2026-12-19T11:24:10Z"
+    },
+    {
+      "id": "3caadb69-307a-4c7d-838f-139613aeecf4",
+      "project_id": "fdcf7ab1-5ca6-471c-84eb-64d0f55fd2f4",
+      "action": "restore_plot_points",
+      "category": "view_only",
+      "scope": [
+        {
+          "entity_type": "analysis",
+          "entity_id": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+          "expected_revision": null,
+          "result_revision": null
+        }
+      ],
+      "parameters": {
+        "analysis_ids": [
+          "badc9b0b-06df-446f-b35f-d1299033a1c5"
+        ],
+        "hidden": false,
+        "session_id": "95a571b6-5d19-438b-a749-e8e6ef574928"
+      },
+      "reversible": true,
+      "inverse_action": {
+        "action": "hide_plot_points",
+        "parameters": {
+          "analysis_ids": [
+            "badc9b0b-06df-446f-b35f-d1299033a1c5"
+          ]
+        }
+      },
+      "state": "applied",
+      "actor": "\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0439 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c",
+      "created_at": "2026-12-19T11:24:11Z"
+    }
+  ],
+  "route": {
+    "point": "0dd622ab-482d-4641-9e7b-d7679a241f9f",
+    "expected": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+    "marker": {
+      "id": "badc9b0b-06df-446f-b35f-d1299033a1c5",
+      "label": "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0442\u043e\u0447\u043a\u0443 A1 \u00b7 K-17",
+      "title": "A1 \u00b7 K-17 \u00b7 second.csv \u00b7 39 / 19"
+    },
+    "photo": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+    "svg": "A1-93f06bc0.svg",
+    "hash": "6b69114bfd78e41a5af47f2754ab8c0b51b0b9cbf364845cbac7222a1fb7b77d",
+    "reopened": true
+  },
+  "visibility": {
+    "before": [
+      "64e55c9e-6bca-4ebd-9726-3685a1a2ef16",
+      "badc9b0b-06df-446f-b35f-d1299033a1c5"
+    ],
+    "hidden": [
+      "64e55c9e-6bca-4ebd-9726-3685a1a2ef16"
+    ],
+    "restored": [
+      "64e55c9e-6bca-4ebd-9726-3685a1a2ef16",
+      "badc9b0b-06df-446f-b35f-d1299033a1c5"
+    ]
+  }
+}
