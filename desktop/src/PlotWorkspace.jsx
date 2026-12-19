@@ -294,6 +294,19 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
     return { x: view.x + (event.clientX - bounds.left) * view.width / bounds.width,
       y: view.y + (event.clientY - bounds.top) * view.height / bounds.height };
   };
+  const nearestMarkerId = ({ x, y }) => {
+    let distance = Math.max(7 * view.width / VIEW.width, (isPattern ? 2.5 : 3.5) * pointStyle.size_scale);
+    let id;
+    for (const point of visibleMarkers) {
+      const current = Math.hypot(px(point.u) - x, py(point.v) - y);
+      // At equal distances the last marker is painted on top.
+      if (current <= distance) {
+        distance = current;
+        id = markerId(point);
+      }
+    }
+    return id;
+  };
   const start = (event) => {
     setHover(null);
     if (event.button === 1 || (event.button === 0 && space.current)) {
@@ -352,8 +365,7 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
         else if (!modifier) onSelect([], "replace");
         return;
       }
-      const hit = visibleMarkers.findLast((point) => Math.hypot(px(point.u) - last.x, py(point.v) - last.y) <= Math.max(7 * view.width / VIEW.width, (isPattern ? 2.5 : 3.5) * pointStyle.size_scale));
-      const id = markerId(hit) || pressedMarkerId;
+      const id = pressedMarkerId ?? nearestMarkerId(last);
       if (id) onSelect([id], modifier);
       else if (!modifier) onSelect([], "replace");
       return;
@@ -398,8 +410,7 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
     onDoubleClick={(event) => {
       if (isHistogram || selectionModifier(event)) return;
       const last = position(event);
-      const hit = visibleMarkers.findLast(point => Math.hypot(px(point.u) - last.x, py(point.v) - last.y) <= Math.max(7 * view.width / VIEW.width, (isPattern ? 2.5 : 3.5) * pointStyle.size_scale));
-      const id = markerId(hit) || inputMarkerId(event.target);
+      const id = inputMarkerId(event.target) ?? nearestMarkerId(last);
       if (id) onOpenAnalysis?.(id);
       else setView(FULL_VIEW);
     }}
