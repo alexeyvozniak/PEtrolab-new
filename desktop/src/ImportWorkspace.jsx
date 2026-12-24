@@ -52,6 +52,7 @@ function warningLabel(item) {
     UNMAPPED_FIELD_REQUIRES_REVIEW: "Нужно выбрать роль поля",
     MERGED_HEADERS: "Объединённые ячейки в заголовке",
     HIDDEN_ROWS: "В исходнике есть скрытые строки",
+    FORMULA_IN_MEASURED_FIELD: item.message || "Формула в поле измерений. Проверьте диапазон и роль поля.",
     FORMULA_WITHOUT_CACHED_VALUE: "Формула не имеет сохранённого значения",
     DUPLICATE_CANDIDATES: "Возможные совпадения Analysis",
     TRANSPOSED_TABLE_LIKELY: "Проверь ориентацию анализов",

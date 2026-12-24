@@ -63,6 +63,7 @@ class SheetInspection:
     rows: tuple[tuple[str | None, ...], ...]
     header_rows: tuple[int, ...]
     warnings: tuple[dict[str, Any], ...] = ()
+    cached_formula_cells: frozenset[str] = frozenset()
 
     def projection(self) -> dict[str, Any]:
         return {
@@ -512,6 +513,7 @@ def _read_worksheet(stream, shared):
     rows: list[list[str | None]] = []
     hidden_rows: list[int] = []
     uncached_formula_cells: list[str] = []
+    cached_formula_cells: set[str] = set()
     sheet_data = None
     sheet_data_tag, row_tag = f"{{{XLSX_MAIN}}}sheetData", f"{{{XLSX_MAIN}}}row"
     row_number = 0
@@ -548,11 +550,15 @@ def _read_worksheet(stream, shared):
                 value = "".join(inline.itertext()) if inline is not None else None
             elif cell_type == "s" and value is not None:
                 value = shared[int(value)]
-            if cell.find("x:f", NS) is not None and value is None:
-                uncached_formula_cells.append(cell.attrib.get("r", ""))
+            if cell.find("x:f", NS) is not None:
+                address = f"{_column_letters(index)}{row_number}"
+                if value is None:
+                    uncached_formula_cells.append(address)
+                else:
+                    cached_formula_cells.add(address)
             cells[index] = value
         rows.append(cells)
-    return events.root, rows, hidden_rows, uncached_formula_cells
+    return events.root, rows, hidden_rows, uncached_formula_cells, frozenset(cached_formula_cells)
 
 
 def _read_xlsx(path: Path | io.BytesIO) -> tuple[SheetInspection, ...]:
@@ -583,7 +589,7 @@ def _read_xlsx(path: Path | io.BytesIO) -> tuple[SheetInspection, ...]:
             sheet_path = "xl/" + target if not target.startswith("xl/") else target
             try:
                 with archive.open(sheet_path) as stream:
-                    root, rows, hidden_rows, uncached_formula_cells = _read_worksheet(stream, shared)
+                    root, rows, hidden_rows, uncached_formula_cells, cached_formula_cells = _read_worksheet(stream, shared)
             except (KeyError, ET.ParseError) as exc:
                 raise ImportCommandError("SOURCE_UNREADABLE", "Worksheet XML is invalid.") from exc
             warnings: list[dict[str, Any]] = []
@@ -597,7 +603,7 @@ def _read_xlsx(path: Path | io.BytesIO) -> tuple[SheetInspection, ...]:
                 warnings.append({"code": "HIDDEN_ROWS", "sheet_name": sheet.attrib["name"], "row_numbers": hidden_rows})
             if uncached_formula_cells:
                 warnings.append({"code": "FORMULA_WITHOUT_CACHED_VALUE", "sheet_name": sheet.attrib["name"], "cells": uncached_formula_cells})
-            inspections.append(SheetInspection(sheet.attrib["name"], tuple(tuple(row) for row in rows), _header_candidates(rows), tuple(warnings)))
+            inspections.append(SheetInspection(sheet.attrib["name"], tuple(tuple(row) for row in rows), _header_candidates(rows), tuple(warnings), cached_formula_cells))
         return tuple(inspections)
 
 
@@ -1174,6 +1180,36 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
     return result
 
 
+def _formula_issues(inspection, recipe, entries):
+    """Report the first cached formula per measured field after range exclusions."""
+    formulas = {s.name: s.cached_formula_cells for s in inspection.sheets if s.cached_formula_cells}
+    if not formulas:
+        return
+    measured = {
+        (section["block_id"], _mapping_index(mapping))
+        for section in recipe["sections"] if section.get("enabled", True)
+        for mapping in section["mappings"]
+        if mapping["target_role"] == "measurement" and mapping["measurement_semantics"] == "measured"
+    }
+    for record in entries:
+        cells = formulas.get(record["sheet_name"])
+        if not cells:
+            continue
+        for item in record["measurements"]:
+            key = record["block_id"], item["source_column_index"]
+            if key not in measured or item["source_cell"] not in cells:
+                continue
+            measured.remove(key)
+            yield {
+                "code": "FORMULA_IN_MEASURED_FIELD", "severity": "error", "blocking": True,
+                "sheet_name": record["sheet_name"], "block_id": record["block_id"],
+                "source_header": item["source_header"], "source_cell": item["source_cell"],
+                "row_number": item["physical_source_row_number"],
+                "source_column_index": item["physical_source_column_index"],
+                "message": f"В ячейке {item['source_cell']} формула. Уточните диапазон или измените роль поля.",
+            }
+
+
 def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> dict[str, Any]:
     validation = validate_recipe(inspection, recipe)
     issues = []
@@ -1198,6 +1234,7 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
         })
     from .semantic_import import interpret_records
     entries = interpret_records(inspection, recipe, entries)
+    issues.extend(_formula_issues(inspection, recipe, entries))
     counts_by_block: dict[str, list[int]] = {}
     for record in entries:
         counts = counts_by_block.setdefault(record['block_id'], [0, 0])

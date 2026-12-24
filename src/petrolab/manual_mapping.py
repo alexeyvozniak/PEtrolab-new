@@ -134,6 +134,8 @@ def _apply_mapping_decision(revised: dict[str, Any], decision: dict[str, Any]) -
                 raise ImportCommandError("UNKNOWN_UNIT", "Укажите шкалу индекса ratio или mol%.",
                                          {"block_id": block_id, "header": source_header, "unit": unit})
             field, semantics = index, "source_derived"
+        elif unit == "epsilon":
+            semantics = "source_derived"
         selected_unit = unit
     elif target == "Metadata":
         field, selected_unit = str(decision.get('canonical_field') or '').strip(), None

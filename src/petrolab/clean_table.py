@@ -140,7 +140,7 @@ def _mapping(column: int, header: str) -> tuple[dict[str, Any] | None, str | Non
             "target_role": "measurement",
             "canonical_field": field,
             "unit": unit,
-            "measurement_semantics": "source_derived" if field_token in SOURCE_DERIVED_FIELDS else "measured",
+            "measurement_semantics": "source_derived" if field_token in SOURCE_DERIVED_FIELDS or unit == "epsilon" else "measured",
         }, None)
 
     return None, "UNRECOGNIZED_CLEAN_FIELD"
