@@ -1,0 +1,21 @@
+{
+  "service_sha256": "3a31f4403ba54191e73597c1251ffe6471f5f75cb9193e301b25f70bcba598f7",
+  "isotopes": {
+    "rows": 3000,
+    "columns": 3,
+    "measurements": 9000,
+    "metadata": 0,
+    "source_sha256": "2ec283044194a5cb668f9b3d19a615b99a3979053ed7e5c8525825789b99a952",
+    "initial_blocking_issues": 0,
+    "source_unchanged": true
+  },
+  "wide": {
+    "rows": 240,
+    "columns": 109,
+    "measurements": 960,
+    "metadata": 24480,
+    "source_sha256": "d59ab80b7e2a362c5e920c8489132e89487543b1647d358f94bbc07a76ec93e2",
+    "initial_blocking_issues": 206,
+    "source_unchanged": true
+  }
+}
