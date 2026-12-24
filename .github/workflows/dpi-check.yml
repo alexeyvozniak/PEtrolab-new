@@ -1,0 +1,51 @@
+name: Validate d993bb3 Windows DPI
+on:
+  push:
+    branches: [codex/at15-d993bb3]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50488314621
+          name: PetroLab-Windows-verified-MSI-d993bb3ec8259e2eb5b9c9601e987c9f92b3023b
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.0_x64_en-US.msi
+          if ((Get-FileHash $msi.FullName).Hash -ne '35bc71a9dc79c61c7e0abd5d21c411326c85af6a3e6068eae7062b3817c838d1') {throw 'Unexpected MSI'}
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-d993bb3\photo-route" >> $env:GITHUB_ENV
+      - name: Seed isolated project
+        run: |
+          python -m pip install pillow
+          python scripts/at15-runner/seed.py
+      - name: Measure window at native system DPI
+        run: ./scripts/at15-runner/scale.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dpi-windows
+          path: |
+            build/main-d993bb3/photo-route/system-*.json
+            build/main-d993bb3/photo-route/system-*.png
+            build/main-d993bb3/photo-route/dpi-failure.png
