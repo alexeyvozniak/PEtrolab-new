@@ -1,0 +1,151 @@
+{
+  "installer": {
+    "attempt": "1",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "35bc71a9dc79c61c7e0abd5d21c411326c85af6a3e6068eae7062b3817c838d1",
+    "commit": "d993bb3ec8259e2eb5b9c9601e987c9f92b3023b",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "run_id": "50488314621"
+  },
+  "steps": [
+    {
+      "label": "initial",
+      "visible": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ]
+    },
+    {
+      "label": "shown",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ]
+    },
+    {
+      "label": "hidden",
+      "visible": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ]
+    },
+    {
+      "label": "restored",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ]
+    },
+    {
+      "label": "replace",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ]
+    },
+    {
+      "label": "shift",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ]
+    },
+    {
+      "label": "ctrl-on",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ]
+    },
+    {
+      "label": "ctrl-off",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ]
+    },
+    {
+      "label": "alt",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ]
+    },
+    {
+      "label": "rectangle",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "e6d7f8d9-954e-4090-a814-6b22c5875084"
+      ]
+    },
+    {
+      "label": "lasso",
+      "visible": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89",
+        "d3b314d7-7d20-4e5b-8ba3-9b330a6d5788",
+        "e6d7f8d9-954e-4090-a814-6b22c5875084",
+        "f64ac712-298c-4301-9ae1-05f3a77694a6"
+      ],
+      "selected": [
+        "67983c2c-9dc9-4e35-8b12-ca15bada1c89"
+      ]
+    }
+  ]
+}
