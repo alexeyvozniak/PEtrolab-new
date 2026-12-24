@@ -1,0 +1,32 @@
+{
+  "source": "mica+Chl_all_zond.xlsx",
+  "sha256": "81c6978d9893da92f4fe9e32f651ca05c2a170339c8040e2da96e8bbecf1745b",
+  "explicit_test_unit": "wt.%",
+  "analysis_ids_by_row": {
+    "2": "db53fd1f-8bea-48bb-8083-5342a2e90147",
+    "3": "fa92fee8-3ed6-4a34-843d-9aa1f5155d38",
+    "4": "243a13b8-0658-4a3c-8fb4-7bfaec728335",
+    "5": "3bca0a59-b39a-4b2f-bc58-562d60e4e88e",
+    "6": "9ba6aa5b-45ea-4443-899f-2f863a854c77",
+    "7": "1c685860-4fd0-4058-862d-c61646f7bac6",
+    "8": "572116dc-be9a-4c4f-85fb-ba172901942f",
+    "9": "856339b9-b245-4ab8-bc18-f477c7ee44b4",
+    "10": "2edd9a39-f1ac-4f06-84fd-688c7efe5e76",
+    "13": "faf67773-43f4-4bf4-a2c9-ce7aa6b3db6c",
+    "14": "5234db81-8d32-4f3a-9554-b0b81ea00366",
+    "15": "8798295a-566b-48e9-bccd-e39b75158ade",
+    "16": "dfbe81ed-f8e3-43e6-8595-e57dd2b8c1c3",
+    "17": "711560bc-0c74-49ec-bde6-967804880529",
+    "20": "957360cc-dcd6-4f39-a46a-fa0589e69c50",
+    "21": "ec2636e0-2efe-4b38-8b4d-d70357e59517",
+    "22": "3b71cb04-a485-4373-a7be-0d61bd03d53d",
+    "23": "8b6c6912-1433-42a9-ae1d-518c299da9f6",
+    "24": "a102013f-002b-4dc9-9bee-7d6a0914ca1b",
+    "25": "afcfb302-79ce-4129-88b0-2d79570103a1",
+    "26": "ff25ac90-7552-4bfb-9b88-964a8b5ccd58",
+    "27": "7592c2f3-d6d8-4f1c-b429-f102ef14ad5a"
+  },
+  "cells": 352,
+  "zeros": 37,
+  "missing": 0
+}

@@ -1,0 +1,13 @@
+{
+  "source": "711043767c2da8a59ece544289b42b5cce8e5e3d438fd4ddaae738dc282ece5a",
+  "corrected": "5f7c79505972e2bc7f700a58361050fcd61b50d7f607be12806eded0bd479568",
+  "operation": "f6f35b9f-9aae-4b93-ba97-0648447fe6f1",
+  "analysis": "66421907-7ed8-41f7-99fd-b12c3ea20613",
+  "measurementCount": 10,
+  "originalMgO": 47.971,
+  "correctedMgO": 46.5,
+  "files": {
+    "corrected-8f7d1eb5.xlsx": "63db9775c1a87b00d7fef54b115bb8ba72ad9eef1141da4cc8ecd390d60aff50",
+    "corrected-8f7d1eb5.csv": "54b4d129a8404b64c9ef5799741e5870f77fa420451096deab53874eb9203e86"
+  }
+}

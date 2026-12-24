@@ -1,0 +1,21 @@
+{
+  "installer": {
+    "attempt": "1",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "35bc71a9dc79c61c7e0abd5d21c411326c85af6a3e6068eae7062b3817c838d1",
+    "commit": "d993bb3ec8259e2eb5b9c9601e987c9f92b3023b",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "run_id": "50488314621"
+  },
+  "desktop": "b95126babb09eba1b0d787622f59e75abf901c9b91c171ad9be526213805aecc",
+  "scales": [
+    1.25,
+    1.5
+  ],
+  "clicks": 6,
+  "cards": 2,
+  "viewports": 12
+}

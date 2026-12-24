@@ -1,0 +1,1047 @@
+{
+  "scenarios": [
+    "AT-01",
+    "AT-01 (open an existing project)",
+    "AT-02 (two sheets, ambiguous Fe, censoring, blank and duplicates)",
+    "AT-02 (composition summary)",
+    "AT-03",
+    "AT-04/26 (search phrase and measured composition)",
+    "AT-06",
+    "AT-07",
+    "AT-09",
+    "AT-12 (independent groups and publication)",
+    "AT-17 (zoom, pan and reset)",
+    "AT-20 (linked axis sources and layout)",
+    "AT-27 (SVG text outlines)",
+    "AT-31 (formula after a confirmed measurement correction)",
+    "AT-32",
+    "AT-33 (restore plot and selection)",
+    "AT-37 (domain and visibility actions)"
+  ],
+  "selected": [
+    {
+      "label": "P2",
+      "analysisId": "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8"
+    },
+    {
+      "label": "P6",
+      "analysisId": "efe8c22f-3065-4c54-a76c-8641754be17c"
+    },
+    {
+      "label": "P4",
+      "analysisId": "d984f0f9-abb0-4906-9296-6ed8447c5d3b"
+    },
+    {
+      "label": "P1",
+      "analysisId": "6e974ba7-3f56-4b4e-ac46-0be48cbde79b"
+    },
+    {
+      "label": "P7",
+      "analysisId": "b0785725-b547-4b5c-aff2-ff460310a560"
+    }
+  ],
+  "firstExcel": {
+    "projectId": "172246b9-b65d-4cfa-8111-5ef98b5b6ef9",
+    "ids": [
+      "8616d0f0-696b-4521-a25d-efbb38bfb8c8",
+      "fa8b4837-6800-4f08-86f6-b882e131abaa"
+    ],
+    "picker": true,
+    "projectOverride": false,
+    "legacy11Unchanged": true,
+    "sourceSha256": "e2222b1b91bfdedbccbc8a61ad4a00e570c541efec0778fc944d34969d1a673c"
+  },
+  "installedRocks": {
+    "samples": [
+      "4c23747d-5769-4151-9d1d-ff5b9e56857b",
+      "63420213-6948-4424-b2f3-6516850592df"
+    ],
+    "selected": [
+      "cbb40926-cfa6-4983-8e40-4df7652d00f3",
+      "766a02a6-afbf-4ae0-84e7-3b7d1b0a307a"
+    ],
+    "excluded": [
+      "b9b6016d-615a-4357-914a-985ca178472c",
+      "b977674e-9d00-4090-87b3-eb53b0e94867"
+    ],
+    "measuredMgO": 0,
+    "unchangedSampleRecords": true
+  },
+  "installedTour": {
+    "chapterCount": 9,
+    "excelSteps": 4,
+    "sampleSha256": "105bfa0b7724a049b20c359f41e0e7fe2af487844a442c2070f90d6b46dc4436",
+    "unchangedAnalyses": 7
+  },
+  "workPlanTask": {
+    "id": "c28e77a8-af00-4dc2-9126-634c6edfb153",
+    "title": "Проверить импорт EPMA",
+    "completed": true,
+    "revision": 3
+  },
+  "workGroup": {
+    "id": "78a25abc-aa4a-4000-bc17-95ac4cdf1c79",
+    "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+    "name": "AT-14 рабочая группа",
+    "description": "",
+    "created_by": "QA",
+    "created_at": "2026-12-19T12:55:02Z",
+    "analysis_ids": [
+      "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+      "efe8c22f-3065-4c54-a76c-8641754be17c",
+      "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+      "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+      "b0785725-b547-4b5c-aff2-ff460310a560"
+    ],
+    "revision": 1
+  },
+  "nativeProject": {
+    "currentProjectId": "7f2312cd-159b-44f3-819d-10e2c9038b24",
+    "openedProjectId": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+    "selected": [
+      "P1",
+      "P2",
+      "P4",
+      "P6",
+      "P7"
+    ],
+    "analysisIds": [
+      "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+      "efe8c22f-3065-4c54-a76c-8641754be17c",
+      "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+      "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+      "b0785725-b547-4b5c-aff2-ff460310a560"
+    ],
+    "workGroupId": "78a25abc-aa4a-4000-bc17-95ac4cdf1c79",
+    "originalWindowStillEmpty": true
+  },
+  "plotSpecification": {
+    "id": "e0667747-6a05-4590-b60b-bf2396a02572",
+    "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+    "name": "AT-14 две диаграммы",
+    "input": {
+      "kind": "analysis_snapshot",
+      "analysis_ids": [
+        "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+        "efe8c22f-3065-4c54-a76c-8641754be17c",
+        "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+        "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+        "b0785725-b547-4b5c-aff2-ff460310a560"
+      ]
+    },
+    "panels": [
+      {
+        "axes": [
+          {
+            "field": "Al2O3",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "MgO",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          }
+        ],
+        "id": "b48e0651-3ed4-4b60-a330-ae862ba0f036",
+        "kind": "binary",
+        "title": "Al2O3 / MgO",
+        "normalization": null
+      },
+      {
+        "axes": [
+          {
+            "field": "Al2O3",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "MgO",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "SiO2",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          }
+        ],
+        "id": "16dbfc9a-0e8e-475d-9dba-1bece2e82d30",
+        "kind": "ternary",
+        "title": "Al2O3 / MgO / SiO2",
+        "normalization": "sum_of_three_components"
+      }
+    ],
+    "legend": {
+      "group_by": "source",
+      "entries": [
+        {
+          "value": "ac1f1f86-2a39-488d-a921-0d5c28622e99",
+          "label": "at14-analyses.csv",
+          "color": "#755b36",
+          "symbol": "circle"
+        }
+      ]
+    },
+    "filters": [],
+    "layers": [],
+    "hidden_analysis_ids": [],
+    "hidden_source_ids": [],
+    "created_at": "2026-12-19T12:55:02Z",
+    "updated_at": "2026-12-19T12:55:02Z",
+    "schema_version": 1
+  },
+  "plotZoom": {
+    "full": [
+      "0 0 460 280",
+      "0 0 460 280"
+    ],
+    "zoomed": [
+      "45.95027027027027 27.84925348282178 368 224",
+      "0 0 460 280"
+    ],
+    "panned": [
+      "26.058378378378382 39.784647832602545 368 224",
+      "0 0 460 280"
+    ],
+    "selected": [
+      [
+        "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+        "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+        "b0785725-b547-4b5c-aff2-ff460310a560",
+        "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+        "efe8c22f-3065-4c54-a76c-8641754be17c"
+      ],
+      [
+        "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+        "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+        "b0785725-b547-4b5c-aff2-ff460310a560",
+        "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+        "efe8c22f-3065-4c54-a76c-8641754be17c"
+      ]
+    ]
+  },
+  "journal": {
+    "assign_generation": {
+      "id": "5cf8800a-d5c3-46a5-8629-abdadb22fdef",
+      "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+      "action": "assign_generation",
+      "category": "domain",
+      "scope": [
+        {
+          "entity_type": "analysis",
+          "entity_id": "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+          "expected_revision": 0,
+          "result_revision": 1
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "efe8c22f-3065-4c54-a76c-8641754be17c",
+          "expected_revision": 0,
+          "result_revision": 1
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+          "expected_revision": 0,
+          "result_revision": 1
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+          "expected_revision": 0,
+          "result_revision": 1
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "b0785725-b547-4b5c-aff2-ff460310a560",
+          "expected_revision": 0,
+          "result_revision": 1
+        }
+      ],
+      "parameters": {
+        "generation_id": "5e7ad6bb-3a8a-49fe-95ba-dbd07a3f23a5",
+        "analysis_ids": [
+          "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+          "efe8c22f-3065-4c54-a76c-8641754be17c",
+          "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+          "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+          "b0785725-b547-4b5c-aff2-ff460310a560"
+        ]
+      },
+      "reversible": true,
+      "inverse_action": {
+        "action": "restore_generation",
+        "parameters": {
+          "assignments": [
+            {
+              "analysis_id": "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+              "generation_id": null,
+              "assignment_id": null,
+              "revision": null
+            },
+            {
+              "analysis_id": "efe8c22f-3065-4c54-a76c-8641754be17c",
+              "generation_id": null,
+              "assignment_id": null,
+              "revision": null
+            },
+            {
+              "analysis_id": "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+              "generation_id": null,
+              "assignment_id": null,
+              "revision": null
+            },
+            {
+              "analysis_id": "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+              "generation_id": null,
+              "assignment_id": null,
+              "revision": null
+            },
+            {
+              "analysis_id": "b0785725-b547-4b5c-aff2-ff460310a560",
+              "generation_id": null,
+              "assignment_id": null,
+              "revision": null
+            }
+          ]
+        }
+      },
+      "state": "undone",
+      "actor": "Локальный пользователь",
+      "created_at": "2026-12-19T12:55:02Z"
+    },
+    "hide_plot_points": {
+      "id": "8d3d2556-66e9-4517-8d2f-d256f7066dfe",
+      "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+      "action": "hide_plot_points",
+      "category": "view_only",
+      "scope": [
+        {
+          "entity_type": "analysis",
+          "entity_id": "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+          "expected_revision": null,
+          "result_revision": null
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "efe8c22f-3065-4c54-a76c-8641754be17c",
+          "expected_revision": null,
+          "result_revision": null
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+          "expected_revision": null,
+          "result_revision": null
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+          "expected_revision": null,
+          "result_revision": null
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "b0785725-b547-4b5c-aff2-ff460310a560",
+          "expected_revision": null,
+          "result_revision": null
+        }
+      ],
+      "parameters": {
+        "analysis_ids": [
+          "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+          "efe8c22f-3065-4c54-a76c-8641754be17c",
+          "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+          "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+          "b0785725-b547-4b5c-aff2-ff460310a560"
+        ],
+        "hidden": true,
+        "session_id": "4b1fd203-8f74-4392-a74b-d0cfeb72914b"
+      },
+      "reversible": true,
+      "inverse_action": {
+        "action": "restore_plot_points",
+        "parameters": {
+          "analysis_ids": [
+            "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+            "efe8c22f-3065-4c54-a76c-8641754be17c",
+            "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+            "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+            "b0785725-b547-4b5c-aff2-ff460310a560"
+          ]
+        }
+      },
+      "state": "undone",
+      "actor": "Локальный пользователь",
+      "created_at": "2026-12-19T12:55:01Z"
+    },
+    "unlink_analytical_point": {
+      "id": "5bb55e61-e686-4f0f-8d82-8602559546bf",
+      "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+      "action": "unlink_analytical_point",
+      "category": "domain",
+      "scope": [
+        {
+          "entity_type": "analytical_point",
+          "entity_id": "0d9567b5-7578-4b56-8910-af0e94d1025b",
+          "expected_revision": null,
+          "result_revision": null
+        },
+        {
+          "entity_type": "analysis",
+          "entity_id": "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+          "expected_revision": null,
+          "result_revision": null
+        }
+      ],
+      "parameters": {
+        "analytical_point_id": "0d9567b5-7578-4b56-8910-af0e94d1025b",
+        "analysis_ids": [
+          "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8"
+        ],
+        "link_type": "same_point",
+        "link_created_at": "2026-12-19T12:54:50Z"
+      },
+      "reversible": true,
+      "inverse_action": {
+        "action": "link_analytical_point",
+        "parameters": {
+          "analytical_point_id": "0d9567b5-7578-4b56-8910-af0e94d1025b",
+          "analysis_ids": [
+            "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8"
+          ],
+          "link_type": "same_point",
+          "link_created_at": "2026-12-19T12:54:50Z"
+        }
+      },
+      "state": "undone",
+      "actor": "Локальный пользователь",
+      "created_at": "2026-12-19T12:55:27Z"
+    }
+  },
+  "editDraft": {
+    "conflict": {
+      "draft": {
+        "id": "3473cbf8-066b-4102-99a5-543a63bbff9b",
+        "project_id": "bc692115-0af8-4a32-892a-43bcaf965fb8",
+        "source_id": "98830a9c-41df-4f35-a79a-970e6ca8273d",
+        "source_fingerprint_at_start": "bb8004d3cbe886c8bc845f0ae756a252437fe260a6805d87bf8653516ec35e7d",
+        "changes": [
+          {
+            "analysis_id": "2776409a-2d20-4925-8fa1-c0bd76f04583",
+            "field": "F",
+            "old_value": "4.5",
+            "new_value": "6.5",
+            "unit": "wt.%"
+          }
+        ],
+        "status": "conflict",
+        "created_at": "2026-12-19T12:56:23Z",
+        "updated_at": "2026-12-19T12:56:27Z",
+        "conflict": {
+          "kind": "source_changed",
+          "current_source_fingerprint": "090a06de8b9a579e346842380c61d638b2feb4c3615403aabf1c1312947acfe1",
+          "current_values": [
+            {
+              "analysis_id": "2776409a-2d20-4925-8fa1-c0bd76f04583",
+              "field": "F",
+              "current_value": "99"
+            }
+          ],
+          "detected_at": "2026-12-19T12:56:27Z"
+        }
+      },
+      "external_file_unchanged": true
+    },
+    "confirmed_write": {
+      "draft": {
+        "id": "d74091d6-4a62-4014-a4c6-3c78e364115d",
+        "project_id": "bc692115-0af8-4a32-892a-43bcaf965fb8",
+        "source_id": "2cbef46e-80d2-46e5-b33f-bfe9b13ad140",
+        "source_fingerprint_at_start": "5af0e3c08a2c95030021d712ef94822a6656358bdfebb9db907c2e10fdd16eb0",
+        "changes": [
+          {
+            "analysis_id": "735967d9-f1c5-48db-a053-538d8e0ba2c4",
+            "field": "MgO",
+            "old_value": "47.971",
+            "new_value": "46.5",
+            "unit": "wt.%"
+          }
+        ],
+        "status": "committed",
+        "created_at": "2026-12-19T12:56:27Z",
+        "updated_at": "2026-12-19T12:56:30Z",
+        "conflict": {
+          "kind": "none",
+          "detected_at": null,
+          "current_source_fingerprint": null,
+          "current_values": []
+        }
+      },
+      "backup_sha256": "5af0e3c08a2c95030021d712ef94822a6656358bdfebb9db907c2e10fdd16eb0",
+      "value": 46.5
+    },
+    "imported_measurements_unchanged": true
+  },
+  "calculatedLayout": {
+    "id": "4d6c5e29-7d00-47ea-8b58-99f6cfdf2818",
+    "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+    "name": "AT-07 расчётные оси",
+    "input": {
+      "kind": "analysis_snapshot",
+      "analysis_ids": [
+        "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+        "efe8c22f-3065-4c54-a76c-8641754be17c",
+        "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+        "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+        "b0785725-b547-4b5c-aff2-ff460310a560"
+      ]
+    },
+    "panels": [
+      {
+        "id": "e6740a82-971c-4978-8cd3-fd4bc48fd580",
+        "kind": "binary",
+        "axes": [
+          {
+            "field": "SiO2 + Al2O3",
+            "unit": "wt.%",
+            "measurement_set": null,
+            "method": null,
+            "calculation": {
+              "version": 1,
+              "operation": "sum",
+              "operands": [
+                {
+                  "field": "SiO2",
+                  "unit": "wt.%",
+                  "measurement_set": null,
+                  "method": null
+                },
+                {
+                  "field": "Al2O3",
+                  "unit": "wt.%",
+                  "measurement_set": null,
+                  "method": null
+                }
+              ]
+            },
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "MgO",
+            "unit": "wt.%",
+            "measurement_set": null,
+            "method": null,
+            "scale": "linear",
+            "manual_range": null
+          }
+        ],
+        "title": "SiO2 + Al2O3 / MgO",
+        "normalization": null
+      },
+      {
+        "id": "a2aceafa-1c54-444d-bd73-7dfb66a3b51d",
+        "kind": "ternary",
+        "axes": [
+          {
+            "field": "apfu.Si",
+            "unit": "APFU",
+            "method": null,
+            "measurement_set": null,
+            "formula": {
+              "version": 1,
+              "method_id": "formula.pyroxene.6o",
+              "method_version": "1.0.0",
+              "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+              "run_ids": [
+                "bd2263df-231f-4ad1-81e4-237bd59b9618"
+              ]
+            },
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "apfu.Mg",
+            "unit": "APFU",
+            "method": null,
+            "measurement_set": null,
+            "formula": {
+              "version": 1,
+              "method_id": "formula.pyroxene.6o",
+              "method_version": "1.0.0",
+              "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+              "run_ids": [
+                "bd2263df-231f-4ad1-81e4-237bd59b9618"
+              ]
+            },
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "apfu.Al",
+            "unit": "APFU",
+            "method": null,
+            "measurement_set": null,
+            "formula": {
+              "version": 1,
+              "method_id": "formula.pyroxene.6o",
+              "method_version": "1.0.0",
+              "method_definition_fingerprint": "b905400324e734d8615ee656294ea836bb10a1adb96211e638955f4881ff401c",
+              "run_ids": [
+                "bd2263df-231f-4ad1-81e4-237bd59b9618"
+              ]
+            },
+            "scale": "linear",
+            "manual_range": null
+          }
+        ],
+        "title": "apfu.Si / apfu.Mg / apfu.Al",
+        "normalization": "sum_of_three_components"
+      }
+    ],
+    "legend": {
+      "group_by": "source",
+      "entries": [
+        {
+          "value": "ac1f1f86-2a39-488d-a921-0d5c28622e99",
+          "label": "at14-analyses.csv",
+          "color": "#527eac",
+          "symbol": "circle"
+        }
+      ]
+    },
+    "filters": [],
+    "layers": [],
+    "hidden_analysis_ids": [],
+    "hidden_source_ids": [],
+    "created_at": "2026-12-19T12:55:23Z",
+    "updated_at": "2026-12-19T12:55:23Z",
+    "schema_version": 1
+  },
+  "groupedLayout": {
+    "id": "e36de5ee-7e93-4e77-b6af-772d2d57aed0",
+    "project_id": "77bd1dac-4773-4aab-8a3c-e4659bfd3f7a",
+    "name": "AT-20 источники осей точки",
+    "input": {
+      "kind": "analytical_point_snapshot",
+      "analytical_point_ids": [
+        "0d9567b5-7578-4b56-8910-af0e94d1025b"
+      ],
+      "analysis_ids": [
+        "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+        "efe8c22f-3065-4c54-a76c-8641754be17c"
+      ]
+    },
+    "panels": [
+      {
+        "axes": [
+          {
+            "field": "SiO2",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          },
+          {
+            "field": "MgO",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%",
+            "scale": "linear",
+            "manual_range": null
+          }
+        ],
+        "id": "3e6ed947-b4a9-4eea-b8a0-f02f4d6e34cb",
+        "kind": "binary",
+        "point_bindings": [
+          {
+            "analytical_point_id": "0d9567b5-7578-4b56-8910-af0e94d1025b",
+            "axis_analysis_ids": [
+              "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+              "efe8c22f-3065-4c54-a76c-8641754be17c"
+            ]
+          }
+        ],
+        "title": "SiO2 / MgO",
+        "normalization": null
+      }
+    ],
+    "legend": {
+      "group_by": "source",
+      "entries": [
+        {
+          "value": "ac1f1f86-2a39-488d-a921-0d5c28622e99",
+          "label": "at14-analyses.csv",
+          "color": "#527eac",
+          "symbol": "circle"
+        }
+      ]
+    },
+    "filters": [],
+    "layers": [],
+    "hidden_analysis_ids": [],
+    "hidden_source_ids": [],
+    "created_at": "2026-12-19T12:57:14Z",
+    "updated_at": "2026-12-19T12:57:14Z",
+    "schema_version": 9
+  },
+  "formulaRunId": "bd2263df-231f-4ad1-81e4-237bd59b9618",
+  "editedAxisEvidence": {
+    "ratioIds": [
+      "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+      "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+      "b0785725-b547-4b5c-aff2-ff460310a560",
+      "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+      "efe8c22f-3065-4c54-a76c-8641754be17c"
+    ],
+    "ratioForP1": 0.5,
+    "apfuIds": [
+      "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8"
+    ],
+    "formulaRunId": "bd2263df-231f-4ad1-81e4-237bd59b9618",
+    "groupedName": "AT-20 источники осей точки"
+  },
+  "olivineEvidence": {
+    "correctionExports": {
+      "csv": {
+        "operationId": "b63dc905-1d5b-4c73-8fca-7f7f3b475510",
+        "sha256": "d130cfccb7613d704923059dd3b0b8bc37f37e81f6fa8772f73ec54e40cf1878"
+      },
+      "xlsx": {
+        "operationId": "b63dc905-1d5b-4c73-8fca-7f7f3b475510",
+        "sha256": "40083010edb1db8ec10d08f3f88e795ade5d33bb134bcfb2d380766b56071fff"
+      }
+    },
+    "oldRunId": "02dc4f72-2fed-4af5-9092-7fb02c20dff6",
+    "newRunId": "2e20640d-5948-4235-b855-a6eb42ef4b3e",
+    "measurementId": "fef96f9a-5995-4691-8cbb-2078fc73e5cd",
+    "staleReasons": [
+      "inputs_changed"
+    ],
+    "oldMgApfu": 1.7613210352439,
+    "newMgApfu": 1.7306796611587485,
+    "oldInputFingerprint": "d6fce89de80a09e0247ad1c9a452b3f730396f3bfa659fcbb1b5a46a62805ca6",
+    "newInputFingerprint": "0a2e022af2b01cfaa986808ff642172b2dabdb5e2581b8ef025a54fe97d6f34f"
+  },
+  "outlinedSvgSha256": "4e0696a19f58d78270cd411da1058788f64065e5e1c0d8ab5751bd78621a2274",
+  "checkpoint": {
+    "id": "df7191a9-2229-41f3-a9a8-180302e73d0a",
+    "layoutId": "4d6c5e29-7d00-47ea-8b58-99f6cfdf2818",
+    "selectionIds": [
+      "6cfbe67f-f59a-49a4-a4c0-5aeb9d2a1ab8",
+      "efe8c22f-3065-4c54-a76c-8641754be17c",
+      "d984f0f9-abb0-4906-9296-6ed8447c5d3b",
+      "6e974ba7-3f56-4b4e-ac46-0be48cbde79b",
+      "b0785725-b547-4b5c-aff2-ff460310a560"
+    ]
+  },
+  "workbookImport": {
+    "measurements": [
+      {
+        "label": "A1",
+        "sheet_name": "FirstSheet",
+        "source_row_number": 2,
+        "measurements": {
+          "F": {
+            "raw_token": "0",
+            "source_cell": "B2",
+            "numeric_value": 0,
+            "reported_fe_form": null,
+            "fe_handling": null
+          },
+          "Fe": {
+            "raw_token": "8.125",
+            "source_cell": "C2",
+            "numeric_value": 8.125,
+            "reported_fe_form": "unresolved",
+            "fe_handling": "strictly_as_reported_no_conversion"
+          }
+        }
+      },
+      {
+        "label": "A1",
+        "sheet_name": "SecondSheet",
+        "source_row_number": 2,
+        "measurements": {
+          "F": {
+            "raw_token": "<DL",
+            "source_cell": "B2",
+            "numeric_value": null,
+            "reported_fe_form": null,
+            "fe_handling": null
+          },
+          "Fe": {
+            "raw_token": "9.25",
+            "source_cell": "C2",
+            "numeric_value": 9.25,
+            "reported_fe_form": "unresolved",
+            "fe_handling": "strictly_as_reported_no_conversion"
+          }
+        }
+      },
+      {
+        "label": "B1",
+        "sheet_name": "SecondSheet",
+        "source_row_number": 3,
+        "measurements": {
+          "F": {
+            "raw_token": null,
+            "source_cell": "B3",
+            "numeric_value": null,
+            "reported_fe_form": null,
+            "fe_handling": null
+          },
+          "Fe": {
+            "raw_token": "10.5",
+            "source_cell": "C3",
+            "numeric_value": 10.5,
+            "reported_fe_form": "unresolved",
+            "fe_handling": "strictly_as_reported_no_conversion"
+          }
+        }
+      }
+    ],
+    "sourceSha256": "d4c79994750a24aeae105f25874a72ceae412ffaae3c7a61ce89d01de2a96c14"
+  },
+  "comparison": {
+    "run": {
+      "id": "108afc24-5a72-4681-87bb-e14718a6eb37",
+      "project_id": "02c7b28b-e3c6-4f1e-84d6-220904c28b31",
+      "method_id": "statistics.compare.mann_whitney",
+      "method_version": "1.0.0",
+      "method_definition_fingerprint": "0c27f8338965e3e5a0aa7ae8e0d6a1373cbbd608373c64267a6103364101f279",
+      "input": {
+        "kind": "independent_work_groups",
+        "groups": [
+          {
+            "kind": "work_group_snapshot",
+            "work_group_id": "3da233a2-eccf-418e-aa1e-1e6ab05f3ecf",
+            "analysis_ids": [
+              "29af4a89-e064-44c4-a06e-c3f9273328f7",
+              "5e8e7a99-0431-4925-88a0-a6cdace87d91",
+              "d25ef76a-4deb-4e22-bdee-a8808e45f62e"
+            ],
+            "name": "Север"
+          },
+          {
+            "kind": "work_group_snapshot",
+            "work_group_id": "fb2d8cb3-1d5d-4e1c-87b0-63490beb0b44",
+            "analysis_ids": [
+              "5b1da818-79dc-41a6-8d0a-9fc18a12e140",
+              "e98f3027-56bf-47d3-b585-b74bccab7a25",
+              "cdb684df-dd81-4ac3-b954-97b98d732e9b"
+            ],
+            "name": "Юг"
+          }
+        ],
+        "analysis_ids": [
+          "29af4a89-e064-44c4-a06e-c3f9273328f7",
+          "5e8e7a99-0431-4925-88a0-a6cdace87d91",
+          "d25ef76a-4deb-4e22-bdee-a8808e45f62e",
+          "5b1da818-79dc-41a6-8d0a-9fc18a12e140",
+          "e98f3027-56bf-47d3-b585-b74bccab7a25",
+          "cdb684df-dd81-4ac3-b954-97b98d732e9b"
+        ]
+      },
+      "input_measurement_ids": [
+        "8b76f5a5-71dc-46e9-84d6-cdb770830d50",
+        "6d93e233-4233-4e64-845a-96b5a67d3d6d",
+        "cf0cae85-3dde-4994-b7cb-803b3bb184bb",
+        "0f3688d9-a6f0-46a1-a496-92b9d0b6ef31",
+        "78e7eb26-9503-4d3c-8214-2a56c192be52",
+        "93b82b85-1e34-40be-8cb4-4a30c493bfa3"
+      ],
+      "input_fingerprint": "0223b0c44e4d2e2ff2b9dcb936bd6d0326649cbde7e7ba0000484826ceb1bd37",
+      "status": "current",
+      "stale_reasons": [],
+      "parameters": {
+        "features": [
+          {
+            "field": "SiO2",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%"
+          }
+        ],
+        "independence_confirmed": true,
+        "known_repeated_sample_ids": [],
+        "alternative": "two_sided",
+        "adjustment": "holm"
+      },
+      "excluded": [
+        {
+          "analysis_id": "d25ef76a-4deb-4e22-bdee-a8808e45f62e",
+          "label": "E",
+          "raw_token": "<1",
+          "value": null,
+          "reason": "censored",
+          "measurement_ids": [
+            "cf0cae85-3dde-4994-b7cb-803b3bb184bb"
+          ],
+          "work_group_id": "3da233a2-eccf-418e-aa1e-1e6ab05f3ecf",
+          "feature": {
+            "field": "SiO2",
+            "measurement_set": null,
+            "method": null,
+            "unit": "wt.%"
+          }
+        }
+      ],
+      "result_manifest": {
+        "features": [
+          {
+            "feature": {
+              "field": "SiO2",
+              "measurement_set": null,
+              "method": null,
+              "unit": "wt.%"
+            },
+            "groups": [
+              [
+                {
+                  "analysis_id": "29af4a89-e064-44c4-a06e-c3f9273328f7",
+                  "label": "A",
+                  "raw_token": "1",
+                  "value": 1,
+                  "reason": null,
+                  "measurement_ids": [
+                    "8b76f5a5-71dc-46e9-84d6-cdb770830d50"
+                  ]
+                },
+                {
+                  "analysis_id": "5e8e7a99-0431-4925-88a0-a6cdace87d91",
+                  "label": "B",
+                  "raw_token": "2",
+                  "value": 2,
+                  "reason": null,
+                  "measurement_ids": [
+                    "6d93e233-4233-4e64-845a-96b5a67d3d6d"
+                  ]
+                }
+              ],
+              [
+                {
+                  "analysis_id": "5b1da818-79dc-41a6-8d0a-9fc18a12e140",
+                  "label": "C",
+                  "raw_token": "3",
+                  "value": 3,
+                  "reason": null,
+                  "measurement_ids": [
+                    "0f3688d9-a6f0-46a1-a496-92b9d0b6ef31"
+                  ]
+                },
+                {
+                  "analysis_id": "e98f3027-56bf-47d3-b585-b74bccab7a25",
+                  "label": "D",
+                  "raw_token": "4",
+                  "value": 4,
+                  "reason": null,
+                  "measurement_ids": [
+                    "78e7eb26-9503-4d3c-8214-2a56c192be52"
+                  ]
+                },
+                {
+                  "analysis_id": "cdb684df-dd81-4ac3-b954-97b98d732e9b",
+                  "label": "F",
+                  "raw_token": "6",
+                  "value": 6,
+                  "reason": null,
+                  "measurement_ids": [
+                    "93b82b85-1e34-40be-8cb4-4a30c493bfa3"
+                  ]
+                }
+              ]
+            ],
+            "five_number_summaries": [
+              [
+                1,
+                1.25,
+                1.5,
+                1.75,
+                2
+              ],
+              [
+                3,
+                3.4999999999999996,
+                4,
+                5,
+                6
+              ]
+            ],
+            "u": 0,
+            "cliffs_delta": -1,
+            "p_value": 0.2,
+            "inference": "exact_permutation",
+            "p_adjusted": 0.2
+          }
+        ]
+      },
+      "software_versions": {
+        "numpy": "2.5.5",
+        "python": "3.12.10"
+      },
+      "created_at": "2026-12-19T12:58:03Z"
+    },
+    "publicationFingerprint": "298c47adb7d2245cad83098c3521c8130da9ac3839e7401391507def341bba2e",
+    "sourceSha256": "497d7a5b298d9b674dfbc353b1b7df13013bda227a3eb4b35dbb2e2730aef7af"
+  },
+  "compositionCard": {
+    "states": [
+      {
+        "label": "Composition",
+        "sum": "85.00",
+        "weightPercentCount": 2,
+        "publishedTotal": "86",
+        "reportedTotalCell": "F2"
+      },
+      {
+        "label": "TotalOnly",
+        "sum": null,
+        "weightPercentCount": 0,
+        "publishedTotal": "91",
+        "reportedTotalCell": "F3"
+      }
+    ],
+    "sourceSha256": "8398d9ff032f577b47dbac3cee88e44e4c90daa7edcd5a6862db34c5a97128c4"
+  },
+  "compositionSearch": {
+    "phrase": "анализ: Composition, Cl > 1 ат.%",
+    "filters": {
+      "query": "Composition",
+      "composition": "Cl > 1 ат.%"
+    },
+    "chips": [
+      "Анализ или образец: Composition",
+      "Условие по составу: Cl > 1 ат.%"
+    ],
+    "measurementEvidence": {
+      "value": "Cl = 2 at.%",
+      "source": "2 at.% · ячейка E2"
+    },
+    "marked": [
+      "Отметить Composition"
+    ],
+    "analysisIds": [
+      "bb6a6236-4e00-4cb9-8266-b4ab987a29eb"
+    ]
+  },
+  "sourceSha256": "2c55fd1324c5b927772e7c6074b2a8c10a1a7224fdd0ee46f6af5c32fb3d1e0c"
+}
