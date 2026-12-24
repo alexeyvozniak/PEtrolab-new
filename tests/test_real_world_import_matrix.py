@@ -6,6 +6,9 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import zipfile
+
+from openpyxl import Workbook
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +32,84 @@ from real_world_fixtures import (  # noqa: E402
 
 
 class RealWorldImportMatrixTests(unittest.TestCase):
+    def _formula_source(self, directory, rows):
+        book = Workbook()
+        for row in rows:
+            book.active.append(row)
+        seed = directory / "seed.xlsx"
+        book.save(seed)
+        source = directory / "mixed.xlsx"
+        with zipfile.ZipFile(seed) as original, zipfile.ZipFile(source, "w") as result:
+            for path in original.namelist():
+                data = original.read(path)
+                if path == "xl/worksheets/sheet1.xml":
+                    for expression, cached in [(b"41+1", b"42"), (b"0/1", b"0")]:
+                        tag = b"<f>" + expression + b"</f><v>"
+                        data = data.replace(tag, tag + cached)
+                result.writestr(path, data)
+        return source
+
+    def test_cached_formula_blocks_measurement_but_allows_selected_literal_and_reported_index(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            source = self._formula_source(directory, [
+                ["Analysis", "SiO2 (wt.%)", "MgO (wt.%)", "Mg# [ratio]"],
+                ["A", 41, 5, "=0/1"], ["B", "=41+1", 6, 0.6], ["C", "=0/1", 7, 0.7],
+            ])
+            original = source.read_bytes()
+            recipe = suggest_import_recipe(source)["recipe"]
+            plan = create_import_plan(inspect_source(source), recipe)
+            self.assertFalse(plan["ready_to_commit"])
+            self.assertEqual([(i["code"], i["source_cell"]) for i in plan["issues"]],
+                             [("FORMULA_IN_MEASURED_FIELD", "B3")])
+            database = directory / "project.sqlite"
+            with self.assertRaises(ImportCommandError) as error:
+                apply_import_plan(database, source, recipe)
+            self.assertEqual(error.exception.code, "FORMULA_IN_MEASURED_FIELD")
+            section = recipe["sections"][0]
+            recipe = revise_import_sections(source, recipe, [{
+                "block_id": section["block_id"], "data_start_row": 4, "data_end_row": 4,
+            }])["recipe"]
+            self.assertEqual(create_import_plan(inspect_source(source), recipe)["issues"][0]["source_cell"], "B4")
+            recipe = revise_import_sections(source, recipe, [{
+                "block_id": section["block_id"], "data_start_row": 2, "data_end_row": 2,
+            }])["recipe"]
+            applied = apply_import_plan(database, source, recipe)
+            self.assertEqual(applied["analysis_count"], 1)
+            self.assertEqual(applied["measurement_count"], 3)
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_cached_formula_in_transposed_field_uses_physical_coordinates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = self._formula_source(Path(folder), [
+                ["All results in weight%"], ["Field", "A-1", "A-2"],
+                ["SiO2", 50.1, 51.2], ["MgO", 10.2, "=0/1"], ["FeO", 7.0, 7.4],
+            ])
+            recipe = suggest_import_recipe(source)["recipe"]
+            revised = revise_import_sections(source, recipe, [{
+                "block_id": recipe["sections"][0]["block_id"], "orientation": "columns_are_analyses",
+                "header_column": 1, "data_start_column": 2, "data_end_column": 3,
+                "analysis_axis_role": "Analysis", "analysis_axis_field": "Analysis", "rebuild_mappings": True,
+            }])["recipe"]
+            issue, = create_import_plan(inspect_source(source), revised)["issues"]
+            self.assertEqual(issue["code"], "FORMULA_IN_MEASURED_FIELD")
+            self.assertEqual((issue["source_cell"], issue["row_number"], issue["source_column_index"]), ("C4", 4, 2))
+
+    def test_cached_epsilon_is_an_index_while_raw_ratio_is_measured(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = self._formula_source(Path(folder), [
+                ["(87Sr/86Sr)0", "eSr(T)", "eNd(T)"],
+                [0.7031, "=0/1", 4.1], [0.7032, -11.9, 3.8], [0.7030, -13.1, 4.4],
+            ])
+            recipe = suggest_import_recipe(source)["recipe"]
+            mappings = recipe["sections"][0]["mappings"]
+            self.assertEqual([m["measurement_semantics"] for m in mappings],
+                             ["measured", "source_derived", "source_derived"])
+            plan = create_import_plan(inspect_source(source), recipe)
+            self.assertTrue(plan["ready_to_commit"])
+            self.assertEqual(plan["planned_records"][0]["measurements"][1]["raw_token"], "0")
+            self.assertEqual(apply_import_plan(Path(folder) / "project.sqlite", source, recipe)["measurement_count"], 9)
+
     def test_common_isotope_headers_are_imported_with_explicit_dimensionless_units(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = generic_isotope(Path(directory) / "MORB-like.xlsx")

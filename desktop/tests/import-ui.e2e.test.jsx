@@ -589,18 +589,21 @@ test("complex import always shows the source table and groups repeated structura
   expect(screen.getByText("Колонка с данными не имеет заголовка · 3 мест")).toBeTruthy();
 });
 
-test("Python identity blocker is visible, navigable and prevents saving", async () => {
+test.each([
+  ["ANALYSIS_IDENTITY_REQUIRED", undefined, /Нет идентичности Analysis/],
+  ["FORMULA_IN_MEASURED_FIELD", "В ячейке A3 формула. Уточните диапазон или измените роль поля.", /В ячейке A3 формула/],
+])("Python blocker %s is visible, navigable and prevents saving", async (code, message, label) => {
   uiState.mode = "complex";
   createImportPlan.mockResolvedValueOnce({ result: {
     ready_to_commit: false,
     summary: { planned_analysis_count: 1, planned_measurement_count: 1, enabled_block_count: 1, duplicate_candidate_groups: 0 },
     planned_records: [], warnings: [],
-    issues: [{ code: "ANALYSIS_IDENTITY_REQUIRED", blocking: true, sheet_name: "Summary", block_id: "summary-main", row_number: 3, source_column_index: 0 }],
+    issues: [{ code, message, blocking: true, sheet_name: "Summary", block_id: "summary-main", row_number: 3, source_column_index: 0 }],
   } });
   const user = userEvent.setup();
   render(<App />);
   await user.click(await screen.findByRole("button", { name: "Выбрать файл" }));
-  const issue = await screen.findByRole("button", { name: /Нет идентичности Analysis/ });
+  const issue = await screen.findByRole("button", { name: label });
   await user.click(issue);
   expect(screen.getByText("Исходная таблица")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Импортировать после проверки" }).disabled).toBe(true);

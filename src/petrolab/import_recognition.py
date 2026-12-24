@@ -193,7 +193,7 @@ def mapping_for_header(
             "target_role": "measurement",
             "canonical_field": field,
             "unit": unit,
-            "measurement_semantics": "measured",
+            "measurement_semantics": "source_derived" if unit == "epsilon" else "measured",
             "review_decision": "recognized",
         }, None)
 
@@ -216,7 +216,7 @@ def mapping_for_header(
                 "target_role": "measurement",
                 "canonical_field": measurement,
                 "unit": unit,
-                "measurement_semantics": "source_derived" if reported_index else "measured",
+                "measurement_semantics": "source_derived" if reported_index or unit == "epsilon" else "measured",
                 "review_decision": "recognized",
                 "recognition": recognition,
             }, None)
