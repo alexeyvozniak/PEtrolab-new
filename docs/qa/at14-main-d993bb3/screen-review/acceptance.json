@@ -1,0 +1,84 @@
+{
+  "checkpoints": {
+    "shown": {
+      "text": "Полей включено · 2",
+      "descriptionLinked": true,
+      "geometry": 4,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    },
+    "hidden": {
+      "text": "Полей включено · 0",
+      "descriptionLinked": true,
+      "geometry": 0,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    },
+    "restored": {
+      "text": "Полей включено · 2",
+      "descriptionLinked": true,
+      "geometry": 4,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    },
+    "reopened": {
+      "text": "Полей включено · 2",
+      "descriptionLinked": true,
+      "geometry": 4,
+      "width": 121.640625,
+      "inViewport": true,
+      "selection": "Выбранные анализы · 3"
+    }
+  },
+  "layoutId": "a07624a1-8a85-44a2-903a-98223a038df7",
+  "layers": [
+    {
+      "analysis_ids": [
+        "7994a787-bf60-4b32-92ca-47802fc6fd4c",
+        "cff128c1-4472-4cfd-b488-eb6ec6f751ff",
+        "47e0cbbf-3c14-44d5-8e0e-c50da2520f7f"
+      ],
+      "field": {
+        "method": "convex_hull",
+        "probability": null,
+        "style": {
+          "color": "#5c7d66",
+          "fill_opacity": 0.26,
+          "mode": "both",
+          "stroke_width": 1
+        },
+        "visible": true
+      },
+      "id": "9195daac-dedf-42e7-9293-141eb7e5d111",
+      "name": "Облако 1",
+      "opacity": 1,
+      "show_points": false
+    },
+    {
+      "analysis_ids": [
+        "7994a787-bf60-4b32-92ca-47802fc6fd4c",
+        "cff128c1-4472-4cfd-b488-eb6ec6f751ff",
+        "47e0cbbf-3c14-44d5-8e0e-c50da2520f7f"
+      ],
+      "field": {
+        "method": "convex_hull",
+        "probability": null,
+        "style": {
+          "color": "#5c7d66",
+          "fill_opacity": 0.26,
+          "mode": "both",
+          "stroke_width": 1
+        },
+        "visible": true
+      },
+      "id": "22dd910a-864e-4939-ab70-7c1956423c7f",
+      "name": "Облако 2",
+      "opacity": 1,
+      "show_points": false
+    }
+  ],
+  "sourceSha256": "a98b39b784d8623743e08cce372b9be8e4938787c1e259e43bfdc6ddf08ce358"
+}

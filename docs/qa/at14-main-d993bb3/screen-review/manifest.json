@@ -1,0 +1,57 @@
+{
+  "build": {
+    "attempt": "1",
+    "installer": "PetroLab_1.0.0_x64_en-US.msi",
+    "sha256": "35bc71a9dc79c61c7e0abd5d21c411326c85af6a3e6068eae7062b3817c838d1",
+    "commit": "d993bb3ec8259e2eb5b9c9601e987c9f92b3023b",
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "run_id": "50488314621"
+  },
+  "screens": [
+    {
+      "name": "Слои и поля",
+      "reference": "plotting-layers-fields-approved-v1",
+      "file": "layers-ref/AT-28-fields-included-1440.png",
+      "sha256": "13c7b2cd1972574a540df26c5b6789547c815e1a05b1f9757fbdea11783870ef"
+    },
+    {
+      "name": "Выбор задачи",
+      "reference": "statistics-task-approved-v1",
+      "file": "statistics-ref/task.png",
+      "sha256": "237f1f97907c63efab330aae3f17e7bd8d7084a54805706c795b48c2a5cbe220"
+    },
+    {
+      "name": "Проверка данных",
+      "reference": "statistics-data-review-approved-v1",
+      "file": "statistics-ref/AT-12-comparison-input.png",
+      "sha256": "4a936f04c14f558564421bca0469bf68b0fd8375b12376c96dc08103def8bc6a"
+    },
+    {
+      "name": "Проверка доменов",
+      "reference": "statistics-data-review-domain-guard-approved-v1",
+      "file": "cluster-ref/mixed.png",
+      "sha256": "72669001cd3a4cc9d27aafe4ee3a39bf1e595c6a2a66abe84404bbccefc13c08"
+    },
+    {
+      "name": "Выбор метода",
+      "reference": "statistics-guided-method-approved-v1",
+      "file": "statistics-ref/AT-12-method-preview-1440.png",
+      "sha256": "5818d6ad7083207fb4146020498cc543572a6d3f26444564aee6df97fa0bf2c2"
+    },
+    {
+      "name": "Сравнение групп",
+      "reference": "statistics-comparison-result-approved-v1",
+      "file": "statistics-ref/AT-12-comparison-result.png",
+      "sha256": "669afdf82997de736953d7b045e4d6ef14826aea6eeb15fde05888f688b7b90b"
+    },
+    {
+      "name": "Кластеры",
+      "reference": "statistics-clustering-result-approved-v1",
+      "file": "cluster-ref/clusters.png",
+      "sha256": "75017ef0de32fc3d6ee50b8fd02734adf3af9bc3aac2251bca14eb8cc79494d4"
+    }
+  ]
+}

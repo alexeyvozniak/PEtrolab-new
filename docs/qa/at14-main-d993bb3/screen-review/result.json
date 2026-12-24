@@ -1,0 +1,25 @@
+{
+  "blocked": [
+    true,
+    true,
+    true
+  ],
+  "history": [
+    {
+      "id": "2c82dce2-d97a-43e0-8e9e-60c04fd428e1",
+      "created_at": "2026-12-24T17:58:38Z",
+      "scaling": "robust",
+      "transform": "euclidean",
+      "clusters": 2,
+      "method_id": "statistics.cluster.kmeans_lloyd"
+    }
+  ],
+  "analysisIds": {
+    "A": "6c6c90a1-f457-4573-880c-e0536edd7a6b",
+    "B": "aeb8d84b-d644-4e3f-bfa0-c908aafdb966",
+    "C": "5e7ad6cf-9e43-40f9-8b32-354a154412c0",
+    "D": "50d2bfb7-8037-4ab3-8ede-e57c0a917b19",
+    "E": "414c992c-afe4-4032-baa1-22ea52e7ef3e",
+    "F": "5b7eb37c-245e-4ffc-81c7-6ff00ed8f679"
+  }
+}
