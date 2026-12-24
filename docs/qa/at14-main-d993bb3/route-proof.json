@@ -1,0 +1,24 @@
+{
+  "analyses": [
+    "A",
+    "B",
+    "Censored",
+    "MCO4-Ferric-Basis",
+    "MCO4-Ferrous-Basis",
+    "Outside",
+    "UI-1",
+    "UI-2"
+  ],
+  "runs": [
+    "62531541-e8b2-41ab-868f-c6b270c58484",
+    "80bf4cc4-78ed-46d5-894f-509dc7c65948"
+  ],
+  "files": [
+    "86258689717f87c481cfba7c9cb5097bf493475a993d9a49d21bdb4a822b1559",
+    "fcd064b94f6148dc2759b88f88de6534d50a76b2ea5ca71799d37dc91244b8f1",
+    "33c1b8ba7ae2a472c28c9872e62092fbfa5297e13b1171d4f47fd4c6a42bbaaa",
+    "105bfa0b7724a049b20c359f41e0e7fe2af487844a442c2070f90d6b46dc4436"
+  ],
+  "archive": "3c2fdeb4f057870997e44c93730d5bd5581e5349693577e0cf4814c4abfae142",
+  "restored": true
+}
