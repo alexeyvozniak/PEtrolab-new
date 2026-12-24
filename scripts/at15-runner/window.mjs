@@ -260,8 +260,28 @@ try {
  buttons:[...document.querySelectorAll('button')].filter(el=>['Добавить диаграмму','Выгрузить раскладку'].includes(el.textContent.trim())).map(el=>({label:el.textContent.trim(),right:el.getBoundingClientRect().right,bottom:el.getBoundingClientRect().bottom,disabled:el.disabled}))}));
  const name="system-"+system.scalePercent;
  await screenshot(name);
+ if (system.scalePercent === 150) {
+   await command("Input.dispatchMouseEvent",{type:"mouseWheel",x:Math.floor(ui.width/2),y:110,deltaX:0,deltaY:800});
+   await delay(700);
+   await screenshot(name+"-scrolled");
+   ui.afterScroll=await evaluate(()=>{
+     const footer=document.querySelector(".plot-selection-footer").getBoundingClientRect();
+     return Array.from(document.querySelectorAll(".plot-panel .plot-canvas"),el=>{
+       const b=el.getBoundingClientRect();
+       return {top:b.top,bottom:b.bottom,limit:Math.min(innerHeight,footer.top),
+         ids:Array.from(el.querySelectorAll(".plot-point"),p=>p.dataset.analysisId).sort()};
+     });
+   });
+ }
  await writeFile(join(evidence,name+".json"),JSON.stringify({system,ui,ids:before,initial},null,2));
  console.log(system,ui);
+ if (ui.afterScroll) {
+   assert.equal(ui.afterScroll.length,2);
+   for(const p of ui.afterScroll){
+     assert.ok(p.top>=0 && p.bottom<=p.limit,JSON.stringify(p));
+     assert.deepEqual(p.ids,before);
+   }
+ }
  assert.equal(ui.ratio,system.dpi/96);
  assert(system.fitsWorkArea && ui.docWidth<=ui.width);
  assert(ui.buttons.length>=2 && ui.buttons.every(b=>!b.disabled&&b.right<=ui.width&&b.bottom<=ui.height&&b.bottom>0));
