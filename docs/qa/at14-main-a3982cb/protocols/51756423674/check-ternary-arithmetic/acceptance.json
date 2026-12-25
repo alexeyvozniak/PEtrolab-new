@@ -1,0 +1,622 @@
+{
+  "AFM": {
+    "restoredLayoutId": "612e3bcd-e0ac-4d42-ac9b-4afaaa36ee15",
+    "included": {
+      "analysis_id": "1362c185-ba73-42c1-8c17-d217779dedda",
+      "label": "A1",
+      "source_id": "37652d51-233c-464d-947c-e428a2d5cb32",
+      "source_name": "AFM.csv",
+      "axis_inputs": [
+        {
+          "field": "Na2O + K2O",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "a6f2357c-9a25-4918-b581-45811c30f232",
+              "raw_token": "2",
+              "unit": "wt.%",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            },
+            {
+              "measurement_id": "bb604065-88d4-4c2d-9ca6-a74b871de23f",
+              "raw_token": "3",
+              "unit": "wt.%",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            }
+          ]
+        },
+        {
+          "field": "FeOt",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "9d5acf56-d309-4b4e-902b-771376147a3f",
+              "raw_token": "15",
+              "unit": "wt.%",
+              "value_status": "numeric",
+              "reported_fe_form": "FeOt"
+            }
+          ]
+        },
+        {
+          "field": "MgO",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "4b47fee6-8129-4b44-a23a-31ffd62c1ddb",
+              "raw_token": "30",
+              "unit": "wt.%",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            }
+          ]
+        }
+      ],
+      "values": [
+        5.0,
+        15.0,
+        30.0
+      ],
+      "u": 0.6,
+      "v": 0.6
+    },
+    "axes": [
+      {
+        "field": "Na2O + K2O",
+        "unit": "wt.%",
+        "measurement_set": null,
+        "method": null,
+        "calculation": {
+          "operation": "sum",
+          "version": 1,
+          "operands": [
+            {
+              "field": "Na2O",
+              "unit": "wt.%",
+              "measurement_set": null,
+              "method": null
+            },
+            {
+              "field": "K2O",
+              "unit": "wt.%",
+              "measurement_set": null,
+              "method": null
+            }
+          ]
+        }
+      },
+      {
+        "field": "FeOt",
+        "unit": "wt.%",
+        "measurement_set": null,
+        "method": null
+      },
+      {
+        "field": "MgO",
+        "unit": "wt.%",
+        "measurement_set": null,
+        "method": null
+      }
+    ],
+    "excluded": [
+      {
+        "analysis_id": "0a875a77-77e5-4b74-8a25-35a04c792d14",
+        "axes": [
+          {
+            "field": "Na2O + K2O",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "70dc567b-32e3-4510-a80a-9cde433a0df2",
+                "raw_token": "0",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "92dfe318-0c68-43bb-a78a-2a1d731adbe8",
+                "raw_token": "0",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "FeOt",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "4b688928-6e03-4dda-bdf5-e8ff5d17078a",
+                "raw_token": "0",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": "FeOt"
+              }
+            ]
+          },
+          {
+            "field": "MgO",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "e23d32ed-1474-405a-a19d-a326c9b8d8f0",
+                "raw_token": "0",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ],
+        "reason": "zero_component_sum"
+      },
+      {
+        "analysis_id": "71655fc6-142e-444f-ab72-3d59cc2fee35",
+        "reason": "below_detection_limit",
+        "axes": [
+          {
+            "field": "Na2O + K2O",
+            "reason": "below_detection_limit",
+            "measurements": [
+              {
+                "measurement_id": "066621fe-607a-4680-acc6-2c068a83a0db",
+                "raw_token": "<DL",
+                "unit": "wt.%",
+                "value_status": "below_detection_limit",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "FeOt",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "8f06817b-0e9b-49cf-802b-47527c1a22c9",
+                "raw_token": "15",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": "FeOt"
+              }
+            ]
+          },
+          {
+            "field": "MgO",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "89a07cfa-d53d-4fc1-b752-481e1c255cd9",
+                "raw_token": "30",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "analysis_id": "c75508e2-9108-4b0b-b11c-bc456a76b93a",
+        "axes": [
+          {
+            "field": "Na2O + K2O",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "bc1cb44b-43fd-4047-bc8e-c2e34fbaa2ea",
+                "raw_token": "2",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "627886a6-df31-4f4b-9376-a4b56626ac2b",
+                "raw_token": "3",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "FeOt",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "e0ad2c78-3299-4c31-a901-02144a8708e7",
+                "raw_token": "15",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": "FeOt"
+              }
+            ]
+          },
+          {
+            "field": "MgO",
+            "reason": null,
+            "measurements": [
+              {
+                "measurement_id": "102ed770-f5d8-40f9-88ff-b841c73c139c",
+                "raw_token": "-1",
+                "unit": "wt.%",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ],
+        "reason": "negative_component"
+      }
+    ]
+  },
+  "Ratios": {
+    "restoredLayoutId": "9524ba9c-c191-4a67-b99c-eb9b902b0900",
+    "included": {
+      "analysis_id": "87bb628a-a871-41f0-960d-876990b36abf",
+      "label": "P1",
+      "source_id": "0ca6629d-38a9-4f9f-a7a3-e71d04fbd90e",
+      "source_name": "Ratios.csv",
+      "axis_inputs": [
+        {
+          "field": "La/Yb",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "90a054ce-5cd2-4094-b97b-278a70c7664c",
+              "raw_token": "2",
+              "unit": "ppm",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            },
+            {
+              "measurement_id": "9bbf501c-46a2-4d8c-9904-41223ff1e3ce",
+              "raw_token": "2000",
+              "unit": "ppb",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            }
+          ]
+        },
+        {
+          "field": "Ce/Yb",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "3f62420d-4132-4f5a-9a0d-06ec05921aab",
+              "raw_token": "4",
+              "unit": "ppm",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            },
+            {
+              "measurement_id": "9bbf501c-46a2-4d8c-9904-41223ff1e3ce",
+              "raw_token": "2000",
+              "unit": "ppb",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            }
+          ]
+        },
+        {
+          "field": "Nd/Yb",
+          "reason": null,
+          "measurements": [
+            {
+              "measurement_id": "c95298cd-8766-4359-a331-9b46b1f62ea7",
+              "raw_token": "6",
+              "unit": "ppm",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            },
+            {
+              "measurement_id": "9bbf501c-46a2-4d8c-9904-41223ff1e3ce",
+              "raw_token": "2000",
+              "unit": "ppb",
+              "value_status": "numeric",
+              "reported_fe_form": null
+            }
+          ]
+        }
+      ],
+      "values": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "u": 0.5833333333333333,
+      "v": 0.5
+    },
+    "axes": [
+      {
+        "field": "La/Yb",
+        "unit": "ratio",
+        "measurement_set": null,
+        "method": null,
+        "calculation": {
+          "operation": "ratio",
+          "version": 1,
+          "operands": [
+            {
+              "field": "La",
+              "unit": "ppm",
+              "measurement_set": null,
+              "method": null
+            },
+            {
+              "field": "Yb",
+              "unit": "ppb",
+              "measurement_set": null,
+              "method": null
+            }
+          ]
+        }
+      },
+      {
+        "field": "Ce/Yb",
+        "unit": "ratio",
+        "measurement_set": null,
+        "method": null,
+        "calculation": {
+          "operation": "ratio",
+          "version": 1,
+          "operands": [
+            {
+              "field": "Ce",
+              "unit": "ppm",
+              "measurement_set": null,
+              "method": null
+            },
+            {
+              "field": "Yb",
+              "unit": "ppb",
+              "measurement_set": null,
+              "method": null
+            }
+          ]
+        }
+      },
+      {
+        "field": "Nd/Yb",
+        "unit": "ratio",
+        "measurement_set": null,
+        "method": null,
+        "calculation": {
+          "operation": "ratio",
+          "version": 1,
+          "operands": [
+            {
+              "field": "Nd",
+              "unit": "ppm",
+              "measurement_set": null,
+              "method": null
+            },
+            {
+              "field": "Yb",
+              "unit": "ppb",
+              "measurement_set": null,
+              "method": null
+            }
+          ]
+        }
+      }
+    ],
+    "excluded": [
+      {
+        "analysis_id": "1aedf9b2-a0c2-40d9-85b6-390a166dbdd1",
+        "reason": "negative_operand",
+        "axes": [
+          {
+            "field": "La/Yb",
+            "reason": "negative_operand",
+            "measurements": [
+              {
+                "measurement_id": "f0c99dbb-5b6f-4cb5-b38a-c78cc59dbf84",
+                "raw_token": "-2",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "e3b67649-d618-48a6-a1ce-6eadb7606c6f",
+                "raw_token": "-2000",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Ce/Yb",
+            "reason": "negative_operand",
+            "measurements": [
+              {
+                "measurement_id": "dd9bad9e-d47f-46b0-b53b-4330c7a92ead",
+                "raw_token": "-4",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "e3b67649-d618-48a6-a1ce-6eadb7606c6f",
+                "raw_token": "-2000",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Nd/Yb",
+            "reason": "negative_operand",
+            "measurements": [
+              {
+                "measurement_id": "7a8197de-89f9-44c2-9910-5dcb2a9b26d9",
+                "raw_token": "-6",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "e3b67649-d618-48a6-a1ce-6eadb7606c6f",
+                "raw_token": "-2000",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "analysis_id": "8b2f67b9-b385-4552-9bea-4a9cc5dde5d8",
+        "reason": "zero_denominator",
+        "axes": [
+          {
+            "field": "La/Yb",
+            "reason": "zero_denominator",
+            "measurements": [
+              {
+                "measurement_id": "5944e12e-a1d9-413b-a3fc-19abd6471c4f",
+                "raw_token": "2",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "5001d9be-ee39-4265-a201-99f65e7d9d2f",
+                "raw_token": "0",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Ce/Yb",
+            "reason": "zero_denominator",
+            "measurements": [
+              {
+                "measurement_id": "a6ee815f-2221-492c-97f1-9597eb4fce11",
+                "raw_token": "4",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "5001d9be-ee39-4265-a201-99f65e7d9d2f",
+                "raw_token": "0",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Nd/Yb",
+            "reason": "zero_denominator",
+            "measurements": [
+              {
+                "measurement_id": "003641ae-cfc0-41d8-ad7f-d04b7dcc93cd",
+                "raw_token": "6",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "5001d9be-ee39-4265-a201-99f65e7d9d2f",
+                "raw_token": "0",
+                "unit": "ppb",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "analysis_id": "9d986b0b-ccba-4114-bf4e-6985d2794672",
+        "reason": "below_detection_limit",
+        "axes": [
+          {
+            "field": "La/Yb",
+            "reason": "below_detection_limit",
+            "measurements": [
+              {
+                "measurement_id": "0b11932b-16d9-415c-8b39-fc0b3d47e376",
+                "raw_token": "2",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "278fd754-e334-4d93-9405-dc489a2ba2cb",
+                "raw_token": "<DL",
+                "unit": "ppb",
+                "value_status": "below_detection_limit",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Ce/Yb",
+            "reason": "below_detection_limit",
+            "measurements": [
+              {
+                "measurement_id": "c0604097-a692-4a06-9c5f-0d06f87a2d57",
+                "raw_token": "4",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "278fd754-e334-4d93-9405-dc489a2ba2cb",
+                "raw_token": "<DL",
+                "unit": "ppb",
+                "value_status": "below_detection_limit",
+                "reported_fe_form": null
+              }
+            ]
+          },
+          {
+            "field": "Nd/Yb",
+            "reason": "below_detection_limit",
+            "measurements": [
+              {
+                "measurement_id": "dcd61859-a2cc-4d6b-a44c-552b3a2345fd",
+                "raw_token": "6",
+                "unit": "ppm",
+                "value_status": "numeric",
+                "reported_fe_form": null
+              },
+              {
+                "measurement_id": "278fd754-e334-4d93-9405-dc489a2ba2cb",
+                "raw_token": "<DL",
+                "unit": "ppb",
+                "value_status": "below_detection_limit",
+                "reported_fe_form": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "sourceSha256": {
+    "AFM.csv": "182284f0e5c3e36ca1483450512829f2b4fb4f0ec8a742dfd44a5dfc63160b1a",
+    "Ratios.csv": "1d72ededae04b835a718327016ab76349adbbcaa583724159af87cea6969eba5"
+  },
+  "build": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "attempt": "1",
+    "run_id": "51682717135",
+    "sha256": "9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9",
+    "installer": "PetroLab_1.0.1_x64_en-US.msi",
+    "commit": "a3982cbe7bbb950a7193189378cb088bdb07c4f2"
+  }
+}

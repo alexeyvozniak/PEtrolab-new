@@ -1,0 +1,167 @@
+{
+  "artifact": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "attempt": "1",
+    "run_id": "51682717135",
+    "sha256": "9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9",
+    "installer": "PetroLab_1.0.1_x64_en-US.msi",
+    "commit": "a3982cbe7bbb950a7193189378cb088bdb07c4f2"
+  },
+  "criteria": {
+    "mineral": "apatite",
+    "source": "https://doi.org/10.1234/qa-north"
+  },
+  "firstHitDoiEvidence": {
+    "field": "DOI",
+    "value": "10.1234/qa-north",
+    "source_cell": "E2",
+    "url": "https://doi.org/10.1234/qa-north"
+  },
+  "sourceId": "699cf3dd-5a51-42fb-8817-f261391ff1a9",
+  "fullSourceCount": 35,
+  "pages": [
+    [
+      "b8ce6a52-10b7-4aab-ac50-c79519204004",
+      "b5757044-a112-42b2-aaa8-93fd1a3a0448",
+      "b2ddaad4-09a4-440d-a96a-ec87dcbfea2b",
+      "584c7754-1712-40dc-9586-b317cc78d24d",
+      "41fc37e4-a3ab-490d-b0ec-53a1d4f04c3a",
+      "097be850-3edc-481f-aef3-24f61c998dbc",
+      "2a00cebf-07c6-45de-8206-134c6dffe9fd",
+      "59a0efcf-306b-4aed-b5de-f89d502aa791",
+      "11fc266c-ce06-4797-bb72-b9350fed40cd",
+      "c0268ff0-b40e-4e4c-a3a9-203734d44e0f"
+    ],
+    [
+      "215414bc-3b9e-445f-8b29-daacda1731ac",
+      "58f8d83d-577b-4b10-9d4d-5822f468a89e",
+      "cf9fbaba-2c67-4488-b607-7a0606c7b6cc",
+      "66d5a8c5-5a42-4f56-9615-eef47d8d9325",
+      "5a2c46de-cac5-45a6-a5d0-21f9b7531592",
+      "754ba43c-3cf5-4065-81c1-0bc71bb80b36",
+      "c780bc62-e44f-478a-a58b-f6bd2bf03932",
+      "13c4aa21-4b95-4d9b-846a-e430edab5138",
+      "bb35eda9-966d-42cb-9a32-f6950fad73a6",
+      "1ecffcf8-1dd0-47e4-a66a-0cd130817051"
+    ],
+    [
+      "27ee8cd4-2f96-4311-bf9b-84673f7af699",
+      "7bcbb328-adc3-46b8-8e61-a55f5b9f21bd",
+      "970745ab-2bd5-40a7-922f-fbe7a067a9d9",
+      "1e062a2d-94b4-4e5e-88ee-03046a0dae08",
+      "4ae8ee65-1cc6-4799-a769-248328fd1dcb",
+      "472af0c1-ed07-44fe-9a89-be6c2d10223a",
+      "f7921d07-813e-4a48-b421-a9736e970b09",
+      "7f49a6bf-a24d-406f-b6d8-14df74f05d2b",
+      "3e6d90f3-477b-4368-b475-935a1dd17f37",
+      "f9218895-dc18-4745-80c3-7f85a24478e8"
+    ],
+    [
+      "535fe4f3-324d-4ca3-badb-36aca783683a",
+      "71fbf234-6017-4e58-aee2-6d12f16c1b7c",
+      "f8130f29-0452-4c91-88aa-dd1dcc19b364",
+      "2ae499d5-0f0c-4284-bb42-7468b0afaec5"
+    ]
+  ],
+  "wholeQueryIds": [
+    "b8ce6a52-10b7-4aab-ac50-c79519204004",
+    "b5757044-a112-42b2-aaa8-93fd1a3a0448",
+    "b2ddaad4-09a4-440d-a96a-ec87dcbfea2b",
+    "584c7754-1712-40dc-9586-b317cc78d24d",
+    "41fc37e4-a3ab-490d-b0ec-53a1d4f04c3a",
+    "097be850-3edc-481f-aef3-24f61c998dbc",
+    "2a00cebf-07c6-45de-8206-134c6dffe9fd",
+    "59a0efcf-306b-4aed-b5de-f89d502aa791",
+    "11fc266c-ce06-4797-bb72-b9350fed40cd",
+    "c0268ff0-b40e-4e4c-a3a9-203734d44e0f",
+    "215414bc-3b9e-445f-8b29-daacda1731ac",
+    "58f8d83d-577b-4b10-9d4d-5822f468a89e",
+    "cf9fbaba-2c67-4488-b607-7a0606c7b6cc",
+    "66d5a8c5-5a42-4f56-9615-eef47d8d9325",
+    "5a2c46de-cac5-45a6-a5d0-21f9b7531592",
+    "754ba43c-3cf5-4065-81c1-0bc71bb80b36",
+    "c780bc62-e44f-478a-a58b-f6bd2bf03932",
+    "13c4aa21-4b95-4d9b-846a-e430edab5138",
+    "bb35eda9-966d-42cb-9a32-f6950fad73a6",
+    "1ecffcf8-1dd0-47e4-a66a-0cd130817051",
+    "27ee8cd4-2f96-4311-bf9b-84673f7af699",
+    "7bcbb328-adc3-46b8-8e61-a55f5b9f21bd",
+    "970745ab-2bd5-40a7-922f-fbe7a067a9d9",
+    "1e062a2d-94b4-4e5e-88ee-03046a0dae08",
+    "4ae8ee65-1cc6-4799-a769-248328fd1dcb",
+    "472af0c1-ed07-44fe-9a89-be6c2d10223a",
+    "f7921d07-813e-4a48-b421-a9736e970b09",
+    "7f49a6bf-a24d-406f-b6d8-14df74f05d2b",
+    "3e6d90f3-477b-4368-b475-935a1dd17f37",
+    "f9218895-dc18-4745-80c3-7f85a24478e8",
+    "535fe4f3-324d-4ca3-badb-36aca783683a",
+    "71fbf234-6017-4e58-aee2-6d12f16c1b7c",
+    "f8130f29-0452-4c91-88aa-dd1dcc19b364",
+    "2ae499d5-0f0c-4284-bb42-7468b0afaec5"
+  ],
+  "outOfScopeIds": [
+    "5f09577f-0fd8-4594-be71-bc82aeab76b8",
+    "fde3e2f6-f830-4e3a-a5b1-04dacf282509"
+  ],
+  "emptySearch": true,
+  "workGroupsAfterRestart": {
+    "9bd215d8-ae20-468e-a237-07ff4212c373": [
+      "b8ce6a52-10b7-4aab-ac50-c79519204004",
+      "b5757044-a112-42b2-aaa8-93fd1a3a0448",
+      "b2ddaad4-09a4-440d-a96a-ec87dcbfea2b",
+      "584c7754-1712-40dc-9586-b317cc78d24d",
+      "41fc37e4-a3ab-490d-b0ec-53a1d4f04c3a",
+      "097be850-3edc-481f-aef3-24f61c998dbc",
+      "2a00cebf-07c6-45de-8206-134c6dffe9fd",
+      "59a0efcf-306b-4aed-b5de-f89d502aa791",
+      "11fc266c-ce06-4797-bb72-b9350fed40cd",
+      "c0268ff0-b40e-4e4c-a3a9-203734d44e0f",
+      "215414bc-3b9e-445f-8b29-daacda1731ac",
+      "58f8d83d-577b-4b10-9d4d-5822f468a89e",
+      "cf9fbaba-2c67-4488-b607-7a0606c7b6cc",
+      "66d5a8c5-5a42-4f56-9615-eef47d8d9325",
+      "5a2c46de-cac5-45a6-a5d0-21f9b7531592",
+      "754ba43c-3cf5-4065-81c1-0bc71bb80b36",
+      "c780bc62-e44f-478a-a58b-f6bd2bf03932",
+      "13c4aa21-4b95-4d9b-846a-e430edab5138",
+      "bb35eda9-966d-42cb-9a32-f6950fad73a6",
+      "1ecffcf8-1dd0-47e4-a66a-0cd130817051",
+      "27ee8cd4-2f96-4311-bf9b-84673f7af699",
+      "7bcbb328-adc3-46b8-8e61-a55f5b9f21bd",
+      "970745ab-2bd5-40a7-922f-fbe7a067a9d9",
+      "1e062a2d-94b4-4e5e-88ee-03046a0dae08",
+      "4ae8ee65-1cc6-4799-a769-248328fd1dcb",
+      "472af0c1-ed07-44fe-9a89-be6c2d10223a",
+      "f7921d07-813e-4a48-b421-a9736e970b09",
+      "7f49a6bf-a24d-406f-b6d8-14df74f05d2b",
+      "3e6d90f3-477b-4368-b475-935a1dd17f37",
+      "f9218895-dc18-4745-80c3-7f85a24478e8",
+      "535fe4f3-324d-4ca3-badb-36aca783683a",
+      "71fbf234-6017-4e58-aee2-6d12f16c1b7c",
+      "f8130f29-0452-4c91-88aa-dd1dcc19b364",
+      "2ae499d5-0f0c-4284-bb42-7468b0afaec5"
+    ],
+    "906a8696-6b14-409f-af3a-8df285274869": [
+      "b8ce6a52-10b7-4aab-ac50-c79519204004",
+      "b5757044-a112-42b2-aaa8-93fd1a3a0448",
+      "b2ddaad4-09a4-440d-a96a-ec87dcbfea2b",
+      "584c7754-1712-40dc-9586-b317cc78d24d",
+      "41fc37e4-a3ab-490d-b0ec-53a1d4f04c3a",
+      "097be850-3edc-481f-aef3-24f61c998dbc",
+      "2a00cebf-07c6-45de-8206-134c6dffe9fd",
+      "59a0efcf-306b-4aed-b5de-f89d502aa791",
+      "11fc266c-ce06-4797-bb72-b9350fed40cd",
+      "c0268ff0-b40e-4e4c-a3a9-203734d44e0f"
+    ]
+  },
+  "generationOperationId": "c4b482aa-ae10-4153-a147-7f41f52da0e4",
+  "generationUndoId": "7395a57c-efc5-4f52-9411-9edaee36d721",
+  "sourceSha256": {
+    "primary.csv": "79fcbbf7060f4b9fd4ee3add9b022a5ce6d583a86211388d2552905b567439af",
+    "neighbor.csv": "e7c93fcf3d28b54b3270c2ee0b3d0b012dec75d650cbca2154268488524f42ed"
+  },
+  "analysesAndSourcesUnchangedAfterUndo": true
+}

@@ -1,0 +1,73 @@
+{
+  "build": {
+    "upgrade_baselines": [
+      "rehearsal",
+      "historical"
+    ],
+    "attempt": "1",
+    "run_id": "51682717135",
+    "sha256": "9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9",
+    "installer": "PetroLab_1.0.1_x64_en-US.msi",
+    "commit": "a3982cbe7bbb950a7193189378cb088bdb07c4f2"
+  },
+  "restoredDraftsAfterRestart": true,
+  "externalChangeRejectedWithoutOverwrite": true,
+  "confirmedValueInSource": 8.75,
+  "backupSha256": "d774f7d8a95f4be2f292aa8eb304b19715244ff1305b4498a9111a213f669be7",
+  "correctedWorkbookSha256": "778ef0f7786f6eda4b8943f10f95c7b3da45496c706e55d4395e98641c5aa936",
+  "rawMeasurementsUnchanged": true,
+  "exportedAnalysisIds": [
+    "cce01c08-353a-43de-b0e9-97b6c4cc50d7",
+    "51e88a49-749b-4ea0-b35d-92f33487f3a5"
+  ],
+  "exportedSourceHashes": [
+    "7712c73a74bed3f022395b9aed54720ae5f45bca3f1cac4f8818d908d7a02a5d",
+    "d774f7d8a95f4be2f292aa8eb304b19715244ff1305b4498a9111a213f669be7"
+  ],
+  "exportedMeasurements": [
+    {
+      "analysis_id": "cce01c08-353a-43de-b0e9-97b6c4cc50d7",
+      "measurement_id": "86fadcf9-b76f-4eb4-8e70-246452ce4715",
+      "canonical_field": "F",
+      "raw_token": "4.5",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "F (wt.%)",
+      "source_row_number": 2,
+      "physical_source_column_index": 1,
+      "source_cell": "B2",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "corrected_token": null,
+      "corrected_value_status": null,
+      "correction_operation_id": null,
+      "corrected_source_sha256": null
+    },
+    {
+      "analysis_id": "51e88a49-749b-4ea0-b35d-92f33487f3a5",
+      "measurement_id": "f6e12148-cb93-431e-815b-dc4331e92913",
+      "canonical_field": "F",
+      "raw_token": "8.5",
+      "unit": "wt.%",
+      "value_status": "numeric",
+      "qualifier": null,
+      "detection_limit": null,
+      "source_header": "F (wt.%)",
+      "source_row_number": 2,
+      "physical_source_column_index": 1,
+      "source_cell": "B2",
+      "measurement_set": null,
+      "method": null,
+      "reported_fe_form": null,
+      "fe_handling": null,
+      "corrected_token": "8.75",
+      "corrected_value_status": "numeric",
+      "correction_operation_id": "298d9e05-7e55-45cd-b012-b7401ab6bcfa",
+      "corrected_source_sha256": "778ef0f7786f6eda4b8943f10f95c7b3da45496c706e55d4395e98641c5aa936"
+    }
+  ]
+}

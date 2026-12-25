@@ -1,0 +1,21 @@
+{
+  "Screens.html": "88bf67286144dca4fd468e7243954b40d58e78535f0e3db9c0e9d7cf42b26805",
+  "protocols/51755116526/queue-TDRNjA/acceptance.json": "467e76159f0648586f59a1012711db16b15330579f669ed545b404140dce2b02",
+  "protocols/51755116526/total-iron-batch-diIrEx/acceptance.json": "bc5027d628718d62e5fd3ca02da260ee5f4e06b4870c8bbdaf8dfcb2f3da16c8",
+  "protocols/51755288572/sample-groups-f7L4Fc/acceptance.json": "2eead184689713968807c1c88a59536885705e7d5f26b33bf22593c33017ace3",
+  "protocols/51755797178/cohort/acceptance.json": "408710b596450a81350510b7383ff033b6477b13ffc7d759cb04061f369e22cc",
+  "protocols/51755797178/formula/export-proof.json": "3cd8c8acf217ab37f46b800a060385fb12970aedd89fb0a755f364630c4ac11f",
+  "protocols/51755797178/lithos-C4uVo9/audit.json": "7d308ad74faf6573bb0fec01ceaccb4b94e3d2095acaa0b939a30d560acc03ee",
+  "protocols/51755797178/paged-nlj7UF/acceptance.json": "f7a227d828eee6b4aa1f7088eb169a005ab1774ecda802d481657f8bba821383",
+  "protocols/51756423674/check-correction-selection/correction-acceptance.json": "ed8dc0868bf0c238c234ae99b5b15d76fee52ebb11c66c7e30b98e999bd49deb",
+  "protocols/51756423674/check-portable-checkpoint/checkpoint-acceptance.json": "5fcda8574890fdf20799d3e9f2b8ace213834fc20be1895d6464fbf64e20724c",
+  "protocols/51756423674/check-pyroxene-apfu/acceptance.json": "0b844c66bac981ce7d2f181e7f393f29c073430373c2fe72733ce3a8d451d88f",
+  "protocols/51756423674/check-ternary-arithmetic/acceptance.json": "fea354db75538f7a06dbee81b7d1c6e14354ea559326cd0288f63808bec29911",
+  "screens/AT-12-comparison-input.png": "bd5d8bf1a5963ad332e4874b2b32cc9f415b527ccb9c07845dfa3abd8ba9644a",
+  "screens/AT-12-comparison-result.png": "441a1fa9940dcb83e8091b6310925e7989fb8854623c89f1e8e31e5e467f3ed2",
+  "screens/AT-12-method-preview-1440.png": "7785845730d26b126ffef29455326f1324aea95f5fa818373446dbf1b29b5df1",
+  "screens/AT-28-fields-included-1440.png": "d0f302ae51bf0d8d899c9e4ff2e6f5007527618d191418e45907538c2cd20ab7",
+  "screens/clusters.png": "44c18c28a136d16ed04cdc47a18e9296ad36fbf03b3d195b4e8452b7deb36720",
+  "screens/mixed.png": "f2817ef2f7a03fb97aed8f88f1457aeadea2537e3fe0dbba5a61bffa0fb9ae63",
+  "screens/task.png": "3a6449edf5f71f6832fd9de7f2568f26612f2091151bf471b7c91d5b0765b91b"
+}
