@@ -1,0 +1,57 @@
+name: Validate a3982cb Excel import
+on:
+  push:
+    branches: [codex/at02-a3982cb]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51682717135
+          name: PetroLab-Windows-verified-MSI-a3982cbe7bbb950a7193189378cb088bdb07c4f2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.1_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'a3982cbe7bbb950a7193189378cb088bdb07c4f2' -or $info.run_id -ne '51682717135' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+      - name: Verify the installed service and window
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          New-Item -ItemType Directory evidence
+          python scripts/qa101/formula.py evidence $env:PETROLAB_QA_SERVICE
+          $case=Get-ChildItem evidence -Directory -Filter 'cached-*'
+          node scripts/qa101/window.mjs $case.FullName
+          python scripts/qa101/matrix.py evidence $env:PETROLAB_QA_SERVICE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formula-a3982cb
+          path: |
+            evidence/matrix8.json
+            evidence/cached-*/*.png
+            candidate/build-info.json
+            candidate/SHA256SUMS.txt
