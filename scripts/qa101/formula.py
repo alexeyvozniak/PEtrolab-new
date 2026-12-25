@@ -29,6 +29,7 @@ with zipfile.ZipFile(d/'seed.xlsx') as z,zipfile.ZipFile(source,'w') as w:
  for f in z.namelist():
   b=z.read(f)
   if f.endswith('/sheet1.xml'):
+   b=b.replace(b'<v />',b'<v></v>').replace(b'<v/>',b'<v></v>')
    for expr,v in [(b'B2+1',b'42'),(b'C3/10',b'0.6')]:
     a=b'<f>'+expr+b'</f><v>'
     assert a in b
