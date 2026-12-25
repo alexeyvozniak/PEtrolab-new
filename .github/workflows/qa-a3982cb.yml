@@ -1,4 +1,4 @@
-name: Validate a3982cb Excel import
+name: Validate a3982cb Windows display scale
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -30,28 +30,25 @@ jobs:
           $msi=Get-Item candidate/PetroLab_1.0.1_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'a3982cbe7bbb950a7193189378cb088bdb07c4f2' -or $info.run_id -ne '51682717135' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne 'a3982cbe7bbb950a7193189378cb088bdb07c4f2' -or $info.run_id -ne '51682717135' -or $hash -ne '9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
           if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
           "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
-      - name: Verify the installed service and window
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - name: Seed isolated project
         run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          python -m pip install openpyxl
-          New-Item -ItemType Directory evidence
-          python scripts/qa101/formula.py evidence $env:PETROLAB_QA_SERVICE
-          $case=Get-ChildItem evidence -Directory -Filter 'cached-*'
-          node scripts/qa101/window.mjs $case.FullName
-          python scripts/qa101/matrix.py evidence $env:PETROLAB_QA_SERVICE
+          python -m pip install pillow
+          python scripts/at15-runner/seed.py
+      - name: Measure window at native system DPI
+        run: ./scripts/at15-runner/scale.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: formula-a3982cb
+          name: dpi-windows
           path: |
-            evidence/matrix8.json
-            evidence/cached-*/*.png
-            candidate/build-info.json
-            candidate/SHA256SUMS.txt
+            build/main-a3982cb/photo-route/system-*.json
+            build/main-a3982cb/photo-route/system-*.png
+            build/main-a3982cb/photo-route/dpi-failure.png
