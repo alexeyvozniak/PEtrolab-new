@@ -1,4 +1,4 @@
-name: Check 1.0.1 recipes, DOI, queue rollback and total-iron garnet
+name: Check installed analysis filters and sample grouping
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -41,43 +41,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Seed using installed service
+      - name: Prepare test environment
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
           New-Item -ItemType Directory -Path build/main-a3982cb -Force
           "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
           python -m pip install . -q
-          $env:PYTHONPATH="$pwd/tests"
-          python scripts/qa101/seed-links.py
-      - name: Verify recipe-window.mjs build/main-a3982cb/ok
-        if: success() || failure()
+      - name: Check four distinct filter results and detail pane
         run: |
+          $PSNativeCommandUseErrorActionPreference=$true
           $env:PETROLAB_QA_VIEWPORT="1440x900"
-          node scripts/qa101/recipe-window.mjs build/main-a3982cb/ok
-      - name: Verify recipe-window.mjs build/main-a3982cb/blocked
+          python scripts/qa101/filters.py
+          node scripts/qa101/filters.mjs build/main-a3982cb/filters
+      - name: Verify grouping, conflicts and reopening
         if: success() || failure()
-        run: |
-          $env:PETROLAB_QA_VIEWPORT="1440x900"
-          node scripts/qa101/recipe-window.mjs build/main-a3982cb/blocked
-      - name: Verify publication-window.mjs build/main-a3982cb/publication
-        if: success() || failure()
-        run: |
-          $env:PETROLAB_QA_VIEWPORT="1440x900"
-          node scripts/qa101/publication-window.mjs build/main-a3982cb/publication
-      - name: Verify queue.mjs
-        if: success() || failure()
-        run: |
-          $env:PETROLAB_QA_VIEWPORT="1440x900"
-          node scripts/qa101/queue.mjs
-      - name: Verify garnet.mjs
-        if: success() || failure()
-        run: |
-          $env:PETROLAB_QA_VIEWPORT="1440x900"
-          node scripts/qa101/garnet.mjs $env:PETROLAB_RELEASE_BINARY
+        run: node scripts/qa101/sample-groups.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT38-04-02-31-a3982cb
+          name: AT05-filters-a3982cb
           retention-days: 10
           path: |
             build/main-a3982cb/*/*.png
