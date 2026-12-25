@@ -1,4 +1,4 @@
-name: Validate a3982cb 10k Excel and pagination
+name: Validate a3982cb mica, search, photo, tour and SVG
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -38,28 +38,39 @@ jobs:
           "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
-      - name: Import four sheets and verify 120000 physical cells
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - name: Verify unit choices, blank rows and censored mica values
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          python -m pip install openpyxl
-          python scripts/qa101/seed-large.py evidence $env:PETROLAB_QA_SERVICE
-          python scripts/qa101/audit.py evidence
-      - name: Open twenty pages twice and compare selected IDs
+          python -m pip install openpyxl pillow
+          python scripts/qa101/whitespace.py $env:PETROLAB_QA_SERVICE
+          python scripts/qa101/iso.py
+      - name: Verify the point linked to the photograph after reopening and export SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          $env:PETROLAB_QA_ALL_PAGES="1"
-          foreach ($size in "1440x900","1280x800") {
-            $env:PETROLAB_QA_VIEWPORT=$size
-            node scripts/qa101/large.mjs evidence
-            New-Item -ItemType Directory "evidence/$size"
-            Move-Item -Path evidence/*.png,evidence/native-large-project.json -Destination "evidence/$size"
-          }
-          python scripts/qa101/audit.py evidence
+          python scripts/at15-runner/seed.py
+          python scripts/qa101/audit_photo.py before
+          node scripts/qa101/photo.mjs
+          node scripts/qa101/visibility.mjs
+          python scripts/qa101/audit_photo.py
+          Get-Content "$env:PETROLAB_QA_MEDIA_SEED/route.json"
+      - name: Reopen training and verify the exported SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          node scripts/qa101/tour.mjs $env:PETROLAB_RELEASE_BINARY tour
+          Get-Content tour/tour.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: large-a3982cb
+          name: routes-a3982cb
           path: |
-            evidence/**/*.png
-            evidence/**/*.json
-            !evidence/**/webview-*/**
+            scripts/qa101/whitespace-*/proof.json
+            build/main-a3982cb/isotope-search/queries.json
+            build/main-a3982cb/photo-route/*.png
+            build/main-a3982cb/photo-route/*.svg
+            build/main-a3982cb/photo-route/*.json
+            tour/*.png
+            tour/tour.json
+            tour/workspace/panel.svg
