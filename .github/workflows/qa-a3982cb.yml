@@ -1,4 +1,4 @@
-name: Check mineral acceptance and reported names on installed 1.0.1
+name: Verify EPMA and SIMS with identical headers on installed 1.0.1
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -41,20 +41,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Test nine published records with packaged service
+      - name: Import, map duplicate headers, restart and verify each measurement
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          New-Item -ItemType Directory -Force build/main-a3982cb
           python -m pip install openpyxl
-          python scripts/qa101/identifications.py
-      - name: Verify accepted, ambiguous, suggested and unresolved mineral cards
-        if: success() || failure()
-        run: node scripts/qa101/identifications.mjs $env:PETROLAB_RELEASE_BINARY
+          python scripts/qa101/epma-sims.py
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: AT35-a3982cb
+          name: mixed-methods-a3982cb
+          if-no-files-found: error
           path: |
-            build/main-a3982cb/identifications/acceptance.json
-            build/main-a3982cb/recognition-*/*.png
-            build/main-a3982cb/recognition-*/cards.json
+            build/main-a3982cb/mixed-methods-*/acceptance.json
+            build/main-a3982cb/mixed-methods-*/EPMA-SIMS.xlsx
