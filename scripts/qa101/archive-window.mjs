@@ -208,9 +208,9 @@ await withWindow(async(evaluate,screenshot,command,parentPid)=>{
  await evaluate(()=>{const s=document.querySelector("dialog select");s.value="project";s.dispatchEvent(new Event("change",{bubbles:true}))});
  await click(evaluate,"Проверить состав");
  const path=join(evidence,randomUUID()+".petrolab");
- const pick=async()=>await until("picker",()=>spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-File",resolve("scripts/qa_native_import.ps1"),"-Action","File","-ProcessId",String(parentPid),"-Value",path],{windowsHide:true,timeout:8000}).status===0);
+ const pick=async(save=false)=>await until("picker",()=>spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-File",resolve("scripts/qa_native_import.ps1"),"-Action","File","-ProcessId",String(parentPid),"-Value",path,...(save?["-Name","Project.petrolab"]:[])],{windowsHide:true,timeout:8000}).status===0);
  await click(evaluate,"Выбрать путь архива");
- await pick();
+ await pick(true);
  await click(evaluate,"Сохранить архив");
  await until("export",()=>evaluate(()=>document.querySelector("dialog")?.innerText.includes("Архив сохранён")));
  const originalArchive=await readFile(path);
@@ -222,7 +222,8 @@ await withWindow(async(evaluate,screenshot,command,parentPid)=>{
  await delay(350);
  await screenshot("archive-details");
  assert.deepEqual(await readFile(path),originalArchive);
- console.log('archive bytes',originalArchive.length);
+ console.log('archive bytes',originalArchive.length,sha256(originalArchive));
+ assert.deepEqual(await readFile(source),original);
 });
 
 
