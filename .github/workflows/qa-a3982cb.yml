@@ -1,4 +1,4 @@
-name: Verify group membership, selection exports and published garnet spectra
+name: Validate 1.0.1 ternaries, Excel conflict and project recovery
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -47,35 +47,21 @@ jobs:
           New-Item -ItemType Directory -Path build/main-a3982cb -Force
           "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
           python -m pip install . -q
-      - name: Check 4 pages, generation undo and visibility
-        run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          python scripts/qa101/check-paged-cohort.py
-          node scripts/qa101/check-group.mjs
-      - name: Check provenance for Excel correction in CSV and XLSX
+      - name: check-ternary-arithmetic
         if: success() || failure()
-        run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          $env:PYTHONPATH="$pwd/tests"
-          $env:PETROLAB_QA_MEDIA_SEED="$pwd/build/main-a3982cb/formula"
-          python scripts/qa101/seed-formula.py $env:PETROLAB_QA_MEDIA_SEED
-          node scripts/qa101/edit-export.mjs
-          python scripts/qa101/verify-export.py
-      - name: Check Lithos PDF, manifest, REE and primitive mantle
+        run: python scripts/qa101/check-ternary-arithmetic.py
+      - name: check-correction-selection
         if: success() || failure()
-        run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          node scripts/qa101/lithos.mjs
-          $folder=Get-ChildItem build/main-a3982cb -Directory -Filter 'lithos-*'
-          python scripts/qa101/audit-lithos.py $folder.FullName
+        run: python scripts/qa101/check-correction-selection.py
+      - name: check-portable-checkpoint
+        if: success() || failure()
+        run: python scripts/qa101/check-portable-checkpoint.py
+      - name: check-pyroxene-apfu
+        if: success() || failure()
+        run: python scripts/qa101/check-pyroxene-apfu.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT26-27-36-a3982cb
+          name: AT18-31-32-34-a3982cb
           retention-days: 10
-          path: |
-            build/main-a3982cb/*/*.png
-            build/main-a3982cb/*/acceptance.json
-            build/main-a3982cb/formula/export-proof.json
-            build/main-a3982cb/lithos-*/audit.json
-            build/main-a3982cb/lithos-*/Figure_01.pdf
+          path: build/main-a3982cb/check-*/*acceptance.json
