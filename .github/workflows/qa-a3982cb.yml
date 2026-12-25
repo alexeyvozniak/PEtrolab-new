@@ -1,4 +1,4 @@
-name: Validate a3982cb Windows display scale
+name: Validate a3982cb 10k Excel and pagination
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -10,7 +10,7 @@ jobs:
     runs-on: windows-2022
     env:
       PYTHONUTF8: '1'
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,18 +37,29 @@ jobs:
           if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
           "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
-          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
-      - name: Seed isolated project
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - name: Import four sheets and verify 120000 physical cells
         run: |
-          python -m pip install pillow
-          python scripts/at15-runner/seed.py
-      - name: Measure window at native system DPI
-        run: ./scripts/at15-runner/scale.ps1
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          python scripts/qa101/seed-large.py evidence $env:PETROLAB_QA_SERVICE
+          python scripts/qa101/audit.py evidence
+      - name: Open twenty pages twice and compare selected IDs
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_ALL_PAGES="1"
+          foreach ($size in "1440x900","1280x800") {
+            $env:PETROLAB_QA_VIEWPORT=$size
+            node scripts/qa101/large.mjs evidence
+            New-Item -ItemType Directory "evidence/$size"
+            Move-Item -Path evidence/*.png,evidence/native-large-project.json -Destination "evidence/$size"
+          }
+          python scripts/qa101/audit.py evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dpi-windows
+          name: large-a3982cb
           path: |
-            build/main-a3982cb/photo-route/system-*.json
-            build/main-a3982cb/photo-route/system-*.png
-            build/main-a3982cb/photo-route/dpi-failure.png
+            evidence/**/*.png
+            evidence/**/*.json
+            !evidence/**/webview-*/**
