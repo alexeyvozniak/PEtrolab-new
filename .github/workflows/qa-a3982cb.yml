@@ -1,4 +1,4 @@
-name: Check installed archive, formula versions and compact WebView
+name: Check 1.0.1 recipes, DOI, queue rollback and total-iron garnet
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -41,39 +41,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Prepare isolated olivine projects
+      - name: Seed using installed service
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path build/main-a3982cb -Force
+          "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
           python -m pip install . -q
           $env:PYTHONPATH="$pwd/tests"
-          foreach ($dir in 'archive-window','formula-qa','compact-window') {
-            python scripts/qa101/seed-formula.py $dir
-          }
-      - name: Test formula-qa.mjs
+          python scripts/qa101/seed-links.py
+      - name: Verify recipe-window.mjs build/main-a3982cb/ok
         if: success() || failure()
         run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          $env:PETROLAB_QA_VIEWPORT='1440x900'
-          node scripts/qa101/formula-qa.mjs formula-qa
-      - name: Test compact-window.mjs
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/recipe-window.mjs build/main-a3982cb/ok
+      - name: Verify recipe-window.mjs build/main-a3982cb/blocked
         if: success() || failure()
         run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          $env:PETROLAB_QA_VIEWPORT='390x844'
-          node scripts/qa101/compact-window.mjs compact-window
-      - name: Test archive-window.mjs
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/recipe-window.mjs build/main-a3982cb/blocked
+      - name: Verify publication-window.mjs build/main-a3982cb/publication
         if: success() || failure()
         run: |
-          $PSNativeCommandUseErrorActionPreference=$true
-          $env:PETROLAB_QA_VIEWPORT='1440x900'
-          node scripts/qa101/archive-window.mjs archive-window
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/publication-window.mjs build/main-a3982cb/publication
+      - name: Verify queue.mjs
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/queue.mjs
+      - name: Verify garnet.mjs
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/garnet.mjs $env:PETROLAB_RELEASE_BINARY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Windows-AT15-31-34-a3982cb
+          name: AT38-04-02-31-a3982cb
           retention-days: 10
-          if-no-files-found: error
           path: |
-            archive-window/*.png
-            compact-window/*.png
-            formula-qa/*.png
+            build/main-a3982cb/*/*.png
+            build/main-a3982cb/*/acceptance.json
