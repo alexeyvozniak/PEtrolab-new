@@ -1,0 +1,235 @@
+{
+  "installer_sha256": "9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9",
+  "archive": {
+    "run": 51753087765,
+    "id": 17834419717,
+    "digest": "sha256:3a6af39b7df332a9358a6e2d957872d5a9fe51cc9ff1e37fa15db211663ffab1"
+  },
+  "excel": {
+    "run": 51751808577,
+    "elapsed_ms_columns": [
+      "rows_loaded",
+      "page_ms"
+    ],
+    "audit": [
+      {
+        "analyses": 10000,
+        "cells_matched_to_original": 120000,
+        "below_detection": 4,
+        "source_sha256": "afaa68b3855fedb136d3d3abeb34d6f4b605a28b1f926367d94159e200acaeab",
+        "provenance_projection_sha256": "8de2280320ec4b9cf079c651990f5109348be546c05da6fd0db9ab90ad79c70d",
+        "integrity": "ok"
+      },
+      {
+        "analyses": 10000,
+        "cells_matched_to_original": 120000,
+        "below_detection": 4,
+        "source_sha256": "afaa68b3855fedb136d3d3abeb34d6f4b605a28b1f926367d94159e200acaeab",
+        "provenance_projection_sha256": "8de2280320ec4b9cf079c651990f5109348be546c05da6fd0db9ab90ad79c70d",
+        "integrity": "ok"
+      }
+    ],
+    "elapsed_ms": [
+      [
+        1500,
+        1829
+      ],
+      [
+        2000,
+        1985
+      ],
+      [
+        2500,
+        2051
+      ],
+      [
+        3000,
+        2247
+      ],
+      [
+        3500,
+        2295
+      ],
+      [
+        4000,
+        2433
+      ],
+      [
+        4500,
+        2602
+      ],
+      [
+        5000,
+        2715
+      ],
+      [
+        5500,
+        2773
+      ],
+      [
+        6000,
+        3018
+      ],
+      [
+        6500,
+        2979
+      ],
+      [
+        7000,
+        3097
+      ],
+      [
+        7500,
+        3318
+      ],
+      [
+        8000,
+        3415
+      ],
+      [
+        8500,
+        3442
+      ],
+      [
+        9000,
+        3598
+      ],
+      [
+        9500,
+        3798
+      ],
+      [
+        10000,
+        3864
+      ],
+      [
+        1500,
+        1799
+      ],
+      [
+        2000,
+        1969
+      ],
+      [
+        2500,
+        2074
+      ],
+      [
+        3000,
+        2123
+      ],
+      [
+        3500,
+        2246
+      ],
+      [
+        4000,
+        2416
+      ],
+      [
+        4500,
+        2493
+      ],
+      [
+        5000,
+        2698
+      ],
+      [
+        5500,
+        2880
+      ],
+      [
+        6000,
+        2956
+      ],
+      [
+        6500,
+        2995
+      ],
+      [
+        7000,
+        3228
+      ],
+      [
+        7500,
+        3258
+      ],
+      [
+        8000,
+        3456
+      ],
+      [
+        8500,
+        3511
+      ],
+      [
+        9000,
+        3894
+      ],
+      [
+        9500,
+        4097
+      ],
+      [
+        10000,
+        3903
+      ]
+    ]
+  },
+  "screens": {
+    "run": 51752505936,
+    "files": [
+      {
+        "path": "layers-ref/AT-28-fields-included-1440.png",
+        "sha256": "d0f302ae51bf0d8d899c9e4ff2e6f5007527618d191418e45907538c2cd20ab7"
+      },
+      {
+        "path": "statistics-ref/task.png",
+        "sha256": "3a6449edf5f71f6832fd9de7f2568f26612f2091151bf471b7c91d5b0765b91b"
+      },
+      {
+        "path": "statistics-ref/AT-12-comparison-input.png",
+        "sha256": "bd5d8bf1a5963ad332e4874b2b32cc9f415b527ccb9c07845dfa3abd8ba9644a"
+      },
+      {
+        "path": "cluster-ref/mixed.png",
+        "sha256": "f2817ef2f7a03fb97aed8f88f1457aeadea2537e3fe0dbba5a61bffa0fb9ae63"
+      },
+      {
+        "path": "statistics-ref/AT-12-method-preview-1440.png",
+        "sha256": "7785845730d26b126ffef29455326f1324aea95f5fa818373446dbf1b29b5df1"
+      },
+      {
+        "path": "statistics-ref/AT-12-comparison-result.png",
+        "sha256": "441a1fa9940dcb83e8091b6310925e7989fb8854623c89f1e8e31e5e467f3ed2"
+      },
+      {
+        "path": "cluster-ref/clusters.png",
+        "sha256": "44c18c28a136d16ed04cdc47a18e9296ad36fbf03b3d195b4e8452b7deb36720"
+      }
+    ]
+  },
+  "routes": {
+    "run": 51752696155,
+    "photo": {
+      "point": "5678641f-c4b2-43b9-8b27-8bec38ea53ba",
+      "expected": "19e0dfd9-19db-4600-9fa2-f538b1e4a62e",
+      "marker": {
+        "id": "19e0dfd9-19db-4600-9fa2-f538b1e4a62e",
+        "label": "Выбрать точку A1 · K-17",
+        "title": "A1 · K-17 · second.csv · 39 / 19"
+      },
+      "photo": "ac242432f15f984ba144b48c138bbd1e5c6f6d3f6dc80236503cfe6377dfd94e",
+      "svg": "A1-e2f6c0ff.svg",
+      "hash": "c5b64a5b438245fce601df70bd5e6bb52477074da7a2f62db994b11a203eb2ed",
+      "reopened": true
+    },
+    "training": {
+      "ids": [
+        "06630451-bc8f-4daa-90ec-8b9b48d61208",
+        "fe66e131-4976-44f0-ad76-fe30890d6480"
+      ],
+      "sha256": "7c0599c8fa9567fc08a9c63cd27dc89af46800d1ed8b963ec79374a57aba76ad"
+    }
+  }
+}
