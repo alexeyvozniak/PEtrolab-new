@@ -1,0 +1,114 @@
+[
+  {
+    "name": "Gabbro Pl",
+    "cells": [
+      "",
+      "epma-averages.csv",
+      "epma-averages",
+      "Строка 2",
+      "plagioclase",
+      "",
+      "принято",
+      "Gabbro Pl",
+      "plagioclase",
+      "27.70wt.%",
+      "9.90wt.%",
+      "0.21wt.%",
+      "0.14wt.%",
+      "0.03wt.%",
+      "5.88wt.%",
+      "56.05wt.%",
+      "0.07wt.%"
+    ],
+    "details": "ИДЕНТИФИКАЦИЯ МИНЕРАЛА\nпринято\nВ источнике\nplagioclase\nПредложение\nplagioclase · высокая\nПринято\nplagioclase\nКАНДИДАТЫ\nplagioclase\n9\nПочему так\nПравила: 2026.08.5+alkaline-2026.08.1",
+    "facts": [
+      "plagioclase",
+      "plagioclase · высокая",
+      "plagioclase"
+    ]
+  },
+  {
+    "name": "OlWeb Amph",
+    "cells": [
+      "",
+      "epma-averages.csv",
+      "epma-averages",
+      "Строка 4",
+      "amphibole",
+      "",
+      "неоднозначно",
+      "OlWeb Amph",
+      "amphibole",
+      "11.58wt.%",
+      "11.30wt.%",
+      "7.59wt.%",
+      "1.31wt.%",
+      "14.90wt.%",
+      "2.66wt.%",
+      "42.66wt.%",
+      "5.48wt.%"
+    ],
+    "details": "ИДЕНТИФИКАЦИЯ МИНЕРАЛА\nнеоднозначно\nВ источнике\namphibole\nПредложение\nTi-rich calcic amphibole · средняя\nПринято\nНе принято\nКАНДИДАТЫ\nTi-rich calcic amphibole\n7\nПочему так\nПравила: 2026.08.5+alkaline-2026.08.1",
+    "facts": [
+      "amphibole",
+      "Ti-rich calcic amphibole · средняя",
+      "Не принято"
+    ]
+  },
+  {
+    "name": "Pl OlWeb Amph",
+    "cells": [
+      "",
+      "epma-averages.csv",
+      "epma-averages",
+      "Строка 3",
+      "amphibole",
+      "",
+      "неоднозначно",
+      "Pl OlWeb Amph",
+      "amphibole",
+      "11.20wt.%",
+      "11.67wt.%",
+      "7.78wt.%",
+      "0.86wt.%",
+      "16.41wt.%",
+      "2.20wt.%",
+      "45.63wt.%",
+      "1.63wt.%"
+    ],
+    "details": "ИДЕНТИФИКАЦИЯ МИНЕРАЛА\nнеоднозначно\nВ источнике\namphibole\nПредложение\nНе определено · неоднозначная\nПринято\nНе принято\nКАНДИДАТЫ\nclinopyroxene\n7\ncalcic amphibole\n6.5\nПочему так\nПравила: 2026.08.5+alkaline-2026.08.1",
+    "facts": [
+      "amphibole",
+      "Не определено · неоднозначная",
+      "Не принято"
+    ]
+  },
+  {
+    "name": "Gabbro Cpx",
+    "cells": [
+      "",
+      "epma-averages.csv",
+      "epma-averages",
+      "Строка 5",
+      "clinopyroxene",
+      "",
+      "мало данных",
+      "Gabbro Cpx",
+      "clinopyroxene",
+      "2.29wt.%",
+      "18.90wt.%",
+      "7.22wt.%",
+      "bdlwt.%",
+      "17.05wt.%",
+      "0.46wt.%",
+      "52.66wt.%",
+      "0.49wt.%"
+    ],
+    "details": "ИДЕНТИФИКАЦИЯ МИНЕРАЛА\nмало данных\nВ источнике\nclinopyroxene\nПредложение\nНе определено · не определена\nПринято\nНе принято\nПочему так\nПравила: 2026.08.5+alkaline-2026.08.1",
+    "facts": [
+      "clinopyroxene",
+      "Не определено · не определена",
+      "Не принято"
+    ]
+  }
+]
