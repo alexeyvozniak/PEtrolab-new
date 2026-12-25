@@ -1,4 +1,4 @@
-name: Check installed analysis filters and sample grouping
+name: Verify group membership, selection exports and published garnet spectra
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -47,20 +47,35 @@ jobs:
           New-Item -ItemType Directory -Path build/main-a3982cb -Force
           "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
           python -m pip install . -q
-      - name: Check four distinct filter results and detail pane
+      - name: Check 4 pages, generation undo and visibility
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          $env:PETROLAB_QA_VIEWPORT="1440x900"
-          python scripts/qa101/filters.py
-          node scripts/qa101/filters.mjs build/main-a3982cb/filters
-      - name: Verify grouping, conflicts and reopening
+          python scripts/qa101/check-paged-cohort.py
+          node scripts/qa101/check-group.mjs
+      - name: Check provenance for Excel correction in CSV and XLSX
         if: success() || failure()
-        run: node scripts/qa101/sample-groups.mjs
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PYTHONPATH="$pwd/tests"
+          $env:PETROLAB_QA_MEDIA_SEED="$pwd/build/main-a3982cb/formula"
+          python scripts/qa101/seed-formula.py $env:PETROLAB_QA_MEDIA_SEED
+          node scripts/qa101/edit-export.mjs
+          python scripts/qa101/verify-export.py
+      - name: Check Lithos PDF, manifest, REE and primitive mantle
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          node scripts/qa101/lithos.mjs
+          $folder=Get-ChildItem build/main-a3982cb -Directory -Filter 'lithos-*'
+          python scripts/qa101/audit-lithos.py $folder.FullName
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT05-filters-a3982cb
+          name: AT26-27-36-a3982cb
           retention-days: 10
           path: |
             build/main-a3982cb/*/*.png
             build/main-a3982cb/*/acceptance.json
+            build/main-a3982cb/formula/export-proof.json
+            build/main-a3982cb/lithos-*/audit.json
+            build/main-a3982cb/lithos-*/Figure_01.pdf
