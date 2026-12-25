@@ -1,0 +1,25 @@
+name: Tag verified 1.0.1 candidate
+on:
+  push:
+    branches: [codex/tag-a3982cb]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  tag:
+    if: github.repository == 'alexeyvozniak/PEtrolab-new' && github.event.created
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check main and Windows run before creating a non-replacing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tested=a3982cbe7bbb950a7193189378cb088bdb07c4f2
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$tested"
+          gh api "$repo/actions/runs/51682717135" | jq -e --arg sha "$tested" '.head_sha == $sha and .head_branch == "main" and .conclusion == "success" and .path == ".github/workflows/windows-test-build.yml"'
+          gh api "$repo/actions/runs/51682717135/jobs" | jq -e '.jobs | length == 4 and all(.conclusion == "success")'
+          gh api "$repo/contents/desktop/src-tauri/tauri.conf.json?ref=$tested" --jq .content | base64 -d | jq -e '.version == "1.0.1"'
+          gh api --method POST "$repo/git/refs" -f ref=refs/tags/v1.0.1 -f sha="$tested" --jq .object.sha
+          test "$(gh api "$repo/git/ref/tags/v1.0.1" --jq .object.sha)" = "$tested"
