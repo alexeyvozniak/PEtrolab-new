@@ -201,8 +201,8 @@ async function waitText(evaluate,text) {
 }
 async function pick(path,pid) {
   await until("Windows picker",() => {
-    const action=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-File",resolve("scripts/qa101/scoped-file-dialog.ps1"),
-      "-Action","File","-Value",path,"-ProcessId",String(pid)],{windowsHide:true,timeout:5000});
+    const action=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-File",resolve("scripts/qa_native_import.ps1"),
+      "-Action","File","-Name","panel.svg","-Value",path,"-ProcessId",String(pid)],{windowsHide:true,timeout:20000});
     return action.status===0;
   });
 }

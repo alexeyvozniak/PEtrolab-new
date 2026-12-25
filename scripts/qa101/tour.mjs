@@ -232,7 +232,7 @@ await withWindow(async(evaluate,screenshot,command,pid)=>{
  await until('two points',()=>evaluate(()=>document.querySelector('.plot-panel')?.querySelectorAll('.plot-point').length===2));
  await btn("Далее");await step("export");await screenshot("export");
  await click(evaluate,"Выгрузить панель");await until("svg",()=>evaluate(()=>{const r=[...document.querySelectorAll("label")].find(x=>x.textContent.includes("SVG · Corel-safe"));if(!r)return false;r.click();return true}));
- await click(evaluate,"Сохранить графики");await pick(svg);await until('file',()=>existsSync(svg));
+ await click(evaluate,"Сохранить графики");await pick(svg,true);await until('file',()=>existsSync(svg));
  await btn("Завершить");await click(evaluate,"Обучение");await until('restart',()=>evaluate(()=>!!document.querySelector('.first-run-tour')));await click(evaluate,'Закрыть тур');
 });
 const result=serviceRequest("project.analyses.list");assert.equal(result.total,2);assert.deepEqual(await readFile(csv),original);

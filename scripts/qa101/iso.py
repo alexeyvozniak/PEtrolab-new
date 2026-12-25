@@ -11,7 +11,7 @@ from openpyxl import load_workbook
 root = Path("build/main-a3982cb").resolve()
 exe = Path(os.environ.get("PETROLAB_QA_SERVICE", root / "image/PFiles/PetroLab/binaries/petrolab-service.exe")).resolve()
 run = root / "isotope-search"
-run.mkdir()
+run.mkdir(parents=True)
 db = run / "project.sqlite"
 class Service:
     def __init__(self):

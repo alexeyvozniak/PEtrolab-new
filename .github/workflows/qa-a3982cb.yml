@@ -1,4 +1,4 @@
-name: Validate a3982cb seven review screens
+name: Validate a3982cb mica, search, photo, tour and SVG
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -38,27 +38,39 @@ jobs:
           "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
-      - name: Verify fields, visibility and layout reopening
-        run: node scripts/qa101/layers.mjs $env:PETROLAB_RELEASE_BINARY layers-ref
-      - name: Verify group comparison and publication
-        if: always() && env.PETROLAB_RELEASE_BINARY != ''
-        run: node scripts/qa101/stats.mjs $env:PETROLAB_RELEASE_BINARY statistics-ref
-      - name: Verify mixed domains and clustering
-        if: always() && env.PETROLAB_RELEASE_BINARY != ''
-        run: node scripts/qa101/cluster.mjs $env:PETROLAB_RELEASE_BINARY cluster-ref
-      - name: Check that all seven screenshots exist
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - name: Verify unit choices, blank rows and censored mica values
         run: |
-          $screens = @("layers-ref/AT-28-fields-included-1440.png","statistics-ref/task.png","statistics-ref/AT-12-comparison-input.png","cluster-ref/mixed.png","statistics-ref/AT-12-method-preview-1440.png","statistics-ref/AT-12-comparison-result.png","cluster-ref/clusters.png")
-          foreach($file in $screens) {
-            $s=Get-Item -LiteralPath $file
-            if ($s.Length -lt 10000) {throw $file}
-            Write-Output "SCREEN $file $((Get-FileHash $file).Hash)"
-          }
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl pillow
+          python scripts/qa101/whitespace.py $env:PETROLAB_QA_SERVICE
+          python scripts/qa101/iso.py
+      - name: Verify the point linked to the photograph after reopening and export SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python scripts/at15-runner/seed.py
+          python scripts/qa101/audit_photo.py before
+          node scripts/qa101/photo.mjs
+          node scripts/qa101/visibility.mjs
+          python scripts/qa101/audit_photo.py
+          Get-Content "$env:PETROLAB_QA_MEDIA_SEED/route.json"
+      - name: Reopen training and verify the exported SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          node scripts/qa101/tour.mjs $env:PETROLAB_RELEASE_BINARY tour
+          Get-Content tour/tour.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-a3982cb
+          name: routes-a3982cb
           path: |
-            *-ref/*.png
-            *-ref/*.json
-            candidate/build-info.json
+            scripts/qa101/whitespace-*/proof.json
+            build/main-a3982cb/isotope-search/queries.json
+            build/main-a3982cb/photo-route/*.png
+            build/main-a3982cb/photo-route/*.svg
+            build/main-a3982cb/photo-route/*.json
+            tour/*.png
+            tour/tour.json
+            tour/workspace/panel.svg
