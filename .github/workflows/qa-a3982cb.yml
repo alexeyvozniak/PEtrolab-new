@@ -1,4 +1,4 @@
-name: Validate a3982cb review kit
+name: Check installed archive, formula versions and compact WebView
 on:
   push:
     branches: [codex/at02-a3982cb]
@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: windows-2022
     env:
       PYTHONUTF8: '1'
     timeout-minutes: 20
@@ -21,29 +21,59 @@ jobs:
           run-id: 51682717135
           name: PetroLab-Windows-verified-MSI-a3982cbe7bbb950a7193189378cb088bdb07c4f2
           path: candidate
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 51752505936
-          name: screens-a3982cb
-          path: captures
-      - uses: actions/checkout@v4
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.1_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'a3982cbe7bbb950a7193189378cb088bdb07c4f2' -or $info.run_id -ne '51682717135' -or $hash -ne '9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
         with:
-          persist-credentials: false
-          ref: 1dd2794995b198beaed8ca934b0b46fa3ee51dd0
-          path: prior
-          sparse-checkout: docs/qa/at14-main-d993bb3
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: cf20afaee989af420134b59e80a366135e82cc2e
-          path: review
-          sparse-checkout: docs/qa/at14-main-a3982cb
-      - name: Verify the MSI and embed the seven new Windows captures
-        run: python scripts/qa101/kit.py
+          python-version: '3.13'
+      - name: Prepare isolated olivine projects
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install . -q
+          $env:PYTHONPATH="$pwd/tests"
+          foreach ($dir in 'archive-window','formula-qa','compact-window') {
+            python scripts/qa101/seed-formula.py $dir
+          }
+      - name: Test formula-qa.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='1440x900'
+          node scripts/qa101/formula-qa.mjs formula-qa
+      - name: Test compact-window.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='390x844'
+          node scripts/qa101/compact-window.mjs compact-window
+      - name: Test archive-window.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='1440x900'
+          node scripts/qa101/archive-window.mjs archive-window
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: PetroLab-1.0.1-review-a3982cb
-          path: candidate/
-          if-no-files-found: error
+          name: Windows-AT15-31-34-a3982cb
           retention-days: 10
+          if-no-files-found: error
+          path: |
+            archive-window/*.png
+            compact-window/*.png
+            formula-qa/*.png
