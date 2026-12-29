@@ -252,7 +252,7 @@ test("first run tour guides a real import to SVG without making write decisions"
   await user.click(region().getByRole("button", { name: "Сохранить учебный CSV" }));
   expect(await readFile(saved, "utf8")).toBe(csv);
   expect(externalUrls).toHaveLength(0);
-  await user.click(region().getByRole("button", { name: /Показать шаг/ }));
+  await user.click(await enabledButton(/^Показать шаг:/));
   const pick = await enabledButton("Выбрать файл");
   expect(active()).toBe("file");
   expect(queue).toEqual([saved]);
@@ -321,6 +321,34 @@ test("web preview offers all five exact training files without a network or proj
   expect(opened.size).toBe(5);
   expect(externalUrls).toEqual([]);
   expect(requests.some(r => /\.commit|\.save|\.apply/.test(r.command))).toBe(false);
+});
+
+test.each([
+  ["Экспорт и публикация", "Соберите пакет", "publication-profile"],
+  ["Экспорт и публикация", "Проверьте пакет", "publication-check"],
+  ["Возврат к работе и перенос", "Перенесите проект", "project-portable"],
+])("detailed tour opens the real control for %s / %s", async (chapter, title, target) => {
+  const { container } = render(<App />);
+  const user = userEvent.setup();
+  await user.click(await enabledButton("Обучение"));
+  const tour = within(screen.getByRole("region", { name: "Тур по PetroLab" }));
+  const chapters = tour.getByRole("combobox", { name: "Раздел тура" });
+  await user.selectOptions(chapters, within(chapters).getByRole("option", { name: chapter }));
+  const steps = tour.getByRole("combobox", { name: "Шаг тура" });
+  await user.selectOptions(steps, within(steps).getByText(new RegExp(title)));
+  await user.click(await enabledButton(/^Показать шаг:/));
+  const active = container.querySelector(".app-shell").getAttribute("data-tour-step");
+  expect(container.querySelector(".topbar h2").textContent).toBe(target === "project-portable" ? "Обзор" : "Публикации");
+  const control = target === "project-portable" ? await enabledButton("Перенос проекта")
+    : target === "publication-profile" ? await screen.findByLabelText("Профиль журнала")
+    : await screen.findByRole("button", { name: "Проверить пакет" });
+  expect(active).toBe(target);
+  expect(control.getAttribute("data-tour-target")).toBe(target);
+  if (target === "project-portable") {
+    await waitFor(() => expect(document.activeElement === control).toBe(true));
+    expect(screen.queryByRole("dialog", { name: "Перенос проекта" })).toBeNull();
+  }
+  expect(requests.some(r => /\.commit|\.export|\.save|\.apply/.test(r.command))).toBe(false);
 });
 
 test("detailed tour exposes nine chapters, lets learners jump, and remains read-only", async () => {

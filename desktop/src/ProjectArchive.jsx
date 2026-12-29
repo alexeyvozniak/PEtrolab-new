@@ -14,7 +14,7 @@ const bytes = value => value.toLocaleString("ru") + " байт";
 export function ProjectArchive({ name, command, disabled }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="outline-button archive-trigger" disabled={disabled}
+    <button type="button" className="outline-button archive-trigger" data-tour-target="project-portable" disabled={disabled}
       onClick={() => setOpen(true)}>Перенос проекта</button>
     {open && createPortal(<ArchiveDialog name={name} command={command} close={() => setOpen(false)} />, document.body)}
   </>;

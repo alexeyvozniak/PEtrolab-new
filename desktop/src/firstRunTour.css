@@ -47,6 +47,7 @@
 [data-tour-step="publication-profile"] [data-tour-target~="publication-profile"],
 [data-tour-step="publication-check"] [data-tour-target~="publication-check"],
 [data-tour-step="checkpoint"] [data-tour-target~="checkpoint"],
+[data-tour-step="project-portable"] [data-tour-target~="project-portable"],
 [data-tour-step="export"] [data-tour-target~="export"] {
   outline: 2px dashed #215e39;
   outline-offset: 3px;
