@@ -555,6 +555,7 @@ def analysis_identity(row, *, recipe=None):
     if recipe is None:
         recipe = json.loads(row["recipe_json"])
     identity_names: list[str] = []
+    headers: list[str] = []
     for section in recipe.get("sections", []):
         if section.get("sheet_name") != row["sheet_name"] or section.get("block_id") != row["block_id"]:
             continue
@@ -562,16 +563,28 @@ def analysis_identity(row, *, recipe=None):
             identity_names.append(section.get("analysis_axis_field") or "Analysis")
         elif section.get("analysis_identity_policy") == "source_row":
             identity_names.append("Source row")
-        identity_names.extend(
-            mapping.get("canonical_field") or mapping.get("source_header")
-            for mapping in section.get("mappings", [])
-            if mapping.get("target_role") == "identity"
-        )
+        headers.extend(identity_names)
+        for mapping in section.get("mappings", []):
+            if mapping.get("target_role") == "identity":
+                name = str(mapping.get("canonical_field") or mapping.get("source_header"))
+                identity_names.append(name)
+                headers.append(str(mapping.get("source_header") or name))
         break
-    identity = {
-        str(name): identity_values[index] if index < len(identity_values) else ""
-        for index, name in enumerate(identity_names)
-    }
+    # A saved recipe can map multiple physical columns to the same identity role.
+    # Reserve unique canonical names before expanding repeated roles by source header.
+    counts = Counter(identity_names)
+    reserved = {name for name, count in counts.items() if count == 1}
+    identity = {}
+    for index, name in enumerate(identity_names):
+        key = name
+        if counts[name] > 1:
+            base = headers[index]
+            key = base
+            suffix = 2
+            while key in identity or key in reserved:
+                key = f"{base} [{suffix}]"
+                suffix += 1
+        identity[key] = identity_values[index] if index < len(identity_values) else ""
     return identity
 
 
