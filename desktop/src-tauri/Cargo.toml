@@ -1,6 +1,6 @@
 [package]
 name = "petrolab-desktop"
-version = "1.0.2"
+version = "1.0.3"
 description = "PetroLab Desktop v2 shell"
 edition = "2021"
 
