@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from petrolab.desktop_workflow import list_project_analyses, suggest_import_recipe  # noqa: E402
+from petrolab.desktop_workflow import analysis_identity, list_project_analyses, suggest_import_recipe  # noqa: E402
 from petrolab.import_apply import apply_import_plan  # noqa: E402
 from petrolab.import_preview import ImportCommandError, create_import_plan, inspect_source, preview_source_window  # noqa: E402
 from petrolab.manual_mapping import review_duplicate_candidates, revise_import_mappings, revise_import_sections  # noqa: E402
@@ -32,6 +32,47 @@ from real_world_fixtures import (  # noqa: E402
 
 
 class RealWorldImportMatrixTests(unittest.TestCase):
+    def test_two_point_columns_survive_reopening_without_metadata_remapping(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mixed.xlsx"
+            book = Workbook()
+            book.active.append(["Analysis", "Sample", "Mineral", "Generation", "Point EPMA", "Ni", "Point SIMS", "Ni"])
+            book.active.append(["A1", "S1", "olivine", "core", "E01", 0.15, "S01", 1500])
+            book.active.append(["A2", "S1", "olivine", "rim", "E02", 0, "S02", "<0.02"])
+            book.save(path)
+            book.close()
+            original = path.read_bytes()
+            recipe = suggest_import_recipe(path)["recipe"]
+            section = recipe["sections"][0]
+            changes = [
+                dict(block_id=section["block_id"], source_axis="column", source_index=index,
+                     target="Measurement", canonical_field="Ni", unit=unit, method=method, measurement_set=method)
+                for index, method, unit in [(5, "EPMA", "wt.%"), (7, "SIMS", "ppm")]
+            ]
+            revised = revise_import_mappings(path, recipe, changes)["recipe"]
+            db = Path(folder) / "project.sqlite"
+            apply_import_plan(db, path, revised)
+            for _ in range(2):
+                rows = list_project_analyses(db)["analyses"]
+                self.assertEqual(len(rows), 2)
+                for row in rows:
+                    i = row["source_row_number"] - 1
+                    self.assertEqual(row["identity"], {"Analysis": f"A{i}", "Sample": "S1",
+                                                       "Point EPMA": f"E0{i}", "Point SIMS": f"S0{i}"})
+                    self.assertEqual([(m["method"], m["unit"], m["source_cell"]) for m in row["measurement_list"]],
+                                     [("EPMA", "wt.%", f"F{i+1}"), ("SIMS", "ppm", f"H{i+1}")])
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_repeated_headers_and_transposed_axis_do_not_shadow_unique_keys(self):
+        row = dict(identity_json='["A", "B", "C", "D"]', sheet_name="S", block_id="1")
+        mappings = [dict(target_role="identity", canonical_field=key, source_header=key)
+                    for key in ("Point", "Point", "Point [2]")]
+        section = dict(sheet_name="S", block_id="1", orientation="columns_are_analyses",
+                       analysis_axis_field="Point", mappings=mappings)
+        fields = analysis_identity(row, recipe={"sections": [section]})
+        self.assertEqual(list(fields.values()), ["A", "B", "C", "D"])
+        self.assertEqual(fields["Point [2]"], "D")
+
     def _formula_source(self, directory, rows):
         book = Workbook()
         for row in rows:
