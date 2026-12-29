@@ -283,6 +283,23 @@ await withWindow(async(evaluate,screenshot)=>{
     return {tips:Array.from(box.querySelectorAll("details[open] li"),x=>x.textContent),control:focus.dataset.tourTarget,nav:focus.dataset.tourScreen,match:[...document.querySelectorAll("[data-tour-target]")].some(x=>x.dataset.tourTarget.split(" ").includes(target)&&!x.disabled)};
    },target);
    assert.deepEqual(detail.tips,step.tips??[]);
+   if(["axes","export","plot-kinds","publication-export","publication-profile","publication-check","project-portable"].includes(step.id)){
+    if(step.id!=="publication-check")await until("enabled "+target,()=>evaluate(t=>!!document.querySelector('[data-tour-target~="'+t+'"]:enabled'),target));
+    await until("show after load",()=>evaluate(()=>{
+     const show=document.querySelector(".first-run-tour-actions button");
+     if(!show||show.disabled)return false;
+     show.click();return true;
+    }));
+    const settled=await evaluate(async ()=>{
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const x=document.activeElement;
+     return {target:x.dataset.tourTarget,nav:x.dataset.tourScreen,label:x.getAttribute("aria-label")||x.closest("label")?.firstChild?.textContent||x.textContent.trim().slice(0,40)};
+    });
+    console.log("SETTLED",step.id,JSON.stringify(settled));
+    if(step.id!=="publication-check")assert.equal(settled.target,target);
+    detail.settled=settled;
+    await screenshot("ready-"+step.id);
+   }
    visits.push({chapter:title,id:step.id,screen:step.screen,target,...detail});
    console.log("FOCUS",step.id,detail.control,detail.nav,detail.match);
    if(k===0)await screenshot("chapter-"+i);
@@ -290,7 +307,7 @@ await withWindow(async(evaluate,screenshot)=>{
   }
  }
  await click(evaluate,"Завершить");
- await until("closed",()=>evaluate(()=>!document.querySelector(".first-run-tour")&&!document.querySelector("[data-tour-step]")));
+ await until("closed",()=>evaluate(()=>!document.querySelector(".first-run-tour")&&!document.querySelector("[data-tour-step]")&&document.activeElement.textContent.trim()==="Обучение"));
 });
 const after=await snapshot(workspace);
 const report={before,after,visits,ids:result.analyses.map(a=>a.analysis_id)};
