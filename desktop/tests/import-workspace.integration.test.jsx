@@ -252,7 +252,7 @@ test("first run tour guides a real import to SVG without making write decisions"
   await user.click(region().getByRole("button", { name: "Сохранить учебный CSV" }));
   expect(await readFile(saved, "utf8")).toBe(csv);
   expect(externalUrls).toHaveLength(0);
-  await user.click(region().getByRole("button", { name: /Показать шаг/ }));
+  await user.click(await enabledButton(/^Показать шаг:/));
   const pick = await enabledButton("Выбрать файл");
   expect(active()).toBe("file");
   expect(queue).toEqual([saved]);
