@@ -7,6 +7,7 @@ permissions:
   actions: read
 jobs:
   verify:
+    name: Verify Point EPMA and Point SIMS after reopening
     runs-on: windows-2022
     env:
       PYTHONUTF8: '1'
