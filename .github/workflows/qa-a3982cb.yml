@@ -1,12 +1,131 @@
-name: Check tutorial after reopening 1.0.3 with existing analyses
+name: Check installed PetroLab 1.0.3 on Windows
 on:
   push:
-    branches: [codex/tour-pr153]
+    branches: [codex/accept-b8a0192]
 permissions:
   contents: read
   actions: read
 jobs:
-  tutorial:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      hash: ${{ steps.check.outputs.hash }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - id: check
+        working-directory: candidate
+        run: |
+          set -eu
+          sha256sum --check SHA256SUMS.txt
+          jq -e '.commit=="b8a01922c984d148a5ee8b4028c04e555a78aeb2" and .run_id=="52640123119" and .installer=="PetroLab_1.0.3_x64_en-US.msi" and (.upgrade_baselines|sort)==["historical","rehearsal"]' build-info.json
+          hash=$(sha256sum PetroLab_1.0.3_x64_en-US.msi | cut -d' ' -f1)
+          test "$hash" = "$(jq -r '.sha256' build-info.json)"
+          echo "MSI_SHA256=$hash"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+  excel:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+      - name: Verify the installed service and window
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          New-Item -ItemType Directory evidence
+          python scripts/qa101/formula.py evidence $env:PETROLAB_QA_SERVICE
+          $case=Get-ChildItem evidence -Directory -Filter 'cached-*'
+          node scripts/qa101/window.mjs $case.FullName
+          python scripts/qa101/matrix.py evidence $env:PETROLAB_QA_SERVICE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formula-b8a0192
+          path: |
+            evidence/matrix8.json
+            evidence/cached-*/*.png
+            candidate/build-info.json
+            candidate/SHA256SUMS.txt
+  dpi:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - name: Seed isolated project
+        run: |
+          python -m pip install pillow
+          python scripts/at15-runner/seed.py
+      - name: Measure window at native system DPI
+        run: ./scripts/at15-runner/scale.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dpi-windows
+          path: |
+            build/main-a3982cb/photo-route/system-*.json
+            build/main-a3982cb/photo-route/system-*.png
+            build/main-a3982cb/photo-route/dpi-failure.png
+  large:
+    needs: package
     runs-on: windows-2022
     env:
       PYTHONUTF8: '1'
@@ -18,8 +137,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52634433421
-          name: PetroLab-Windows-verified-MSI-1602dee63ea1f175e1f9371131134e53b7971ff2
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -30,7 +149,7 @@ jobs:
           $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne '1602dee63ea1f175e1f9371131134e53b7971ff2' -or $info.run_id -ne '52634433421' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -38,8 +157,146 @@ jobs:
           "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
           "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
-      - name: Import, export SVG, reopen project and show 32 lessons without writing
-        run: node scripts/qa101/tour-all.mjs $env:PETROLAB_RELEASE_BINARY tour
+      - name: Import four sheets and verify 120000 physical cells
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          python scripts/qa101/seed-large.py evidence $env:PETROLAB_QA_SERVICE
+          python scripts/qa101/audit.py evidence
+      - name: Open twenty pages twice and compare selected IDs
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_ALL_PAGES="1"
+          foreach ($size in "1440x900","1280x800") {
+            $env:PETROLAB_QA_VIEWPORT=$size
+            node scripts/qa101/large.mjs evidence
+            New-Item -ItemType Directory "evidence/$size"
+            Move-Item -Path evidence/*.png,evidence/native-large-project.json -Destination "evidence/$size"
+          }
+          python scripts/qa101/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: large-b8a0192
+          path: |
+            evidence/**/*.png
+            evidence/**/*.json
+            !evidence/**/webview-*/**
+  screens:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - name: Verify fields, visibility and layout reopening
+        run: node scripts/qa101/layers.mjs $env:PETROLAB_RELEASE_BINARY layers-ref
+      - name: Verify group comparison and publication
+        if: always() && env.PETROLAB_RELEASE_BINARY != ''
+        run: node scripts/qa101/stats.mjs $env:PETROLAB_RELEASE_BINARY statistics-ref
+      - name: Verify mixed domains and clustering
+        if: always() && env.PETROLAB_RELEASE_BINARY != ''
+        run: node scripts/qa101/cluster.mjs $env:PETROLAB_RELEASE_BINARY cluster-ref
+      - name: Check that all seven screenshots exist
+        run: |
+          $screens = @("layers-ref/AT-28-fields-included-1440.png","statistics-ref/task.png","statistics-ref/AT-12-comparison-input.png","cluster-ref/mixed.png","statistics-ref/AT-12-method-preview-1440.png","statistics-ref/AT-12-comparison-result.png","cluster-ref/clusters.png")
+          foreach($file in $screens) {
+            $s=Get-Item -LiteralPath $file
+            if ($s.Length -lt 10000) {throw $file}
+            Write-Output "SCREEN $file $((Get-FileHash $file).Hash)"
+            $png=[Convert]::ToBase64String([IO.File]::ReadAllBytes($s.FullName))
+            for($i=0;$i -lt $png.Length;$i+=4000){Write-Output "PNGDATA $file $i $($png.Substring($i,[Math]::Min(4000,$png.Length-$i)))"}
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-b8a0192
+          path: |
+            *-ref/*.png
+            *-ref/*.json
+            candidate/build-info.json
+  routes:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - name: Verify unit choices, blank rows and censored mica values
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl pillow
+          python scripts/qa101/whitespace.py $env:PETROLAB_QA_SERVICE
+          python scripts/qa101/iso.py
+      - name: Verify the point linked to the photograph after reopening and export SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python scripts/at15-runner/seed.py
+          python scripts/qa101/audit_photo.py before
+          node scripts/qa101/photo.mjs
+          node scripts/qa101/visibility.mjs
+          python scripts/qa101/audit_photo.py
+          Get-Content "$env:PETROLAB_QA_MEDIA_SEED/route.json"
+      - name: Reopen training and verify the exported SVG
+        if: always() && env.PETROLAB_QA_SERVICE != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          node scripts/qa101/tour-all.mjs $env:PETROLAB_RELEASE_BINARY tour
+          Get-Content tour/tour.json
       - name: Record synthetic controls for visual comparison
         if: always()
         shell: pwsh
@@ -55,8 +312,562 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tutorial-pr153
+          name: routes-b8a0192
           path: |
+            scripts/qa101/whitespace-*/proof.json
+            build/main-a3982cb/isotope-search/queries.json
+            build/main-a3982cb/photo-route/*.png
+            build/main-a3982cb/photo-route/*.svg
+            build/main-a3982cb/photo-route/*.json
             tour/*.png
             tour/*.json
             tour/workspace/panel.svg
+  archive:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare isolated olivine projects
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install . -q
+          $env:PYTHONPATH="$pwd/tests"
+          foreach ($dir in 'archive-window','formula-qa','compact-window') {
+            python scripts/qa101/seed-formula.py $dir
+          }
+      - name: Test formula-qa.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='1440x900'
+          node scripts/qa101/formula-qa.mjs formula-qa
+      - name: Test compact-window.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='390x844'
+          node scripts/qa101/compact-window.mjs compact-window
+      - name: Test archive-window.mjs
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT='1440x900'
+          node scripts/qa101/archive-window.mjs archive-window
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-AT15-31-34-b8a0192
+          retention-days: 10
+          if-no-files-found: error
+          path: |
+            archive-window/*.png
+            compact-window/*.png
+            formula-qa/*.png
+  garnet:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Seed using installed service
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path build/main-a3982cb -Force
+          "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
+          python -m pip install . -q
+          $env:PYTHONPATH="$pwd/tests"
+          python scripts/qa101/seed-links.py
+      - name: Verify recipe-window.mjs build/main-a3982cb/ok
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/recipe-window.mjs build/main-a3982cb/ok
+      - name: Verify recipe-window.mjs build/main-a3982cb/blocked
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/recipe-window.mjs build/main-a3982cb/blocked
+      - name: Verify publication-window.mjs build/main-a3982cb/publication
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/publication-window.mjs build/main-a3982cb/publication
+      - name: Verify queue.mjs
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/queue.mjs
+      - name: Verify garnet.mjs
+        if: success() || failure()
+        run: |
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          node scripts/qa101/garnet.mjs $env:PETROLAB_RELEASE_BINARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AT38-04-02-31-b8a0192
+          retention-days: 10
+          path: |
+            build/main-a3982cb/*/*.png
+            build/main-a3982cb/*/acceptance.json
+  filters:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare test environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path build/main-a3982cb -Force
+          "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
+          python -m pip install . -q
+      - name: Check four distinct filter results and detail pane
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PETROLAB_QA_VIEWPORT="1440x900"
+          python scripts/qa101/filters.py
+          node scripts/qa101/filters.mjs build/main-a3982cb/filters
+      - name: Verify grouping, conflicts and reopening
+        if: success() || failure()
+        run: node scripts/qa101/sample-groups.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AT05-filters-b8a0192
+          retention-days: 10
+          path: |
+            build/main-a3982cb/*/*.png
+            build/main-a3982cb/*/acceptance.json
+  groups:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare test environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path build/main-a3982cb -Force
+          "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
+          python -m pip install . -q
+      - name: Check 4 pages, generation undo and visibility
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python scripts/qa101/check-paged-cohort.py
+          node scripts/qa101/check-group.mjs
+      - name: Check provenance for Excel correction in CSV and XLSX
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $env:PYTHONPATH="$pwd/tests"
+          $env:PETROLAB_QA_MEDIA_SEED="$pwd/build/main-a3982cb/formula"
+          python scripts/qa101/seed-formula.py $env:PETROLAB_QA_MEDIA_SEED
+          node scripts/qa101/edit-export.mjs
+          python scripts/qa101/verify-export.py
+      - name: Check Lithos PDF, manifest, REE and primitive mantle
+        if: success() || failure()
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          node scripts/qa101/lithos.mjs
+          $folder=Get-ChildItem build/main-a3982cb -Directory -Filter 'lithos-*'
+          python scripts/qa101/audit-lithos.py $folder.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AT26-27-36-b8a0192
+          retention-days: 10
+          path: |
+            build/main-a3982cb/*/*.png
+            build/main-a3982cb/*/acceptance.json
+            build/main-a3982cb/formula/export-proof.json
+            build/main-a3982cb/lithos-*/audit.json
+            build/main-a3982cb/lithos-*/Figure_01.pdf
+  ternary:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare test environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path build/main-a3982cb -Force
+          "PETROLAB_QA_PYTHON=$((Get-Command python).Source)" >> $env:GITHUB_ENV
+          python -m pip install . -q
+      - name: check-ternary-arithmetic
+        if: success() || failure()
+        run: python scripts/qa101/check-ternary-arithmetic.py
+      - name: check-correction-selection
+        if: success() || failure()
+        run: python scripts/qa101/check-correction-selection.py
+      - name: check-portable-checkpoint
+        if: success() || failure()
+        run: python scripts/qa101/check-portable-checkpoint.py
+      - name: check-pyroxene-apfu
+        if: success() || failure()
+        run: python scripts/qa101/check-pyroxene-apfu.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AT18-31-32-34-b8a0192
+          retention-days: 10
+          path: build/main-a3982cb/check-*/*acceptance.json
+  minerals:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test nine published records with packaged service
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Force build/main-a3982cb
+          python -m pip install openpyxl
+          python scripts/qa101/identifications.py
+      - name: Verify accepted, ambiguous, suggested and unresolved mineral cards
+        if: success() || failure()
+        run: node scripts/qa101/identifications.mjs $env:PETROLAB_RELEASE_BINARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AT35-b8a0192
+          path: |
+            build/main-a3982cb/identifications/acceptance.json
+            build/main-a3982cb/recognition-*/*.png
+            build/main-a3982cb/recognition-*/cards.json
+  mixed:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Import, map duplicate headers, restart and verify each measurement
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          python scripts/qa101/epma-sims.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixed-methods-b8a0192
+          if-no-files-found: error
+          path: |
+            build/main-a3982cb/mixed-methods-*/acceptance.json
+            build/main-a3982cb/mixed-methods-*/EPMA-SIMS.xlsx
+
+  upgrade_points:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51682717135
+          name: PetroLab-Windows-verified-MSI-a3982cbe7bbb950a7193189378cb088bdb07c4f2
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.1_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'a3982cbe7bbb950a7193189378cb088bdb07c4f2' -or $info.run_id -ne '51682717135' -or $hash -ne '9b22301ae3b62a0b9851643957a085589e6ecb39d698ae8f38b0e72bf586f1a9' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Create old project with untouched Point mappings
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install openpyxl
+          python scripts/points.py seed
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: upgrade
+      - name: Upgrade to verified MSI
+        run: |
+          $msi=Get-Item upgrade/PetroLab_1.0.3_x64_en-US.msi
+          $info=Get-Content upgrade/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "NEW_MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+      - name: Check both identifiers and unchanged measurement provenance
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python scripts/points.py verify
+          node scripts/points.mjs $env:PETROLAB_RELEASE_BINARY
+          python scripts/points.py verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: points-101-to-103
+          path: |
+            build/main-a3982cb/upgrade-points/*.png
+            build/main-a3982cb/upgrade-points/*.json
+            build/main-a3982cb/upgrade-points/*.xlsx
+
+  kit:
+    needs: [package, excel, dpi, large, screens, routes, archive, garnet, filters, groups, ternary, minerals, mixed, upgrade_points]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52640123119
+          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens-b8a0192
+          path: captures
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 1198fed69558e6f2b24aefd18a5b99c6c6923b5d
+          path: review
+          sparse-checkout: docs/qa/at14-main-a3982cb
+      - run: python kit103.py
+        env:
+          EXPECTED_HASH: ${{ needs.package.outputs.hash }}
+          ARTIFACT_ID: "18196632275"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PetroLab-1.0.3-review-b8a0192
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 10
