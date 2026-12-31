@@ -203,6 +203,29 @@ def _matches_rocks_pilot(connection: sqlite3.Connection) -> bool:
     return observed == expected
 
 
+# September's parallel branch used 11–15 for unrelated features. The fingerprint
+# covers the full DDL reproduced by tests/pilot15.sql on the common v10 base.
+_SEPTEMBER_TABLES = (
+    "mineral_assignment_decision", "formula_derived_value", "formula_run", "formula_project",
+    "analytical_point_retraction", "operation_journal_entry", "import_workspace_draft",
+    "import_workspace_commit",
+)
+
+
+def _september_schema(db: sqlite3.Connection) -> bool:
+    ddl = "\n".join(row[0].replace("\r\n", "\n") for row in db.execute(
+        "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    ))
+    return hashlib.sha256(ddl.encode()).hexdigest() == "f7e9e5a17a6ac876c75c7445fd7b3197e59c1e551f903e457f717d1e18c61dcd"
+
+
+def _september_empty(db: sqlite3.Connection) -> bool:
+    return not any(db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in _SEPTEMBER_TABLES) and not (
+        db.execute("SELECT 1 FROM import_batch WHERE workspace_commit_id IS NOT NULL LIMIT 1").fetchone()
+        or db.execute("PRAGMA foreign_key_check").fetchone()
+    )
+
+
 def open_project(database_path: str | Path, *, existing_only: bool = False) -> sqlite3.Connection:
     if existing_only:
         path = Path(database_path)
@@ -258,6 +281,18 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
             "В истории миграций проекта пропущены записи. Проект не изменён.",
             {"missing_migrations": missing_versions},
         )
+    september = (applied == set(range(1, 16)) and "formula_project" in existing_tables
+                 and _september_schema(connection))
+    if september:
+        if not _september_empty(connection):
+            connection.close()
+            raise ImportCommandError(
+                "PROJECT_SCHEMA_UNSUPPORTED",
+                "Проект сентябрьской версии требует отдельного переноса данных. "
+                "Откройте его в исходной версии. Проект не изменён.",
+                {"incompatible_migration": 11},
+            )
+        applied = set(range(1, 11))
     if 11 in applied and not {"project_identity", "work_group", "work_group_analysis"} <= existing_tables:
         connection.close()
         raise ImportCommandError(
@@ -371,6 +406,20 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
         try:
             script = ["BEGIN IMMEDIATE;",
                       "CREATE TABLE IF NOT EXISTS schema_migration (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);"]
+            if september:
+                def verify_september():
+                    history = {row[0] for row in connection.execute("SELECT version FROM schema_migration")}
+                    if history != set(range(1, 16)) or not _september_schema(connection) or not _september_empty(connection):
+                        raise sqlite3.DatabaseError("September project changed before migration")
+
+                connection.create_function("petrolab_verify_september", 0, verify_september)
+                script.extend([
+                    "SELECT petrolab_verify_september();",
+                    "DROP INDEX idx_import_batch_workspace_commit;",
+                    "ALTER TABLE import_batch DROP COLUMN workspace_commit_id;",
+                    *(f"DROP TABLE {table};" for table in _SEPTEMBER_TABLES),
+                    "DELETE FROM schema_migration WHERE version BETWEEN 11 AND 15;",
+                ])
             if pilot:
                 def verify_pilot():
                     history = {row[0] for row in connection.execute("SELECT version FROM schema_migration")}
@@ -397,6 +446,8 @@ def open_project(database_path: str | Path, *, existing_only: bool = False) -> s
             connection.create_function("petrolab_migration_step", 1, mark_migration)
             connection.executescript("\n".join(script))
             connection.create_function("petrolab_migration_step", 1, None)
+            if september:
+                connection.create_function("petrolab_verify_september", 0, None)
             if pilot:
                 connection.create_function("petrolab_verify_pilot", 0, None)
         except (sqlite3.Error, OSError, UnicodeError) as exc:

@@ -677,6 +677,20 @@ def main() -> None:
         with closing(load_workbook(edit_source, read_only=True)) as checked:
             if checked.active["B2"].value != 6.5:
                 raise AssertionError("Packaged service did not write the selected XLSX cell")
+    from test_september_pilot import create_september_project
+    with tempfile.TemporaryDirectory() as folder:
+        database, _ = create_september_project(Path(folder))
+        for _ in range(2):
+            rows = run(executable, [request("project.analyses.list", {
+                "project_database_path": str(database),
+            })])[0]["result"]["analyses"]
+            if len(rows) != 2 or {row["identity"]["Analysis"] for row in rows} != {"A", "B"}:
+                raise AssertionError("September project lost analysis identities")
+            if {row["measurements"]["Li"]["raw_token"] for row in rows} != {"<0.5", "0"}:
+                raise AssertionError("September upgrade changed censored Li or zero")
+        if len(list(database.parent.glob("*.before-v11-*.bak"))) != 1:
+            raise AssertionError("September upgrade must create exactly one original backup")
+    print("September schema 15: backup, migration, reopen, censored Li and zero verified.")
     print("Packaged service: import and draft restored, Lithos ZIP verified, unsupported databases rejected unchanged.")
 
 
