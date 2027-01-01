@@ -304,6 +304,15 @@ def interpret_records(inspection, recipe, records):
                     'sheet_name': sheet.name, 'row': row, 'column': col, 'raw_header': field.get('source_header'), 'raw_token': raw}
                 if field['canonical_field'] == 'Rock' and field['target_role'] == 'metadata':
                     reported_rocks.append(reported['Rock'])
+        if transposed and section.get('analysis_identity_policy') == 'source_column':
+            # Only the actual header cell is reported Sample evidence. The
+            # source-column identifier is local provenance, never a Sample.
+            row, col = section['header_row'], record['source_column_number'] - 1
+            raw = _at(sheet, row, col)
+            if raw is not None and str(raw).strip() and not cell_ignored(recipe, record['block_id'], row, col):
+                reported.setdefault('Sample', {'value': str(raw), 'origin': 'explicitly_reported',
+                    'confidence': 'explicit_column', 'source_fingerprint': inspection.fingerprint,
+                    'sheet_name': sheet.name, 'row': row, 'column': col, 'raw_token': raw})
         sample = reported.get('Sample') or reported.get('Sample ID') or reported.get('Sample name')
         if not sample and not transposed:
             for field in section['mappings']:

@@ -13,7 +13,7 @@
       "required": ["field", "unit", "method", "measurement_set", "calculation"],
       "properties": {
         "field": {"type": "string", "minLength": 1},
-        "unit": {"enum": ["wt.%", "ppm", "ppb", "ratio", "mol.%"]},
+        "unit": {"enum": ["wt.%", "ppm", "ppb", "ratio", "mol.%", "mol/mol"]},
         "method": {"type": ["string", "null"]},
         "measurement_set": {"type": ["string", "null"]},
         "calculation": {
@@ -21,11 +21,11 @@
           "additionalProperties": false,
           "required": ["operation", "version", "operands"],
           "properties": {
-            "operation": {"enum": ["sum", "ratio", "mg_number"]},
+            "operation": {"enum": ["sum", "ratio", "mg_number", "molar_cation_ratio"]},
             "version": {"const": 1},
             "operands": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 2, "maxItems": 16, "uniqueItems": true}
           },
-          "if": {"properties": {"operation": {"enum": ["ratio", "mg_number"]}}},
+          "if": {"properties": {"operation": {"enum": ["ratio", "mg_number", "molar_cation_ratio"]}}},
           "then": {"properties": {"operands": {"maxItems": 2}}}
         }
       }
@@ -34,9 +34,15 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["field", "unit", "method", "measurement_set", "formula"],
+      "if": {"properties": {"unit": {"const": "atom/P"}}},
+      "then": {"properties": {"field": {"pattern": "^element_ratio\\..+$"}, "formula": {"properties": {"method_id": {"enum": ["formula.monazite.1p", "formula.xenotime.1p"]}}}}},
+      "else": {
+             "if": {"properties": {"unit": {"const": "atom/S"}}},
+             "then": {"properties": {"field": {"pattern": "^element_ratio\\..+$"}, "formula": {"properties": {"method_id": {"enum": ["formula.pyrite.1s", "formula.chalcopyrite.1s", "formula.galena.1s"]}}}}},
+             "else": {"properties": {"field": {"pattern": "^apfu\\..+$"}, "formula": {"properties": {"method_id": {"not": {"enum": ["formula.monazite.1p", "formula.xenotime.1p", "formula.pyrite.1s", "formula.chalcopyrite.1s", "formula.galena.1s"]}}}}}}},
       "properties": {
-        "field": {"type": "string", "pattern": "^apfu\\..+$"},
-        "unit": {"const": "APFU"},
+        "field": {"type": "string", "pattern": "^(apfu|element_ratio)\\..+$"},
+        "unit": {"enum": ["APFU", "atom/P", "atom/S"]},
         "method": {"const": null},
         "measurement_set": {"const": null},
         "formula": {

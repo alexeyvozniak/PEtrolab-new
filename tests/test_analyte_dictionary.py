@@ -79,6 +79,16 @@ class AnalyteDictionaryTests(unittest.TestCase):
         for raw, canonical in cases.items():
             self.assertEqual(recognize_analyte(raw)['canonical_field'], canonical)
 
+    def test_open_e_epsilon_header_keeps_reported_semantics(self):
+        # Latin open e (U+025B) is used as the epsilon symbol in isotope tables.
+        raw = 'ɛNd(t)'
+        mapping, warning = mapping_for_header(0, raw)
+        self.assertIsNone(warning)
+        self.assertEqual((mapping['canonical_field'], mapping['unit'], mapping['source_header'],
+                          mapping['measurement_semantics']), ('εNd(t)', 'epsilon', raw, 'source_derived'))
+        # Isotope columns still use raw review, not the clean-table shortcut.
+        self.assertIsNone(_mapping(0, raw)[0])
+
     def test_alias_requires_confirmation_and_cannot_shadow(self):
         key, alias = confirmed_alias('Silica_lab', 'SiO2')
         self.assertEqual(recognize_analyte('Silica_lab ppm', {key: alias})['canonical_field'], 'SiO2')

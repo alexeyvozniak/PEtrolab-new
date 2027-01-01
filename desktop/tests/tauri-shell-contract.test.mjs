@@ -42,6 +42,19 @@ test("blocking scientific and file I/O stays off the Tauri UI thread", async () 
   assert.match(shell, /PYTHONIOENCODING/);
 });
 
+test("clipboard snapshot uses an explicit paste event and new immutable staging file", async () => {
+  const shell = await read("src-tauri/src/lib.rs");
+  const api = await read("src/desktopApi.js");
+  const paste = await read("src/ClipboardPasteDialog.jsx");
+  assert.match(shell, /async fn stage_clipboard_import/);
+  assert.match(shell, /stage_clipboard_import,\s+clear_import_staging/);
+  assert.match(shell, /create_new\(true\)\.open\(&staged\)/);
+  assert.match(shell, /file\.write_all\(text\.as_bytes\(\)\)/);
+  assert.match(api, /desktopInvoke\("stage_clipboard_import", \{ text \}\)/);
+  assert.match(paste, /event\.clipboardData\?\.getData\("text\/plain"\)/);
+  assert.doesNotMatch(paste, /navigator\.clipboard|readText\(/);
+});
+
 test("desktop stages selected files locally before the scientific service reads them", async () => {
   const shell = await read("src-tauri/src/lib.rs");
   const api = await read("src/desktopApi.js");
@@ -174,7 +187,9 @@ test("raw review groups repetitive issues and gets server-issued bulk unit scope
   assert.match(workspace, /Групповые решения/);
   assert.match(workspace, /REPEATABLE_ISSUE_CODES/);
   assert.match(workspace, /groupIssues/);
-  assert.match(workspace, /одинаковой физической структурой/);
+  assert.match(workspace, /Одинаковая физическая структура не доказывает единицу/);
+  assert.match(workspace, /Полный состав/);
+  assert.match(workspace, /scope\.targets\.map/);
   assert.match(workspace, /Не импортировать все нераспознанные поля/);
 });
 
@@ -348,4 +363,32 @@ test("compact import reserves space for physical rows and accessible range actio
   assert.match(styles, /@media \(max-height: 850px\)/);
   assert.match(workspace, /\.import-bulk-scope > div\s*\{[^}]*flex-wrap: wrap/s);
   assert.match(app, /section\.sheet_name, Math\.max\(1, section\.header_row\), 12/);
+});
+
+test("reference library ZIP or folder picker is native and guarded by the same scientific service", async()=>{
+  const shell=await read("src-tauri/src/lib.rs"),api=await read("src/desktopApi.js");
+  assert.match(shell,/async fn pick_reference_bundle\(folder: bool\)/);
+  assert.match(shell,/pick_reference_bundle,[\s\S]*pick_media_export_path/);
+  assert.match(shell,/add_filter\("ZIP справочников", &\["zip"\]\)/);
+  assert.match(api,/reference\.install_bundle.*preview_sha256/s);
+});
+
+
+test("isolated CI native reference/clipboard harness uses hosted-runner guard, actual picker and paste, not clipboard mock", async()=>{
+ const harness=await readFile(new URL("../../scripts/qa_installer_reference_clipboard.mjs",import.meta.url),"utf8");
+ const native=await readFile(new URL("../../scripts/qa_native_import.ps1",import.meta.url),"utf8");
+ assert.match(harness,/RUNNER_ENVIRONMENT.*github-hosted/);assert.match(harness,/captured\.trusted,true/);assert.match(harness,/CLIPBOARD_LITERAL_FORMULA/);
+ assert.match(native,/PasteFixture[\s\S]*GITHUB_ACTIONS[\s\S]*GetForegroundWindow[\s\S]*Automation\]::Compare[\s\S]*Clipboard\]::SetText[\s\S]*PasteToForeground/);
+ assert.match(native,/SendInput\(4,inputs,[\s\S]*sent!=4/);
+ assert.match(native,/GetAncestor\(WindowFromPoint\(pt\),2\)!=expected[\s\S]*SendInput\(2,inputs/);
+ assert.match(harness,/nativeAction\("PasteFocus"\)[\s\S]*window\.__qaPointer && document\.hasFocus\(\)[\s\S]*nativeAction\("PasteFixture"\)/);
+ const host=await readFile(new URL("../../scripts/qa_installer_ui.mjs",import.meta.url),"utf8");
+ assert.match(host,/nativeViewport = false/);
+ assert.match(host,/if \(!nativeViewport\) await command\("Emulation.setDeviceMetricsOverride"/);
+ const callbacks=harness.split("await withWindow(");
+ assert.equal(callbacks.length,3);
+ assert.match(callbacks[1],/nativePaste\(evaluate,_command,pid,pastePath\)[\s\S]*nativePaste\(evaluate,_command,pid,badPath\)[\s\S]*assert.deepEqual\(committedSnapshot\(\),baseline\)[\s\S]*nativeViewport:true/);
+ assert.doesNotMatch(callbacks[2],/nativePaste\(/);
+ assert.match(callbacks[2],/verifyBlocked\(evaluate,restored,literalText\),blockedIdentity[\s\S]*assert.deepEqual\(committedSnapshot\(\),baseline\)/);
+ assert.doesNotMatch(harness,/new ClipboardEvent|navigator\.clipboard\.read/);
 });

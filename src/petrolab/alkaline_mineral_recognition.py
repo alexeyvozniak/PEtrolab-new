@@ -5,8 +5,11 @@ from typing import Any, Mapping
 
 import math
 
+from petrolab.mineral_recognition import (carbonate_compatible_matrix, divalent_element_amounts,
+    known_major_oxide_mass, zeolite_like_target)
 
-ALKALINE_EXTENSION_VERSION = "2026.08.1"
+
+ALKALINE_EXTENSION_VERSION = "2027.01.4"
 
 
 @dataclass(frozen=True)
@@ -71,18 +74,36 @@ def score_alkaline_candidates(row: Mapping[str, Any]) -> dict[str, AlkalineCandi
         if previous is None or candidate.score > previous.score:
             out[target] = candidate
 
-    # Pyrochlore supergroup: a high-Nb/Ta, low-Si oxide. Exact species/subgroup
-    # nomenclature additionally requires A/B/Y-site chemistry and anion information.
+    # Nb-Ta-rich oxide chemistry does not identify a structure.
     nbta = sum(v for v in (nbo, ta2o5) if math.isfinite(v))
     if nbta >= 35 and _finite_lt(sio2, 8) and _finite_lt(p2o5, 8):
-        reasons = ["Nb2O5+Ta2O5-dominant, Si-poor oxide"]
-        if math.isfinite(cao) and cao >= 5:
-            reasons.append("Ca-bearing A-site chemistry")
-        if math.isfinite(na2o) and na2o >= 2:
-            reasons.append("Na-bearing A-site chemistry")
-        if math.isfinite(f) and f >= 1:
-            reasons.append("measured F supports pyrochlore-supergroup chemistry")
-        add("pyrochlore-supergroup", 12.0, *reasons)
+        def amount(key, mass, multiplicity=1):
+            return _sum(row, key) * multiplicity / mass
+        ca, mg, fe, mn, sr, ba = divalent_element_amounts(row)
+        nb_ta = ((nbo / 265.8128 if math.isfinite(nbo) else 0.0)
+                 + (ta2o5 / 441.8926 if math.isfinite(ta2o5) else 0.0)) * 2
+        b_like = nb_ta + amount("TiO2", 79.866) + amount("ZrO2", 123.222) + amount("HfO2", 210.488)
+        na = amount("Na2O", 61.9789, 2)
+        large = (ca + na + sr + ba + amount("PbO", 223.199) + amount("UO2", 270.027)
+                 + amount("ThO2", 264.037) + amount("La2O3", 325.809, 2)
+                 + amount("Ce2O3", 328.230, 2) + amount("CeO2", 172.114)
+                 + amount("Pr2O3", 329.813, 2) + amount("Nd2O3", 336.481, 2)
+                 + amount("Sm2O3", 348.719, 2))
+        large_ratio = large / b_like
+        fe_mn_ratio = (fe + mn) / b_like
+        ca_na_ratio = (ca + na) / b_like
+        f_ratio = (f / 18.9984) / b_like if math.isfinite(f) else float("nan")
+        if (0.32 <= fe_mn_ratio <= 0.82 and large_ratio < 0.20 and nb_ta / b_like >= 0.65
+                and fe + mn > 0):
+            add("Fe-Mn Nb-Ta oxide", 8.5,
+                f"elemental (Fe+Mn)/(Nb+Ta+Ti+Zr+Hf) {fe_mn_ratio:.3g}; columbite-tantalite-like oxide, structure unresolved")
+        elif (0.65 <= large_ratio <= 1.25 and fe_mn_ratio < 0.22 and ca_na_ratio >= 0.30
+              and ((math.isfinite(cao) and cao >= 1 and math.isfinite(na2o) and na2o >= 1)
+                   or (math.isfinite(f_ratio) and f_ratio >= 0.20))):
+            add("pyrochlore-supergroup", 8.5,
+                f"Nb/Ta-rich oxide with supporting Ca/Na or quantitative F; large/B-like elemental ratio {large_ratio:.3g}; sites/anion/structure unresolved")
+        else:
+            add("Nb-Ta oxide", 7.5, "Nb/Ta-rich, Si/P-poor oxide; available chemistry does not resolve structural family")
 
     # Loparite/perovskite-related REE-Na titanate. We deliberately avoid a species
     # call because loparite-(Ce), perovskite and related members form broad solid solutions.
@@ -93,19 +114,39 @@ def score_alkaline_candidates(row: Mapping[str, Any]) -> dict[str, AlkalineCandi
             "TiO2-rich, REE-bearing, Na-bearing, Si-poor oxide",
         )
 
-    # Melilite group (akermanite-gehlentie solid solutions and related members).
-    # Routine chemistry can recognise the group well, while exact end-member naming
-    # should follow a structural formula calculation rather than these gates.
+    # Melilite group (akermanite-gehlenite solid solutions and related members).
+    # For Ca2(Mg1-x Alx)(Si2-x Alx)O7, (Mg+Al)/Si = 1.5*Ca/Si - 1.
+    # This rejects CaMgSiO4 (monticellite) rather than promoting it to melilite.
+    # Allow modest Na/Ca and Fe/Mn substitutions; no missing oxide is persisted as 0.
+    si_moles = sio2 / 60.0843 if math.isfinite(sio2) and sio2 > 0 else float("nan")
+    large_site = (_sum(row, "CaO") / 56.0774 + 2 * _sum(row, "Na2O") / 61.9789) / si_moles
+    iron_forms = {key for key in ("FeO", "FeOt", "Fe2O3", "Fe2O3t")
+                  if math.isfinite(_value(row, key))}
+    iron_overlap = len(iron_forms) > 1 and bool(iron_forms & {"FeOt", "Fe2O3t"})
+    _, _, fe_amount, _, _, _ = divalent_element_amounts(row)
+    tetrahedral = _sum(row, "MgO") / 40.3044 + 2 * _sum(row, "Al2O3") / 101.9613 + fe_amount
+    melilite_ratio = (tetrahedral + _sum(row, "MnO") / 70.9374) / si_moles
+    balance_error = abs(melilite_ratio - (1.5 * large_site - 1.0))
+    oxide_mass = known_major_oxide_mass(row)
+    # Melilite is an anhydrous Ca silicate. A large measured oxide deficit may
+    # hide Fe or another major component: the partial molar ratio alone cannot
+    # exclude monticellite. The supplied Total does NOT certify completeness.
+    # Never infer the missing mass's composition, valence, or structural sites.
+    # This gate applies only to melilite, not hydrous or carbonate candidates.
     if (
         math.isfinite(sio2)
         and 20 <= sio2 <= 45
         and math.isfinite(cao)
         and 30 <= cao <= 50
         and _sum(row, "MgO", "Al2O3") >= 8
+        and not iron_overlap
+        and 93 <= oxide_mass <= 105
+        and balance_error <= 0.30
         and _finite_lt(na2o, 8)
         and _finite_lt(k2o, 5)
     ):
-        add("melilite-group", 9.0, "Ca-rich Mg-Al silicate in melilite compositional range")
+        add("melilite-group", 9.0 if oxide_mass >= 97 and balance_error <= 0.20 else 8.5,
+            f"Ca-rich Mg-Al silicate with known oxide subtotal {oxide_mass:.3g} wt.% and melilite-like elemental balance; structure unresolved")
 
     # Pectolite / Na-Ca pyroxenoid chemistry. H cannot be measured by routine EPMA,
     # therefore the target is explicitly chemical unless OH/H2O is independently known.
@@ -144,25 +185,19 @@ def score_alkaline_candidates(row: Mapping[str, Any]) -> dict[str, AlkalineCandi
     ):
         add("Ca-Al garnet / hydrogarnet-like", 8.5, "Ca-Al garnet-like chemistry; OH substitution unresolved")
 
-    # Natrolite/mesolite/scolecite and many related zeolites cannot be separated reliably
-    # by anhydrous EPMA totals alone. Report a hydrous framework chemical family.
-    if (
-        math.isfinite(sio2)
-        and 40 <= sio2 <= 55
-        and math.isfinite(al2o3)
-        and 20 <= al2o3 <= 32
-        and _sum(row, "Na2O", "CaO") >= 8
-        and _finite_lt(k2o, 8)
-        and _sum(row, "MgO", "FeO", "FeOt", "TiO2") < 5
-    ):
-        add("Na-Ca zeolite-like framework", 7.5, "Na-Ca-Al-Si hydrous-framework chemistry; H2O not measured")
+    # Shared Na/Ca framework discriminants avoid high feldspar or nepheline calls.
+    zeolite = zeolite_like_target(row)
+    if zeolite:
+        add(zeolite[0], 8.5, zeolite[1])
 
     # Sr/Ba-rich Ca carbonates are common in evolved carbonatite systems; the broad target
     # is preferable to species names when CO2 is not directly analysed.
-    if _finite_lt(sio2, 5) and _finite_lt(p2o5, 5) and _sum(row, "CaO", "SrO", "BaO") >= 35:
-        if math.isfinite(sro) and sro >= 10 and math.isfinite(cao) and cao >= 10:
+    if carbonate_compatible_matrix(row) and _finite_lt(sio2, 5) and _finite_lt(p2o5, 5) and _sum(row, "CaO", "SrO", "BaO") >= 35:
+        ca, mg, fe, mn, sr, ba = divalent_element_amounts(row)
+        ca_fraction = ca / (ca + mg + fe + mn + sr + ba)
+        if ca_fraction >= 0.50 and math.isfinite(sro) and sro >= 10 and math.isfinite(cao) and cao >= 10:
             add("Sr-rich Ca carbonate", 8.5, "Sr-Ca-rich, Si/P-poor carbonate-like chemistry")
-        if math.isfinite(bao) and bao >= 10 and math.isfinite(cao) and cao >= 10:
+        if ca_fraction >= 0.50 and math.isfinite(bao) and bao >= 10 and math.isfinite(cao) and cao >= 10:
             add("Ba-rich Ca carbonate", 8.5, "Ba-Ca-rich, Si/P-poor carbonate-like chemistry")
 
     # Eudialyte-group-like Na-Ca-Zr silicate. Exact group-member classification is

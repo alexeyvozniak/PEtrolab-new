@@ -1,31 +1,41 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
+import hashlib
+import json
 from typing import Any
 
 import pandas as pd
+import numpy as np
 
 from petrolab.alkaline_mineral_recognition import ALKALINE_EXTENSION_VERSION, score_alkaline_candidates
-from petrolab.alkaline_mineral_reference import ALKALINE_REFERENCE_VERSION
+from petrolab.alkaline_mineral_reference import ALKALINE_REFERENCE_VERSION, ALKALINE_MINERALS
 from petrolab.mineral_recognition import (
-    MINERAL_RECOGNITION_CATALOG_HASH,
     MINERAL_RECOGNITION_RULESET_VERSION,
     MineralCandidate,
     MineralRecognition,
+    elemental_sulfide_requested,
+    _value,
     recognize_mineral,
     score_candidates,
 )
-from petrolab.mineral_reference import MINERAL_REFERENCE_VERSION
+from petrolab.mineral_reference import MINERAL_REFERENCE_VERSION, catalog_payload
 
 
 EXTENDED_RULESET_VERSION = f"{MINERAL_RECOGNITION_RULESET_VERSION}+alkaline-{ALKALINE_EXTENSION_VERSION}"
 EXTENDED_REFERENCE_VERSION = f"{MINERAL_REFERENCE_VERSION}+alkaline-{ALKALINE_REFERENCE_VERSION}"
+EXTENDED_CATALOG_HASH = hashlib.sha256(json.dumps(
+    [catalog_payload(), [asdict(item) for item in ALKALINE_MINERALS]],
+    ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+).encode("utf-8")).hexdigest()
 
 
 def score_candidates_extended(row: Mapping[str, Any]) -> dict[str, MineralCandidate]:
     """Merge the general PetroLab scorer with the specialist alkaline-carbonatite layer."""
     merged = dict(score_candidates(row))
+    if elemental_sulfide_requested((key for key in row if np.isfinite(_value(row, key))), row):
+        return merged
     for target, candidate in score_alkaline_candidates(row).items():
         new = MineralCandidate(target=target, score=candidate.score, reasons=candidate.reasons)
         old = merged.get(target)
@@ -46,7 +56,8 @@ def recognize_mineral_extended(row: Mapping[str, Any]) -> MineralRecognition:
     )
     if not candidates:
         base = recognize_mineral(row)
-        return replace(base, ruleset_version=EXTENDED_RULESET_VERSION)
+        return replace(base, ruleset_version=EXTENDED_RULESET_VERSION,
+                       reference_version=EXTENDED_REFERENCE_VERSION, catalog_hash=EXTENDED_CATALOG_HASH)
 
     best = candidates[0]
     runner_up = candidates[1] if len(candidates) > 1 else None
@@ -71,6 +82,8 @@ def recognize_mineral_extended(row: Mapping[str, Any]) -> MineralRecognition:
         reasons=reasons,
         candidates=tuple(candidates[:5]),
         ruleset_version=EXTENDED_RULESET_VERSION,
+        reference_version=EXTENDED_REFERENCE_VERSION,
+        catalog_hash=EXTENDED_CATALOG_HASH,
     )
 
 
@@ -83,7 +96,7 @@ def recognize_dataframe_extended(dataframe: pd.DataFrame) -> pd.DataFrame:
     out["Mineral suggestion reason"] = ["; ".join(item.reasons) for item in results]
     out["Mineral suggestion ruleset"] = EXTENDED_RULESET_VERSION
     out["Mineral reference version"] = EXTENDED_REFERENCE_VERSION
-    out["Mineral reference hash"] = MINERAL_RECOGNITION_CATALOG_HASH
+    out["Mineral reference hash"] = EXTENDED_CATALOG_HASH
     out["Mineral alkaline reference version"] = ALKALINE_REFERENCE_VERSION
     out["Mineral candidate ranking"] = [
         "; ".join(f"{candidate.target}:{candidate.score:g}" for candidate in item.candidates)

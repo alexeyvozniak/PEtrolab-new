@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { openExternalUrl } from "./desktopApi";
-import { diagnosticLabels, droopDiagnosticLabels } from "./MineralVerificationPanel";
+import { formulaDiagnosticLabel, droopDiagnosticLabels } from "./MineralVerificationPanel";
 import "./analysisFormula.css";
 
 const reasons = {
@@ -9,26 +9,38 @@ const reasons = {
   inputs_unavailable: "Входные измерения недоступны", method_unavailable: "Метод недоступен",
 };
 const series = {
-  apfu: "APFU", site_occupancy_apfu: "Позиции, APFU", site_sum_apfu: "Суммы по позициям, APFU",
+  element_ratio: "Атомы на 1 измеренный P (atom/P)", apfu: "APFU", site_occupancy_apfu: "Позиции, APFU", site_sum_apfu: "Суммы по позициям, APFU",
   iron_partition_apfu: "Оценка Fe, APFU", estimated_oxides_wt_pct: "Оценка оксидов Fe, мас.%",
   droop_diagnostics_apfu: "Диагностика Droop, APFU", indices: "Индексы",
-  end_member_mol_percent: "Доли, мол.%", divalent_component_mol_percent: "Доли катионов, мол.%",
+  end_member_mol_percent: "Доли, мол.%", feldspar_quaternary_mol_percent: "Проекция An–Ab–Or–Cn, мол.%",
+  divalent_component_mol_percent: "Доли катионов, мол.%",
   quadrilateral_apfu: "Четырёхугольник, APFU", estimated_anions_apfu: "Оценка анионов, APFU",
   anion_balance_apfu: "Баланс анионов, APFU", charge_per_formula: "Заряд на формулу", cation_fraction: "Доли катионов",
 };
 const format = new Intl.NumberFormat("ru", { maximumSignificantDigits: 7 });
 
-function Result({ data }) {
+function Result({ data, method }) {
   return <>
     {Object.entries(series).map(([key, title]) => data[key] && Object.keys(data[key]).length > 0 &&
-      <div key={key}><h4>{title}</h4><dl>{Object.entries(data[key]).map(([field, value]) =>
+      <div key={key}><h4>{key === "end_member_mol_percent" && method === "formula.feldspar.8o"
+        ? ("Cn" in data[key] ? "Устаревшая смешанная нормировка, мол.%" : "Проекция An–Ab–Or, мол.%")
+        : key === "apfu" && method === "formula.sphalerite.1s" ? "Атомы на 1 измеренный S" : key === "element_ratio" && data.sulfur_basis ? "Атомы на 1 измеренную S (atom/S)" : title}</h4><dl>{Object.entries(data[key]).map(([field, value]) =>
         <div key={field}><dt>{droopDiagnosticLabels[field] || field}</dt><dd>{value == null ? "—" : format.format(value)}</dd></div>)}</dl></div>)}
     {data.warnings?.map((warning, index) => <p className="formula-warning" key={index}>
       {warning.kind === "model_estimate_not_measured" && "Модельная оценка · "}
-      {warning.message || diagnosticLabels[warning.field] || warning.field} {warning.missing_species?.join(", ")}
+      {warning.message || formulaDiagnosticLabel(method,warning.field) || warning.field} {warning.missing_species?.join(", ")}
       {warning.range && <> · {format.format(warning.value)} (диапазон {warning.range.join("–")})</>}</p>)}
     {!!data.unmodelled_optional_oxides?.length && <p>Вне расчёта · {data.unmodelled_optional_oxides.join(", ")}</p>}
+    {!!data.unmodelled_optional_elements?.length && <p>Не рассчитаны (не подставлены нули) · {data.unmodelled_optional_elements.join(", ")}</p>}
   </>;
+}
+
+function IronContext({ evidence }) {
+  if (!evidence?.length) return null;
+  return <section><h4>Сверка суммарного Fe (не входит в сумму повторно)</h4>
+    {evidence.map(row => <p key={row.measurement_id}>{row.field} · {row.source_raw_token} {row.unit}
+      {row.correction && <> → {row.raw_token}</>} · {row.decision === "explicit_zero_total" ? "явно указан ноль" : "согласуется с раздельными формами"}</p>)}
+  </section>;
 }
 
 function Saved({ run, recalculate }) {
@@ -36,7 +48,8 @@ function Saved({ run, recalculate }) {
     <h4>{run.method_definition.name} · v{run.method_version}</h4>
     <small>{new Date(run.created_at).toLocaleString("ru")} · {run.id}</small>
     <p>{run.status === "stale" ? "Устарел" : "Актуален"} {run.stale_reasons.map(r => reasons[r] || r).join(" · ")}</p>
-    <Result data={run.result_manifest} />
+    <Result data={run.result_manifest} method={run.method_id} />
+    <IronContext evidence={run.iron_context} />
     <h4>Входные значения</h4>
     {run.measurements.map(m => <div key={m.measurement_id}>{m.canonical_field} · {m.raw_token} {m.unit}
       {m.correction && <> → {m.correction.raw_token} {m.unit} <small>{m.correction.operation_id}</small></>}</div>)}
@@ -170,7 +183,7 @@ function Workbench({ analysis, label, command, close }) {
           {methods.map(m => <option value={m.method_id} key={m.method_id}>{m.name}</option>)}
         </select></label>
         {method && <>
-          <p>Версия {method.version} · {method.oxygen_basis ? method.oxygen_basis + " O" : method.cation_basis ? method.cation_basis + " кат." : "PCR"} · {method.input_unit}</p>
+          <p>Версия {method.version} · {method.phosphorus_basis ? "1 P (atom/P, не APFU)" : method.formula_axis_unit==="atom/S" ? "1 S (atom/S, не APFU)" : method.oxygen_basis ? method.oxygen_basis + " O" : method.cation_basis ? method.cation_basis + " кат." : method.sulfur_basis ? method.sulfur_basis + " S (элементные отношения)" : "PCR"} · {method.input_unit}</p>
           <p>{method.iron_policy}</p>
           <p>{method.oh_basis}</p>
           {method.droop_ideal_cations != null && <p>Оценка Fe³⁺ по Droop · целевая сумма катионов {method.droop_ideal_cations}</p>}
@@ -203,7 +216,8 @@ function Workbench({ analysis, label, command, close }) {
       </section>
       <section className="formula-results">
         <h3>Результат расчёта</h3>
-        {review ? <><Result data={review.preview}/>
+        {review ? <><Result data={review.preview} method={review.method_definition.method_id}/>
+          <IronContext evidence={review.iron_context} />
           <button type="button" className="primary-button" onClick={save}>Сохранить расчёт</button></>
           : <p>Для нового результата выберите метод и проверьте входные измерения.</p>}
         <h3>История расчётов</h3>

@@ -1,6 +1,7 @@
 // Exercise AT-14 through the native PetroLab window on an isolated project.
 import { checkFirstExcel } from "./qa_installer_first_excel.mjs";
 import { checkInstalledRocks } from "./qa_installer_rocks.mjs";
+import { checkInstalledReferenceClipboard } from "./qa_installer_reference_clipboard.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -102,7 +103,7 @@ function connect(socket) {
   });
 }
 
-async function withWindow(check, { projectPath = database, editConfirmations = null } = {}) {
+async function withWindow(check, { projectPath = database, editConfirmations = null, nativeViewport = false } = {}) {
   const port = await debuggingPort();
   const profile = await mkdtemp(join(workspace, "webview-"));
   const child = spawn(executable, [], {
@@ -162,7 +163,8 @@ async function withWindow(check, { projectPath = database, editConfirmations = n
       await writeFile(join(evidence, `${name}.png`), Buffer.from(data, "base64"));
     };
     await command("Page.enable");
-    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    // Real UIA click coordinates must follow the actual desktop, not a screenshot viewport.
+    if (!nativeViewport) await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     const result = await check(evaluate, screenshot, command, child.pid);
     const close = `$app = Get-Process -Id ${child.pid} -ErrorAction Stop; if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { exit 1 }`;
     execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", close], { windowsHide: true, timeout: 18000 });
@@ -473,6 +475,8 @@ const rocksFixture = JSON.parse(execFileSync("python", [
 ], {encoding: "utf8", windowsHide: true, timeout: 90000}));
 const installedRocks = await checkInstalledRocks({fixture: rocksFixture, withWindow, serviceRequest, until, click});
 await writeFile(join(evidence, "AT-rocks-native.json"), JSON.stringify(installedRocks, null, 2));
+const installedReferenceClipboard=process.env.PETROLAB_QA_REFERENCE_CLIPBOARD==="1"?await checkInstalledReferenceClipboard({workspace,withWindow,serviceRequest,until,click}):null;
+if(installedReferenceClipboard)await writeFile(join(evidence,"AT-reference-clipboard-native.json"),JSON.stringify(installedReferenceClipboard,null,2));
 
 const original = "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\n"
   + "P1,11,22,67\nP2,23,41,36\nP3,25,35,40\nP4,29,35,36\nP5,31,12,57\nP6,44,31,25\nP7,35,14,51\n";
@@ -1047,17 +1051,18 @@ const editedAxisEvidence = await withWindow(async (evaluate, screenshot) => {
     editor.scrollIntoView({ block: "center" });
     return true;
   }, panelId));
-  const choose = (caption, option) => until(`${caption}: ${option}`, () => evaluate(({ id, caption, option }) => {
+  const choose = (caption, option, byValue = false) => until(`${caption}: ${option}`, () => evaluate(({ id, caption, option, byValue }) => {
     const labels = document.getElementById(id)?.querySelectorAll(".plot-calculated-axis label");
     const select = [...(labels || [])].find((label) => [...label.childNodes]
       .filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim() === caption)
       ?.querySelector("select");
-    const item = [...(select?.options || [])].find((entry) => entry.textContent === option || entry.textContent.startsWith(`${option} ·`));
+    const item = [...(select?.options || [])].find((entry) => byValue ? entry.value === option
+      : entry.textContent === option || entry.textContent.startsWith(`${option} ·`));
     if (!item || select.disabled || item.disabled) return false;
     select.value = item.value;
     select.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
-  }, { id: panelId, caption, option }));
+    return select.selectedOptions[0]?.textContent;
+  }, { id: panelId, caption, option, byValue }));
   const projectedIds = (field, count) => until(`the projection for ${field}`, () => evaluate(({ id, field, count }) => {
     const panel = document.getElementById(id);
     const points = [...(panel?.querySelectorAll(".plot-point") || [])];
@@ -1081,7 +1086,7 @@ const editedAxisEvidence = await withWindow(async (evaluate, screenshot) => {
   }, { id: panelId, analysisId: expectedIds[chosenLabels.indexOf("P1")], ratio: ratioForP1 }));
 
   await openEditor();
-  await choose("Расчёт", "APFU из сохранённых формул");
+  assert.equal(await choose("Расчёт", "apfu", true), "APFU / атомные отношения из сохранённых расчётов");
   const { formula_series: series } = serviceRequest("plot_data.catalog", { analysis_ids: expectedIds, include_formula: true });
   const method = series.find(({ runs }) => runs.some(({ run_id }) => run_id === formulaRun.id));
   assert.ok(method);
@@ -1366,7 +1371,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  firstExcel, installedRocks, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
+  firstExcel, installedRocks, installedReferenceClipboard, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },

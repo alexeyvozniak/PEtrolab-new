@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from .analyte_dictionary import REPORTED_INDICES, REPORTED_INDEX_UNITS, recognize_analyte
+from .analyte_dictionary import (REPORTED_INDICES, REPORTED_INDEX_UNITS, recognize_analyte,
+                                 ADDITIONAL_REPORTED_OXIDES, ADDITIONAL_RAW_OXIDE_UNITS, exact_additional_oxide_header)
 
 
 IDENTITY_FIELDS = {
@@ -50,6 +51,10 @@ METADATA_FIELDS = {
     "samplename": "Sample name",
     "названиеобразца": "Sample name",
     "mineral": "Mineral",
+    "mineralname": "Mineral",
+    "mineralphase": "Mineral",
+    "названиеминерала": "Mineral",
+    "минеральнаяфаза": "Mineral",
     "method": "Method",
     "метод": "Method",
     "минерал": "Mineral",
@@ -66,6 +71,7 @@ METADATA_FIELDS = {
     "commentgalya": "Comment",
     "position": "Position",
     "sampleposition": "Position",
+    "samplelocation": "Position",
     "samplepositionwithindyke": "Position",
     "photono": "Photo number",
     "sizeµm": "Size (µm)",
@@ -208,6 +214,9 @@ def mapping_for_header(
         unit = recognition['unit'] or unit_from_header(header)
         if reported_index:
             unit = unit if unit in REPORTED_INDEX_UNITS else None
+        elif measurement in ADDITIONAL_REPORTED_OXIDES:
+            literal,explicit=exact_additional_oxide_header(header)
+            unit=explicit if literal==measurement and explicit in ADDITIONAL_RAW_OXIDE_UNITS else None
         else:
             unit = unit or context_unit
         if unit:
@@ -262,6 +271,17 @@ def _field_mapping(rows, index, header, axis, context_unit, cell):
     raw = rows[row - 1][col]
     unit = standalone_unit(re.sub(r"^all results in\s+", "", raw.strip(), flags=re.I))
     mapping, warning = mapping_for_header(index, header, source_axis=axis, context_unit=unit)
+    literal,header_unit=exact_additional_oxide_header(header)
+    # A *physical* unit cell is affirmative source evidence, unlike the
+    # context_unit fallback in mapping_for_header. Keep original header and
+    # cell/token provenance; do not inherit neighboring inferred units.
+    if (literal in ADDITIONAL_REPORTED_OXIDES and header_unit is None
+            and unit in ADDITIONAL_RAW_OXIDE_UNITS and mapping["target_role"]=="ignore"):
+        recognition=mapping.get("recognition",recognize_analyte(header))
+        mapping={**ignored_mapping(index,source_axis=axis,source_header=header),
+                 "target_role":"measurement","canonical_field":literal,"unit":unit,
+                 "measurement_semantics":"measured","review_decision":"recognized","recognition":recognition}
+        warning=None
     if "recognition" in mapping:
         recognition = mapping["recognition"]
         recognition["unit_evidence"] = {"source_cell": f"{_column_letters(col)}{row}", "raw_token": raw}
@@ -333,6 +353,91 @@ def mappings_for_column_header(
     return mappings, warnings
 
 
+def _published_caption_unit_hints(rows, header_row, header_column, start, end):
+    """Field-scoped typed units from two explicit publication caption patterns.
+
+    Do not use free-text citations or a general block default. Only the first
+    captioned, vertical Sample table near the top of a sheet is eligible.
+    Distinguish oxide wt.% from trace ppm and from separate structural APFU.
+    Unknown, calculated/starred, totals, summaries and structural rows
+    do not receive inferred units. The cached-formula commit gate still
+    applies to every assigned measured field. Preserve the original caption.
+    """
+    from .import_preview import _column_letters, _header_token, _row_value
+    from .analyte_dictionary import COMPONENTS, ELEMENTS
+    if not header_row or not 2 <= header_row <= 8:
+        return {}
+    if _header_token(_row_value(rows[header_row - 1], header_column - 1)) not in {"sample", "sampleid", "samplenumber", "analysis", "образец", "анализ"}:
+        return {}
+    caption = None
+    for number in range(1, min(3, header_row)):
+        cells = [(i, str(v).strip()) for i, v in enumerate(rows[number - 1]) if v and str(v).strip()]
+        if not cells:
+            continue
+        if len(cells) != 1 or not re.match(r"(?:Supplementary\s+)?Table\s+\d+\s*[.:]", cells[0][1], re.I):
+            return {}
+        col, text = cells[0]
+        caption = (number, col, text, rows[number - 1][col])
+        break
+    if caption is None:
+        return {}
+    number, col, text, raw = caption
+    # A previous table header between caption and selected header conflicts.
+    if any(_header_token(_row_value(rows[n - 1], header_column - 1)) in {"sample", "sampleid", "samplenumber", "analysis", "образец", "анализ"}
+           for n in range(number + 1, header_row)):
+        return {}
+    mixed = bool(re.search(r"whole[-– ]rock\s+major[-– ]elements?\s*\(\s*wt\.?\s*%\s*\)\s+and\s+trace[-– ]elements?\s*\(\s*ppm\s*\)", text, re.I))
+    epma = bool(re.search(r"oxide concentrations are reported in\s+wt\.?\s*%\s+and structural formulae? in\s+a\.?p\.?f\.?u\.?", text, re.I))
+    if mixed == epma:
+        return {}
+    evidence = {"source_cell": f"{_column_letters(col)}{number}", "raw_token": raw}
+    components = set(COMPONENTS) - {"Total", "LOI", "H2O", "H2O+", "H2O-", "CO2", "Li2O", "B2O3"}
+    def label(n):
+        return str(_row_value(rows[n - 1], header_column - 1) or "").strip()
+    def analyte(n):
+        raw_label = label(n)
+        if re.search(r"[*†‡]|\bcalc(?:ulated)?\b", raw_label, re.I):
+            return None
+        found = recognize_analyte(raw_label)
+        return found["canonical_field"] if found["automatic"] else None
+    first = next((n for n in range(start, min(end, len(rows)) + 1) if analyte(n) in components), None)
+    if first is None:
+        return {}
+    result = {}
+    if mixed:
+        # A physical blank separator must divide the major oxide group
+        # and a contiguous recognized trace-element group.
+        separator = next((n for n in range(first + 1, min(end, len(rows)) + 1)
+                          if not any(v and str(v).strip() for v in rows[n - 1])), None)
+        if separator is None:
+            return {}
+        major = [n for n in range(first, separator) if analyte(n) in components]
+        if len(major) < 2:
+            return {}
+        trace = []
+        for n in range(separator + 1, min(end, len(rows)) + 1):
+            if analyte(n) not in ELEMENTS:
+                break
+            trace.append(n)
+        if len(trace) < 2:
+            return {}
+        result.update({n: ("wt.%", evidence) for n in major})
+        result.update({n: ("ppm", evidence) for n in trace})
+    else:
+        # A separate Total or structural-formula marker bounds the oxide
+        # fraction before APFU rows. Never assign APFU or ions from a title.
+        boundary = next((n for n in range(first + 1, min(end, len(rows)) + 1)
+                         if _header_token(label(n)) in {"total", "totalpercent", "всего", "сумма"}
+                         or any(re.search(r"structural formula|atoms of oxygen", str(v or ""), re.I) for v in rows[n - 1])), None)
+        if boundary is None:
+            return {}
+        major = [n for n in range(first, boundary) if analyte(n) in components]
+        if len(major) < 2:
+            return {}
+        result.update({n: ("wt.%", evidence) for n in major})
+    return result
+
+
 def mappings_for_column_block(
     rows: tuple[tuple[str | None, ...], ...],
     header_column: int,
@@ -347,6 +452,7 @@ def mappings_for_column_block(
     """Build mappings for every populated physical field row in a transposed block."""
     from .import_preview import aligned_unit_column
     unit_column = aligned_unit_column(rows, header_row, header_column, field_start_row, field_end_row) if header_row else None
+    caption_hints = _published_caption_unit_hints(rows, header_row, header_column, field_start_row, field_end_row) if not context_unit else {}
     mappings: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     header_column_index = header_column - 1
@@ -368,7 +474,28 @@ def mappings_for_column_block(
         unit_cell = None
         if unit_column and unit_column < data_start_column and unit_column <= len(row) and row[unit_column - 1]:
             unit_cell = (row_number, unit_column - 1)
-        mapping, warning = _field_mapping(rows, source_index, str(raw_header), "row", context_unit, unit_cell)
+        if row_number in caption_hints and unit_cell is None:
+            unit, evidence = caption_hints[row_number]
+            mapping, warning = mapping_for_header(source_index, str(raw_header), source_axis="row", context_unit=unit)
+            if "recognition" in mapping:
+                recognition = mapping["recognition"]
+                recognition["unit_evidence"] = dict(evidence)
+                if mapping["target_role"] == "measurement" and mapping["unit"] != unit:
+                    field = mapping["canonical_field"]
+                    mapping = ignored_mapping(source_index, source_axis="row", source_header=str(raw_header))
+                    mapping.update(suggested_target="measurement", suggested_canonical_field=field, recognition=recognition)
+                    warning = {"code": "UNIT_REQUIRES_REVIEW", "source_header": str(raw_header),
+                               "source_row_index": source_index, "source_axis": "row", "canonical_field": field}
+        else:
+            mapping, warning = _field_mapping(rows, source_index, str(raw_header), "row", context_unit, unit_cell)
+            if row_number in caption_hints and unit_cell and mapping.get("target_role") == "measurement" and mapping.get("unit") != caption_hints[row_number][0]:
+                recognition = mapping.get("recognition", {})
+                recognition["caption_unit_evidence"] = dict(caption_hints[row_number][1])
+                field = mapping["canonical_field"]
+                mapping = ignored_mapping(source_index, source_axis="row", source_header=str(raw_header))
+                mapping.update(suggested_target="measurement", suggested_canonical_field=field, recognition=recognition)
+                warning = {"code": "UNIT_REQUIRES_REVIEW", "source_header": str(raw_header),
+                           "source_row_index": source_index, "source_axis": "row", "canonical_field": field}
         mappings.append(mapping)
         if warning:
             warnings.append(warning)

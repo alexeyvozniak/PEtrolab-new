@@ -7,10 +7,14 @@ from hashlib import sha256
 import json
 from math import fsum, hypot, isclose, isfinite
 import re
+import sqlite3
+from pathlib import Path
 from uuid import UUID
 
 from .desktop_workflow import _measurement_numeric_value
 from .import_apply import _id, _now, open_project
+from .sulfide_element_ratios import ELEMENT_RATIO_METHODS, elemental_ratio_unit
+from .oxide_molar_ratio import measured_oxide_label, molar_basis, molar_cation_ratio, source_oxide_matches
 from .import_preview import ImportCommandError
 from .plot_fields import (KDE_BANDWIDTH_RANGE, clip_to_plot_rectangle, convex_hull, gaussian_kde_rings,
                           normal_probability_ellipse)
@@ -150,22 +154,31 @@ def _plot_formula_series(connection, selection):
                json_extract(r.definition_json, '$.method_version') AS method_version,
                json_extract(r.definition_json, '$.method_definition_fingerprint') AS method_fingerprint,
                json_extract(r.definition_json, '$.method_definition') AS method_definition,
-               json_extract(r.definition_json, '$.result_manifest.apfu') AS apfu
+               json_extract(r.definition_json, '$.result_manifest.apfu') AS apfu,
+               json_extract(r.definition_json, '$.result_manifest.element_ratio') AS element_ratio
         FROM calculation_run r JOIN active ON active.analysis_id = json_extract(r.definition_json, '$.analysis_id')
         WHERE json_extract(r.definition_json, '$.method_id') LIKE 'formula.%'
-          AND json_type(r.definition_json, '$.result_manifest.apfu') = 'object'
+          AND (json_type(r.definition_json, '$.result_manifest.apfu') = 'object'
+            OR json_type(r.definition_json, '$.result_manifest.element_ratio') = 'object')
         ORDER BY method_id, method_version, method_fingerprint, r.created_at DESC, r.id
     """, selection)
     for row in rows:
         definition = json.loads(row['method_definition'])
         key = row['method_id'], row['method_version'], row['method_fingerprint']
+        ratio = key[0] in ELEMENT_RATIO_METHODS
+        field_series = 'element_ratio' if ratio else 'apfu'
+        if row[field_series] is None:
+            continue
         group = series.setdefault(key, {
             'method_id': key[0], 'method_version': key[1], 'method_definition_fingerprint': key[2],
             'name': definition['name'], 'oxygen_basis': definition.get('oxygen_basis'),
-            'cation_basis': definition.get('cation_basis'), 'runs': [],
+            'cation_basis': definition.get('cation_basis'),
+            **({'sulfur_basis': definition['sulfur_basis']} if 'sulfur_basis' in definition else {}),
+            **({'phosphorus_basis': 1} if 'phosphorus_basis' in definition else {}),
+            **({'formula_axis_unit': elemental_ratio_unit(key[0])} if ratio else {}), 'runs': [],
         })
         group['runs'].append({'run_id': row['id'], 'analysis_id': row['analysis_id'], 'created_at': row['created_at'],
-                              'fields': sorted(f'apfu.{item}' for item in json.loads(row['apfu']))})
+                              'fields': sorted(f'{field_series}.{item}' for item in json.loads(row[field_series]))})
     return list(series.values())
 
 
@@ -183,7 +196,9 @@ def _coordinate_axis(axis):
     if isinstance(axis, dict) and 'formula' in axis:
         key = _axis_key({field: value for field, value in axis.items() if field != 'formula'})
         binding = axis['formula']
-        if (not key[0].startswith('apfu.') or key[0] == 'apfu.' or key[1:] != ('APFU', None, None)
+        ratio = isinstance(binding, dict) and isinstance(binding.get('method_id'), str) and binding['method_id'] in ELEMENT_RATIO_METHODS
+        prefix, unit = ('element_ratio.', elemental_ratio_unit(binding['method_id'])) if ratio else ('apfu.', 'APFU')
+        if (not key[0].startswith(prefix) or key[0] == prefix or key[1:] != (unit, None, None)
                 or not isinstance(binding, dict) or set(binding) != {'version', 'method_id', 'method_version', 'method_definition_fingerprint', 'run_ids'}
                 or type(binding['version']) is not int or binding['version'] != 1
                 or not isinstance(binding['method_id'], str) or not binding['method_id'].startswith('formula.')
@@ -193,7 +208,7 @@ def _coordinate_axis(axis):
                 or binding['run_ids'] is None):
             raise ValueError('axis_formula')
         _selection(binding['run_ids'])
-        return key, 'apfu', (binding['method_id'], binding['method_version'],
+        return key, 'formula_ratio' if ratio else 'apfu', (binding['method_id'], binding['method_version'],
                              binding['method_definition_fingerprint'], tuple(sorted(binding['run_ids'])))
     if not isinstance(axis, dict) or 'calculation' not in axis:
         return _axis_key(axis), None, ()
@@ -202,8 +217,8 @@ def _coordinate_axis(axis):
     if not isinstance(definition, dict) or set(definition) != {'operation', 'version', 'operands'}:
         raise ValueError('axis_calculation')
     operation, operands = definition['operation'], definition['operands']
-    if (operation not in ('sum', 'ratio', 'mg_number') or type(definition['version']) is not int or definition['version'] != 1
-            or not isinstance(operands, list) or not 2 <= len(operands) <= (2 if operation in ('ratio', 'mg_number') else 16)):
+    if (operation not in ('sum', 'ratio', 'mg_number', 'molar_cation_ratio') or type(definition['version']) is not int or definition['version'] != 1
+            or not isinstance(operands, list) or not 2 <= len(operands) <= (2 if operation in ('ratio', 'mg_number', 'molar_cation_ratio') else 16)):
         raise ValueError('axis_calculation')
     inputs = tuple(map(_axis_key, operands))
     if operation == 'mg_number':
@@ -216,6 +231,13 @@ def _coordinate_axis(axis):
             raise ImportCommandError('PLOT_CALCULATION_INCOMPATIBLE_OPERANDS',
                                      'Mg# требует MgO и явно указанного FeO или FeOt в wt.% одного аналитического набора.')
         return key, operation, inputs
+    if operation == 'molar_cation_ratio':
+        label=measured_oxide_label(inputs[0][0])
+        if (not label or inputs[1][0]!='SiO2' or key[:2]!=(label,'mol/mol')
+                or not key[3] or any(item[1]!='wt.%' or item[2:]!=key[2:] for item in inputs)):
+            raise ImportCommandError('PLOT_CALCULATION_INCOMPATIBLE_OPERANDS',
+                                     'Al/Si или Mg/Si требуют измеренные оксиды Al₂O₃ либо MgO и SiO₂ в wt.% одного явно указанного аналитического метода и набора.')
+        return key,operation,inputs
     domains = {feature_domain(item) for item in operands}
     allowed = {'wt.%'} if domains == {'oxide_wt_percent'} else {'ppm', 'ppb'} if domains == {'trace_concentration'} else set()
     if (not allowed or len({item[0] for item in inputs}) != len(inputs)
@@ -238,6 +260,10 @@ def _plot_keys(kind, axes):
     definitions = [_coordinate_axis(axis) for axis in axes]
     keys = [definition[0] for definition in definitions]
     calculated = any(operation is not None for _, operation, _ in definitions)
+    if any(operation == 'molar_cation_ratio' for _,operation,_ in definitions):
+        if kind!='binary' or len({key[2:] for key in keys})!=1 or any(operation not in (None,'molar_cation_ratio') for _,operation,_ in definitions):
+            raise ImportCommandError('PLOT_CALCULATION_INCOMPATIBLE_OPERANDS',
+                                     'Молярные Al/Si и Mg/Si сравниваются на бинарных осях одного аналитического набора; не смешивайте их с формульными осями.')
     if len(set(keys)) != len(keys):
         raise ValueError("axes")
     if calculated and kind not in {"binary", "ternary"}:
@@ -270,7 +296,7 @@ def _required_axis_keys(axes):
     required = set()
     for axis in axes:
         key, operation, operands = _coordinate_axis(axis)
-        if operation != 'apfu':
+        if operation not in ('apfu', 'formula_ratio'):
             required.update(operands or (key,))
     return required
 
@@ -304,9 +330,14 @@ def _formula_axis_value(field, run):
                 'input_fingerprint': run['input_fingerprint'], 'input_measurement_ids': run['input_measurement_ids']}
     evidence['oxygen_basis'] = run['method_definition'].get('oxygen_basis')
     evidence['cation_basis'] = run['method_definition'].get('cation_basis')
+    if 'sulfur_basis' in run['method_definition']:
+        evidence['sulfur_basis'] = run['method_definition']['sulfur_basis']
     if run['status'] != 'current':
         return None, {**evidence, 'reason': 'formula_run_stale', 'stale_reasons': run['stale_reasons']}
-    derived = next((item for item in run['result_manifest']['derived_values'] if item['field'] == field and item['unit'] == 'APFU'), None)
+    axis_unit = elemental_ratio_unit(run['method_id'])
+    if axis_unit == 'atom/P':
+        evidence['phosphorus_basis'] = 1
+    derived = next((item for item in run['result_manifest']['derived_values'] if item['field'] == field and item['unit'] == axis_unit), None)
     if derived is None:
         return None, {**evidence, 'reason': 'formula_component_missing'}
     return derived['value'], {**evidence, 'derived_value_id': derived['id']}
@@ -322,6 +353,11 @@ def _coordinate_value(record, definition):
         if len(rows) != 1:
             return None, 'duplicate_measurements' if rows else 'missing', measurements
         row = rows[0]
+        if operation=='molar_cation_ratio':
+            header=row['source_header'] if 'source_header' in row.keys() else row['source_column_name'] if 'source_column_name' in row.keys() else None
+            measurements[-1].update(field=item[0],source_header=header)
+            if not source_oxide_matches(row,item[0]):
+                return None,'oxide_basis_mismatch',measurements
         if item[0] in {'FeO', 'Fe2O3', 'FeOt', 'Fe2O3t'} and row['reported_fe_form'] != item[0]:
             return None, 'incompatible_iron_form', measurements
         value = _measurement_numeric_value(row)
@@ -335,6 +371,9 @@ def _coordinate_value(record, definition):
         return None, 'negative_operand', measurements
     if operation == 'ratio' and values[1] == 0:
         return None, 'zero_denominator', measurements
+    if operation == 'molar_cation_ratio':
+        value,status=molar_cation_ratio(inputs[0][0],values)
+        return value,status,measurements
     if operation == 'mg_number':
         if not any(values):
             return None, 'zero_denominator', measurements
@@ -424,7 +463,7 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
     _selection(hidden_source_ids or None)
     definitions = [_coordinate_axis(axis) for axis in axes]
     required = _required_axis_keys(axes)
-    formula_bindings = [binding for _, operation, binding in definitions if operation == "apfu"]
+    formula_bindings = [binding for _, operation, binding in definitions if operation in ("apfu", "formula_ratio")]
     members = defaultdict(dict)
     observed = defaultdict(lambda: defaultdict(list))
     with (closing(open_project(database_path)) if transaction is None else nullcontext(transaction)) as connection:
@@ -448,7 +487,7 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
             members[row["analytical_point_id"]][row["analysis_id"]] = row
         for row in connection.execute(f"""
             SELECT {_AXIS_PROJECTION}, a.analysis_id, m.raw_token, m.qualifier, m.value_status,
-                   m.measurement_id, m.detection_limit, m.reported_fe_form
+                   m.measurement_id, m.detection_limit, m.reported_fe_form, m.source_column_name
             {_ACTIVE_MEASUREMENTS} AND m.canonical_field IN (SELECT value FROM json_each(?))
             ORDER BY a.analysis_id, m.rowid
         """, (1, json.dumps(axis_sources), json.dumps(sorted({key[0] for key in required})))):
@@ -462,6 +501,10 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
     for binding in bindings:
         point_id = binding["analytical_point_id"]
         linked = members[point_id]
+        if (any(operation=="molar_cation_ratio" for _,operation,_ in definitions)
+                and len(set(binding["axis_analysis_ids"]))>1):
+            exclusions.append({"analytical_point_id":point_id,"reason":"analytical_context_mismatch","axes":[]})
+            continue
         if point_id not in metadata:
             exclusions.append({"analytical_point_id": point_id, "reason": "point_unavailable", "axes": []})
             continue
@@ -476,7 +519,7 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
                 reason = "source_unavailable"
             elif analysis_id in hidden_analyses or member["source_id"] in hidden_sources:
                 reason = "hidden_input"
-            elif operation == "apfu":
+            elif operation in ("apfu", "formula_ratio"):
                 value, provenance = _formula_axis_value(key[0], formula_runs[calculation].get(analysis_id))
                 values.append(value)
                 evidence.append({**provenance, "analysis_id": analysis_id})
@@ -484,7 +527,8 @@ def query_analytical_point_plot(database_path, kind, axes, bindings,
             else:
                 value, reason, measurements = _coordinate_value(observed[analysis_id], definition)
             values.append(value)
-            evidence.append({"field": key[0], "analysis_id": analysis_id, "reason": reason, "measurements": measurements})
+            evidence.append({"field": key[0], "analysis_id": analysis_id, "reason": reason, "measurements": measurements,
+                             **({"molar_cation_ratio_basis":molar_basis(calculation[0][0])} if operation=="molar_cation_ratio" else {})})
         reason = next((item["reason"] for item in evidence if item["reason"] is not None), None)
         coordinates = {}
         if reason is None and kind == "ternary":
@@ -573,12 +617,14 @@ def _pattern_vertices(record, keys, concentrations):
 
 
 def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysis_ids=None, hidden_source_ids=None,
-                    layers=None, *, normalization=None, profile_connection=None):
+                    layers=None, *, normalization=None, profile_connection=None, read_only=False, require_reported_fe=False, project_connection=None):
     profile = profile_connection is not None
     keys = [_coordinate_axis(axes[0])[0]] if profile else _plot_keys(kind, axes)
     calculated = profile or any('calculation' in axis or 'formula' in axis for axis in axes)
     definitions = [_coordinate_axis(axis) for axis in axes] if calculated else []
-    formula_bindings = [binding for _, operation, binding in definitions if operation == 'apfu']
+    if profile and any(operation=="molar_cation_ratio" for _,operation,_ in definitions):
+        raise ImportCommandError("PLOT_CALCULATION_UNSUPPORTED","Al/Si и Mg/Si доступны на бинарных диаграммах.")
+    formula_bindings = [binding for _, operation, binding in definitions if operation in ('apfu', 'formula_ratio')]
     reference = pattern_reference(kind, [key[0] for key in keys], normalization) if kind in PATTERN_ORDERS else None
     layers = _validated_layers(layers)
     parameter, selection = _selection(analysis_ids)
@@ -592,8 +638,18 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
     if reference is not None:
         key_set.update(map(_alternate_concentration_key, keys))
     fields = json.dumps(sorted({key[0] for key in key_set}))
-    with (nullcontext(profile_connection) if profile else closing(open_project(database_path))) as connection:
-        if not profile:
+    if profile:
+        context = nullcontext(profile_connection)
+    elif project_connection is not None:
+        context = nullcontext(project_connection)
+    elif read_only:
+        connection = sqlite3.connect(Path(database_path).resolve().as_uri() + "?mode=ro", uri=True)
+        connection.row_factory = sqlite3.Row
+        context = closing(connection)
+    else:
+        context = closing(open_project(database_path))
+    with context as connection:
+        if not profile and project_connection is None:
             connection.execute("BEGIN")
         active_analyses = connection.execute(
             f"SELECT a.analysis_id, a.source_id, a.identity_json, s.display_name AS source_name {_ACTIVE_ANALYSES}", (parameter, selection),
@@ -602,7 +658,7 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
                    if row["analysis_id"] not in hidden_analyses and row["source_id"] not in hidden_sources}
         rows = connection.execute(f"""
             SELECT {_AXIS_PROJECTION}, a.analysis_id, a.identity_json, s.source_id, s.display_name AS source_name,
-                   m.raw_token, m.qualifier, m.value_status, m.measurement_id, m.detection_limit, m.reported_fe_form
+                   m.raw_token, m.qualifier, m.value_status, m.measurement_id, m.detection_limit, m.reported_fe_form, m.source_column_name
             {_ACTIVE_MEASUREMENTS} AND m.canonical_field IN (SELECT value FROM json_each(?))
             ORDER BY a.analysis_id, m.rowid
         """, (parameter, selection, fields))
@@ -616,6 +672,11 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
             if analysis_id not in visible:
                 continue
             value = row if reference is not None or calculated else _measurement_numeric_value(row)
+            if (require_reported_fe and not calculated and reference is None and value is not None
+                    and key[0] in {"FeO", "Fe2O3", "FeOt", "Fe2O3t"}
+                    and row["reported_fe_form"] != key[0]):
+                raise ImportCommandError("REFERENCE_IRON_FORM_UNCONFIRMED",
+                                         "Сопоставление требует явно указанной формы железа в измерениях проекта.")
             observed.setdefault(analysis_id, defaultdict(list))[key].append(value)
             metadata[analysis_id] = row
         formula_runs = _formula_axis_runs(connection, formula_bindings) if formula_bindings else {}
@@ -639,11 +700,12 @@ def query_plot_data(database_path, kind, axes, analysis_ids=None, hidden_analysi
             values, evidence = [], []
             for definition in definitions:
                 key, operation, binding = definition
-                if operation == 'apfu':
+                if operation in ('apfu', 'formula_ratio'):
                     value, provenance = _formula_axis_value(key[0], formula_runs[binding].get(analysis_id))
                 else:
                     value, status, measurements = _coordinate_value(record, definition)
-                    provenance = {'field': key[0], 'reason': status, 'measurements': measurements}
+                    provenance = {'field': key[0], 'reason': status, 'measurements': measurements,
+                                  **({'molar_cation_ratio_basis':molar_basis(binding[0][0])} if operation=='molar_cation_ratio' else {})}
                 values.append(value)
                 evidence.append(provenance)
             failure = next((item['reason'] for item in evidence if item['reason'] is not None), None)
@@ -982,6 +1044,8 @@ def validate_point_style(panel):
 
 
 def plot_schema_version(panels, layers, category_style):
+    if any("reference_layer" in panel for panel in panels):
+        return 10
     if any("point_bindings" in panel for panel in panels):
         return 9
     if any((layer["field"] or {}).get("method") == "gaussian_kde_v1" for layer in layers):
@@ -1013,7 +1077,7 @@ def save_plot_specification(database_path, name, analysis_ids, panels, colors, h
     panel_keys = set()
     saved_panels = []
     for panel in panels:
-        if not isinstance(panel, dict) or set(panel) - {"normalization", "binning", "point_style", "point_bindings"} != {"id", "kind", "axes"}:
+        if not isinstance(panel, dict) or set(panel) - {"normalization", "binning", "point_style", "point_bindings", "reference_layer"} != {"id", "kind", "axes"}:
             raise ValueError("panels")
         validate_point_style(panel)
         panel_ids.append(panel["id"])
@@ -1047,6 +1111,9 @@ def save_plot_specification(database_path, name, analysis_ids, panels, colors, h
 
 def _insert_plot_specification(connection, name, analysis_ids, saved_panels, panel_keys, colors, hidden_analyses, hidden_sources, layers, category_style=None, photo_view=None):
     point_ids = None
+    if any("reference_layer" in panel for panel in saved_panels) and (
+            photo_view is not None or any("point_bindings" in panel for panel in saved_panels)):
+        raise ImportCommandError("REFERENCE_PROJECTION_UNSUPPORTED", "Справочный слой несовместим с режимом фото и объединёнными точками.")
     if any("point_bindings" in panel for panel in saved_panels):
         if layers or category_style is not None or photo_view is not None:
             raise ImportCommandError("POINT_LAYOUT_STYLE_UNSUPPORTED", "Для объединённых точек пока недоступны слои, категории и режим фото.")
@@ -1114,6 +1181,11 @@ def _insert_plot_specification(connection, name, analysis_ids, saved_panels, pan
         spec["schema_version"] = 8 if "profile" in photo_view else 7
         if "calibration_points" in photo_view.get("profile", {}):
             spec["schema_version"] = 9
+    if spec["schema_version"] == 10:
+        from .reference_library import validate_saved_reference_layer
+        for panel in saved_panels:
+            if "reference_layer" in panel:
+                validate_saved_reference_layer(connection, panel, spec)
     connection.execute("INSERT INTO plot_specification (id, name, definition_json) VALUES (?, ?, ?)",
                        (spec["id"], name, json.dumps(spec, ensure_ascii=False)))
     return spec
@@ -1141,48 +1213,96 @@ def list_plot_specifications(database_path):
         return [dict(row) for row in connection.execute("SELECT id, name FROM plot_specification ORDER BY name, id")]
 
 
+def _validated_plot_specification(connection, spec_id, *, check_reference=True):
+    row = connection.execute("SELECT definition_json FROM plot_specification WHERE id = ?", (spec_id,)).fetchone()
+    if not row:
+        raise ImportCommandError("PLOT_LAYOUT_UNAVAILABLE", "Раскладка недоступна.")
+    spec = json.loads(row[0])
+    _validated_layers(spec.get("layers"))
+    expected_version = plot_schema_version(spec["panels"], spec.get("layers", []), spec.get("category_style"))
+    # Photo layouts made by the PR26 preview used version 6 before KDE shipped.
+    view = spec.get("photo_view")
+    supported_versions = {expected_version}
+    if isinstance(view, dict):
+        profile = view.get("profile")
+        supported_versions = {8} if "profile" in view else {6, 7}
+        if isinstance(profile, dict) and "calibration_points" in profile:
+            supported_versions = {9}
+    if spec.get("schema_version") not in supported_versions:
+        raise ImportCommandError("PLOT_LAYOUT_VERSION_UNSUPPORTED", "Версия раскладки несовместима с этой версией PetroLab.")
+    if any(panel["kind"] == "histogram" and panel.get("binning") != _HISTOGRAM_BINNING for panel in spec["panels"]):
+        raise ImportCommandError("PLOT_HISTOGRAM_BINNING_UNSUPPORTED", "Версия интервалов гистограммы не поддерживается.")
+    if expected_version == 9:
+        scope = _saved_point_layout_scope(spec["panels"])
+        if spec["input"].get("kind") != "analytical_point_snapshot" or spec["input"].get("analytical_point_ids") != scope:
+            raise ValueError("point_layout_scope")
+        _selection(spec["input"]["analysis_ids"])
+    else:
+        _, available = _layout_input(connection, spec["input"]["analysis_ids"])
+    keys = set()
+    for panel in spec['panels']:
+        validate_point_style(panel)
+        axes = _saved_plot_axes(panel)
+        _plot_keys(panel['kind'], axes)
+        keys.update(_required_axis_keys(axes))
+    if expected_version != 9 and not keys <= available:
+        raise ImportCommandError("PLOT_LAYOUT_AXES_UNAVAILABLE", "Часть сохранённых полей недоступна. Раскладка не изменилась.")
+    if "category_style" in spec:
+        validate_category_style(connection, spec["input"]["analysis_ids"], spec["category_style"])
+    if "photo_view" in spec:
+        _validate_photo_view(connection, spec["photo_view"], spec["panels"])
+    if expected_version == 10 and check_reference:
+        from .reference_library import validate_saved_reference_layer
+        for panel in spec["panels"]:
+            if "reference_layer" in panel:
+                validate_saved_reference_layer(connection, panel, spec)
+    return spec
+
+
 def open_plot_specification(database_path, spec_id):
     _selection([spec_id])
     with closing(open_project(database_path)) as connection:
         connection.execute("BEGIN")
-        row = connection.execute("SELECT definition_json FROM plot_specification WHERE id = ?", (spec_id,)).fetchone()
+        return _validated_plot_specification(connection, spec_id)
+
+
+def review_plot_reference_specification(database_path, spec_id):
+    """Read-only explicit review of a stale reference-layer layout, not an open or save.
+
+    Return original metadata even when the exact old source version is unavailable.
+    Recalculate only on the same saved project projection and exact source versions.
+    Never rewrite a saved layout, silently replace a bound formula or select a new source.
+    """
+    _selection([spec_id])
+    with closing(open_project(database_path)) as connection:
+        connection.execute("BEGIN")
+        row=connection.execute("SELECT definition_json FROM plot_specification WHERE id = ?", (spec_id,)).fetchone()
         if not row:
             raise ImportCommandError("PLOT_LAYOUT_UNAVAILABLE", "Раскладка недоступна.")
-        spec = json.loads(row[0])
-        _validated_layers(spec.get("layers"))
-        expected_version = plot_schema_version(spec["panels"], spec.get("layers", []), spec.get("category_style"))
-        # Photo layouts made by the PR26 preview used version 6 before KDE shipped.
-        view = spec.get("photo_view")
-        supported_versions = {expected_version}
-        if isinstance(view, dict):
-            profile = view.get("profile")
-            supported_versions = {8} if "profile" in view else {6, 7}
-            if isinstance(profile, dict) and "calibration_points" in profile:
-                supported_versions = {9}
-        if spec.get("schema_version") not in supported_versions:
-            raise ImportCommandError("PLOT_LAYOUT_VERSION_UNSUPPORTED", "Версия раскладки несовместима с этой версией PetroLab.")
-        if any(panel["kind"] == "histogram" and panel.get("binning") != _HISTOGRAM_BINNING for panel in spec["panels"]):
-            raise ImportCommandError("PLOT_HISTOGRAM_BINNING_UNSUPPORTED", "Версия интервалов гистограммы не поддерживается.")
-        if expected_version == 9:
-            scope = _saved_point_layout_scope(spec["panels"])
-            if spec["input"].get("kind") != "analytical_point_snapshot" or spec["input"].get("analytical_point_ids") != scope:
-                raise ValueError("point_layout_scope")
-            _selection(spec["input"]["analysis_ids"])
-        else:
-            _, available = _layout_input(connection, spec["input"]["analysis_ids"])
-        keys = set()
-        for panel in spec['panels']:
-            validate_point_style(panel)
-            axes = _saved_plot_axes(panel)
-            _plot_keys(panel['kind'], axes)
-            keys.update(_required_axis_keys(axes))
-        if expected_version != 9 and not keys <= available:
-            raise ImportCommandError("PLOT_LAYOUT_AXES_UNAVAILABLE", "Часть сохранённых полей недоступна. Раскладка не изменилась.")
-        if "category_style" in spec:
-            validate_category_style(connection, spec["input"]["analysis_ids"], spec["category_style"])
-        if "photo_view" in spec:
-            _validate_photo_view(connection, spec["photo_view"], spec["panels"])
-        return spec
+        original=json.loads(row[0])
+        if original.get("schema_version") != 10:
+            raise ImportCommandError("REFERENCE_REVIEW_UNAVAILABLE", "У раскладки нет закреплённого справочного слоя.")
+        metadata={key:original.get(key) for key in ("id","name","schema_version","created_at")}
+        metadata["panels"]=[{key:panel.get(key) for key in ("id","kind","title","axes","reference_layer")} for panel in original["panels"]]
+        response={"original":metadata,"proposal":None,"panels":[],"persisted":False}
+        try:
+            candidate=_validated_plot_specification(connection,spec_id,check_reference=False)
+            from .reference_library import review_saved_reference_layer
+            reviews=[]
+            for panel in candidate["panels"]:
+                if "reference_layer" not in panel:
+                    continue
+                old=panel["reference_layer"]
+                current=review_saved_reference_layer(connection,panel,candidate)
+                fresh={**old,"reference_projection_sha256":current["reference_projection_sha256"],"project_projection_sha256":current["project_projection_sha256"]}
+                reviews.append({"panel_id":panel["id"],"old_reference_sha256":old["reference_projection_sha256"],"new_reference_sha256":fresh["reference_projection_sha256"],"total":current["total"],"plottable_total":current["plottable_total"],"excluded_count":current["excluded_count"],"warnings":current.get("warnings",[])})
+                panel["reference_layer"]=fresh
+            response.update(proposal=candidate,panels=reviews)
+        except ImportCommandError as error:
+            response["review_error"]={"code":error.code,"message":error.message,"details":error.details}
+        except (ValueError, sqlite3.Error, KeyError) as error:
+            response["review_error"]={"code":"REFERENCE_REVIEW_UNAVAILABLE","message":"Сохранённые поля, проекция или данные недоступны для повторной проверки."}
+        return response
 
 def _validate_photo_view(connection, view, panels, *, check_profile_links=False):
     if not isinstance(view, dict) or set(view) - {"profile"} != {"media_asset_id", "panel_ids"}:

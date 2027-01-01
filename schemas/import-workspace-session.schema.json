@@ -107,7 +107,8 @@
               "xlsx",
               "xls",
               "csv",
-              "tsv"
+              "tsv",
+              "clipboard_tsv"
             ]
           },
           "adapter_version": {

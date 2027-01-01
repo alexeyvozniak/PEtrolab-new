@@ -5,7 +5,7 @@ from difflib import get_close_matches
 import re
 import unicodedata
 
-DICTIONARY_VERSION = '2026.09.2'
+DICTIONARY_VERSION = '2027.01.1-raw-oxide-labels'
 
 # Atomic number order. Names are aliases, not new scientific components.
 ELEMENT_DATA = '''H hydrogen водород
@@ -128,7 +128,13 @@ Ts tennessine теннессин
 Og oganesson оганесон'''
 
 ELEMENTS = tuple(line.split()[0] for line in ELEMENT_DATA.splitlines())
-COMPONENTS = tuple('SiO2 TiO2 Al2O3 FeO FeOt Fe2O3 Fe2O3t MnO MgO CaO Na2O K2O P2O5 Cr2O3 NiO BaO SrO ZnO PbO ZrO2 V2O3 V2O5 B2O3 Li2O CuO Cu2O SO2 SO3 H2O H2O+ H2O- CO2 Total LOI Nb2O5 Ta2O5 Y2O3 La2O3 Ce2O3 CeO2 Pr2O3 Nd2O3 Sm2O3 Eu2O3 Gd2O3 Tb2O3 Dy2O3 Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 ThO2 UO2 U3O8 SnO2 HfO2'.split())
+LEGACY_COMPONENTS = tuple('SiO2 TiO2 Al2O3 FeO FeOt Fe2O3 Fe2O3t MnO MgO CaO Na2O K2O P2O5 Cr2O3 NiO BaO SrO ZnO PbO ZrO2 V2O3 V2O5 B2O3 Li2O CuO Cu2O SO2 SO3 H2O H2O+ H2O- CO2 Total LOI Nb2O5 Ta2O5 Y2O3 La2O3 Ce2O3 CeO2 Pr2O3 Nd2O3 Sm2O3 Eu2O3 Gd2O3 Tb2O3 Dy2O3 Ho2O3 Er2O3 Tm2O3 Yb2O3 Lu2O3 ThO2 UO2 U3O8 SnO2 HfO2'.split())
+# Source-reported oxide-equivalent labels only. Not a structural formula registry
+# or an assumption of oxidation state. Historic formula input/exclusion semantics
+# use LEGACY_COMPONENTS independently of this growing raw chemistry vocabulary.
+ADDITIONAL_REPORTED_OXIDES = ("Rb2O","Cs2O","WO3","MoO3","CoO")
+ADDITIONAL_RAW_OXIDE_UNITS = frozenset({"wt.%","ppm","ppb","mol%"})
+COMPONENTS = LEGACY_COMPONENTS + ADDITIONAL_REPORTED_OXIDES
 REPORTED_INDICES = ('Mg#', 'Cr#')
 REPORTED_INDEX_UNITS = frozenset({'ratio', 'mol%'})
 CANONICAL = ELEMENTS + COMPONENTS + REPORTED_INDICES
@@ -174,9 +180,28 @@ def split_unit(header):
     return text, None
 
 
+def exact_additional_oxide_header(header):
+    """Match a source's literal new oxide token, allowing safe Unicode/case
+    normalization. A bare or ambiguous percent suffix never supplies a unit.
+    No project alias, fuzzy match or elemental-to-oxide substitution.
+    """
+    raw=str(header)
+    text,unit=split_unit(raw)
+    if unit is None:
+        text=re.sub(r"\s*\[\s*%\s*\]\s*$","",unicodedata.normalize("NFKC",text)).strip()
+    candidates={normalize(field):field for field in ADDITIONAL_REPORTED_OXIDES}
+    return candidates.get(normalize(text)),unit
+
+
 def recognize_analyte(header, project_aliases=None, *, fuzzy=False):
     raw = str(header)
     text, unit = split_unit(raw)
+    extra,extra_unit=exact_additional_oxide_header(raw)
+    if extra is not None:
+        # Keep the actual normalized spelling for an honest recognition level.
+        if normalize(text)!=normalize(extra):
+            text=re.sub(r"\s*\[\s*%\s*\]\s*$","",unicodedata.normalize("NFKC",text)).strip()
+        unit=extra_unit
     token = normalize(text)
     result = {'raw_header': raw, 'canonical_field': None, 'unit': unit,
               'dictionary_version': DICTIONARY_VERSION, 'confidence': 'unresolved',
@@ -201,7 +226,7 @@ def recognize_analyte(header, project_aliases=None, *, fuzzy=False):
         isotope = r'(\d{1,3})\s*[-^]?\s*([A-Za-z]{1,2})'
         ratio = re.fullmatch(isotope + r'\s*/\s*' + isotope + r'(?:\s*\((0|t|i)\))?', text)
         single = re.fullmatch(isotope, text) or re.fullmatch(r'([A-Za-z]{1,2})[-](\d{1,3})', text)
-        epsilon = re.fullmatch(r'[εϵ]\s*([A-Za-z]{1,2})\s*(?:\((t|0|i)\))?', text)
+        epsilon = re.fullmatch(r'[εϵɛ]\s*([A-Za-z]{1,2})\s*(?:\((t|0|i)\))?', text)
         delta = re.fullmatch(r'[δΔ]\s*' + isotope, text)
         symbols = {s.casefold(): s for s in ELEMENTS}
         if ratio and ratio[2].casefold() in symbols and ratio[4].casefold() in symbols:

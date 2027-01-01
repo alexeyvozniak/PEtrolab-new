@@ -5,7 +5,7 @@ import hashlib
 import json
 
 
-MINERAL_REFERENCE_VERSION = "2026.08.2"
+MINERAL_REFERENCE_VERSION = "2027.01.3"
 REFERENCE_NOTE = (
     "Mineral names and ideal formulae are intended as a recognition reference, not as a substitute "
     "for IMA species determination. Chemical targets deliberately collapse polymorphs and other "
@@ -61,6 +61,9 @@ MINERALS: tuple[MineralReference, ...] = (
     MineralReference("glaucophane", "amphibole", "sodic amphibole", "Na2Mg3Al2Si8O22(OH)2", epma_resolution="group"),
     MineralReference("winchite", "amphibole", "sodic-calcic amphibole", epma_resolution="group"),
 
+    # Broad chemical recognition only; deliberately not an APFU applicability family.
+    MineralReference("Mg-Fe amphibole-like", "amphibole-like", "Mg-Fe amphibole-like", epma_resolution="group", note="Mg-Fe-rich lower-Ca amphibole-like chemistry; hydration/structure/species unverified."),
+
     # Micas
     MineralReference("phlogopite", "mica", "trioctahedral mica", "KMg3AlSi3O10(OH)2"),
     MineralReference("annite", "mica", "trioctahedral mica", "KFe3AlSi3O10(OH)2"),
@@ -85,7 +88,7 @@ MINERALS: tuple[MineralReference, ...] = (
     MineralReference("nosean", "feldspathoid", "sodalite-group", "Na8(Al6Si6O24)(SO4)", "group"),
     MineralReference("hauyne", "feldspathoid", "sodalite-group", "(Na,Ca)8(Al6Si6O24)(SO4,S)2", "group"),
     MineralReference("cancrinite", "feldspathoid", "cancrinite-group", "Na6Ca2(Al6Si6O24)(CO3)2", "group"),
-    MineralReference("analcime", "feldspathoid", "analcime", "Na(AlSi2O6)·H2O", "group", "Hydration and symmetry require structural/context evidence; the chemical target is conservative."),
+    MineralReference("analcime", "zeolite", "analcime", "Na(AlSi2O6)·H2O", "group", "Hydration and symmetry require structural/context evidence; the chemical target is conservative."),
 
     # Garnets
     MineralReference("pyrope", "garnet", "garnet", "Mg3Al2Si3O12"),
@@ -141,7 +144,25 @@ MINERALS: tuple[MineralReference, ...] = (
     MineralReference("strontianite", "carbonate", "Sr-carbonate", "SrCO3"),
     MineralReference("bastnasite-(Ce)", "carbonate", "REE-fluorocarbonate", "CeCO3F", "group"),
 
-    # Additional common accessory / alteration phases
+    # Additional common accessory / alteration phases and chemical families.
+    MineralReference("fluorite", "fluoride", "Ca-F fluoride", "CaF2", "group", "Quantitative F/Ca supports chemical phase, not structural purity."),
+    MineralReference("pyrite", "sulfide", "Fe-disulfide-like", "FeS2", "group", "Pyrite/marcasite polymorphs require independent structural evidence."),
+    MineralReference("marcasite", "sulfide", "Fe-disulfide-like", "FeS2", "group"),
+    MineralReference("chalcopyrite", "sulfide", "Cu-Fe sulfide-like", "CuFeS2", "group"),
+    MineralReference("sphalerite", "sulfide", "Zn-dominant sulfide-like", "ZnS", "group"),
+    MineralReference("wurtzite", "sulfide", "Zn-dominant sulfide-like", "ZnS", "group"),
+    MineralReference("galena", "sulfide", "Pb-dominant sulfide-like", "PbS", "group"),
+    MineralReference("troilite", "sulfide", "Fe-rich monosulfide-like", "FeS", "group"),
+    MineralReference("pyrrhotite", "sulfide", "Fe-rich monosulfide-like", "Fe1-xS", "group"),
+    MineralReference("antigorite", "serpentine", "serpentine-like silicate", epma_resolution="group"),
+    MineralReference("chrysotile", "serpentine", "serpentine-like silicate", "Mg3Si2O5(OH)4", "group"),
+    MineralReference("lizardite", "serpentine", "serpentine-like silicate", "Mg3Si2O5(OH)4", "group"),
+    MineralReference("chlorite", "chlorite", "chlorite-smectite-like phyllosilicate", epma_resolution="group"),
+    MineralReference("chlorite-smectite", "chlorite", "chlorite-smectite-like phyllosilicate", epma_resolution="group", note="Layer stacking requires structural evidence."),
+    MineralReference("clinochlore", "chlorite", "chlorite-smectite-like phyllosilicate", "Mg5Al(AlSi3O10)(OH)8", "group"),
+    MineralReference("chamosite", "chlorite", "chlorite-smectite-like phyllosilicate", epma_resolution="group"),
+    MineralReference("brucite", "Mg-rich phase", "Mg-rich non-silicate", "Mg(OH)2", "group", "H is not inferred from oxide deficit."),
+    MineralReference("periclase", "Mg-rich phase", "Mg-rich non-silicate", "MgO", "group"),
     MineralReference("barite", "sulfate", "barite", "BaSO4"),
     MineralReference("celestine", "sulfate", "celestine", "SrSO4"),
     MineralReference("anhydrite", "sulfate", "Ca-sulfate", "CaSO4"),

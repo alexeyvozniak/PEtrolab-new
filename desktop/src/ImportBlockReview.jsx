@@ -53,8 +53,8 @@ function decisionFor(section, next, previous) {
     header_column: Number(next.header_column),
     data_start_column: Number(next.data_start_column),
     ...(next.data_end_column != null ? { data_end_column: Number(next.data_end_column) } : {}),
-    analysis_axis_role: "Analysis",
-    analysis_axis_field: "Analysis",
+    analysis_axis_role: orientationChanged ? "Analysis" : (section.analysis_axis_role || "Analysis"),
+    analysis_axis_field: orientationChanged ? "Analysis" : (section.analysis_axis_field || "Analysis"),
   } : {};
   return {
     block_id: section.block_id,
@@ -234,7 +234,7 @@ function RawPreview({ preview, state, loading, error, onNavigate, focusIssue, se
                     const annotation = annotations.find((a) => row.row_number >= a.range.start_row && row.row_number <= a.range.end_row && physicalColumn >= a.range.start_column && physicalColumn <= a.range.end_column);
                     const mapping = section?.mappings.find((f) => state.orientation === 'columns_are_analyses' ? f.source_row_index === row.row_number - 1 : f.source_column_index === physicalColumn);
                     const evidence = mapping?.recognition;
-                    const title = [mapping?.source_header, mapping?.canonical_field, mapping?.unit, evidence?.confidence, annotation && `${annotation.role}: ${annotation.value} (${annotation.origin})`].filter(Boolean).join(' → ');
+                    const title = [mapping?.source_header, mapping?.canonical_field, mapping?.unit, evidence?.confidence, evidence?.unit_evidence && `Единица из ${evidence.unit_evidence.source_cell}: ${evidence.unit_evidence.raw_token}`, evidence?.caption_unit_evidence && `Конфликт подписи ${evidence.caption_unit_evidence.source_cell}: ${evidence.caption_unit_evidence.raw_token}`, annotation && `${annotation.role}: ${annotation.value} (${annotation.origin})`].filter(Boolean).join(' → ');
                     return <td title={title} tabIndex={0} aria-label={`Ячейка ${row.row_number}:${physicalColumn + 1}`} aria-selected={Boolean(selected)} className={[focusedCell ? 'raw-focused-cell' : focused.column === physicalColumn ? 'raw-focused-column' : '', selected ? 'semantic-selected' : '', annotation ? 'semantic-annotated' : ''].join(' ')} key={`${row.row_number}-${physicalColumn}`}
                       onPointerDown={(event) => { if (event.button !== 0 || loading) return; event.preventDefault(); dragging.current = true; selectCell(row.row_number, physicalColumn, event.shiftKey); }}
                       onPointerEnter={() => { if (dragging.current) selectCell(row.row_number, physicalColumn, true); }}

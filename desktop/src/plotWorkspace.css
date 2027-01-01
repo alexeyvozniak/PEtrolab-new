@@ -126,3 +126,121 @@
 .plot-calculated-axis select { min-width:0;max-width:100%; }
 .plot-formula-run-list { max-height:150px;overflow:auto; }
 .plot-formula-run-list label { display:flex;gap:5px;align-items:center; }
+.reference-control[open] { display:grid; gap:7px; }
+.reference-control small { display:block; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+.reference-control button { width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.reference-control .primary-button { white-space:normal; min-height:32px; }
+.reference-dataset { display:flex; align-items:flex-start; gap:5px; }
+.reference-dataset span { min-width:0; overflow-wrap:anywhere; }
+.reference-point { cursor:pointer; }
+.reference-point:focus { outline:2px solid #8a5a26; outline-offset:2px; }
+.reference-panel-status { display:grid; gap:5px; border-top:1px solid #eadbc6; margin-top:5px; padding-top:5px; font-size:11px; overflow-wrap:anywhere; }
+.reference-inspector { background:#fbf9f4; border:1px solid #dfd1bd; padding:8px; border-radius:5px; display:grid; gap:5px; }
+.reference-inspector header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px; }
+.reference-inspector dl { margin:0; display:grid; grid-template-columns: minmax(0,auto) minmax(0,1fr); gap:4px 8px; }
+.reference-inspector dt { font-weight:600; }
+.reference-inspector dd { margin:0; overflow-wrap:anywhere; }
+.reference-inspector a { color:#235641; }
+.reference-measurements { max-height:190px; overflow:auto; }
+.reference-measurements table { width:100%; border-collapse:collapse; text-align:left; font-size:11px; }
+.reference-measurements :is(th,td) { padding:3px; border-bottom:1px solid #e6decb; white-space:nowrap; }
+
+.reference-control input:not([type="checkbox"]) { border:1px solid #bacbbd; border-radius:4px; padding:4px 5px; background:white; color:#24392d; }
+@media (max-width:1180px) { .reference-inspector dl { grid-template-columns:minmax(0,1fr); gap:2px; } .reference-inspector dt:not(:first-child) { margin-top:4px; } }
+
+.reference-series { cursor:pointer; }
+.reference-dataset-list { max-height:240px; overflow:auto; display:grid; gap:5px; }
+.reference-dataset-list .reference-dataset { border-top:1px solid #e4e9e3; padding-top:5px; font-size:11px; }
+.reference-dataset-list .reference-dataset b { overflow-wrap:anywhere; font-size:11px; }
+.reference-swatch { flex:0 0 8px; width:8px; height:8px; margin:4px 1px; border:1.5px solid; transform:rotate(45deg); }
+.reference-bundle-preview { border:1px solid #c8d6ca; padding:6px; border-radius:5px; display:grid; gap:5px; }
+.reference-bundle-list { max-height:135px; overflow:auto; }
+.reference-coverage { border-left:2px solid #4d7459; padding-left:5px; }
+.reference-filter { display:grid; gap:2px; }
+.reference-control :is(input,select) { max-width:100%; min-width:0; }
+.reference-presets[open] { display:grid; gap:5px; }
+.reference-preset { display:flex; gap:4px; }
+.reference-preset button:last-child { flex:0 0 24px; }
+
+.reference-dataset-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.reference-filter-details[open] { display:grid; gap:5px; }
+
+.reference-control { font-size:12px; }
+.reference-control :is(input:not([type="checkbox"]),select,button) { font-size:11px; }
+.reference-control select { display:block; width:100%; border:1px solid #bacbbd; border-radius:4px; padding:4px; background:#fff; color:#24392d; text-overflow:ellipsis; }
+.reference-control .primary-button { font-size:12px; }
+.reference-active-sources { display:grid; gap:4px; }
+.reference-active-sources > div { display:grid; grid-template-columns:9px minmax(0,1fr) 24px; gap:5px; align-items:start; }
+.reference-active-sources button { width:24px; height:24px; min-height:24px!important; padding:0!important; }
+
+.reference-axis-evidence, .reference-calculated-summary { border:1px solid #d6c5a9; border-radius:4px; background:#fffaf0; padding:6px; display:grid; gap:4px; }
+.reference-axis-evidence > div { border-top:1px solid #e8dfcd; padding-top:4px; display:grid; gap:3px; }
+.reference-calculated-summary small, .reference-axis-evidence small { display:block; overflow-wrap:anywhere; }
+.reference-exclusions-list { max-height:220px; overflow:auto; display:grid; gap:5px; }
+.reference-exclusions-list article { border-top:1px solid #e5d7bd; padding:4px 0; }
+.reference-exclusions-pages { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+
+/* Density is an exact count grid, visually distinct from analysis markers. */
+.reference-density-cell { shape-rendering: crispEdges; }
+.reference-density-cell[role="button"] { cursor: crosshair; }
+.reference-density-cell[role="button"]:focus { stroke:#e39a24; stroke-width:2px; outline:none; }
+.reference-density-panel { border-top: 2px solid #6f9ca8; padding-top:9px; gap:7px; }
+.density-heading,.density-controls,.density-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; }
+.density-heading strong { color:#184a65; font-size:12px; }
+.density-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.density-summary span { display:grid; padding:6px; border:1px solid #d5e5e9; border-radius:4px; background:#f2f8f9; color:#274957; overflow-wrap:anywhere; }
+.density-summary b { font-size:15px; color:#184a65; }
+.density-colors { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.density-colors span { display:flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
+.density-colors i { width:21px; height:12px; border-radius:2px; border:1px solid #b1c6cd; }
+.density-controls label { display:flex; align-items:center; gap:5px; }
+.density-controls button[aria-pressed=true] { border-color:#33718c; color:#184a65; background:#e9f4f6; }
+.density-dataset { display:grid; gap:2px; border-bottom:1px solid #dfebed; padding:4px 0; }
+.density-rows-list { display:grid; gap:4px; max-height:285px; overflow:auto; }
+.density-row { display:grid; gap:3px; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.density-row[aria-pressed=true] { background:#e4eff3; border-color:#6f9ca8; }
+@media(max-width:1180px){.density-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+
+/* A source inspector may contain long literal source tokens, paths and DOI.
+   Contain them within the panel, not the neighbouring chart. */
+.reference-density-panel,
+.reference-density-panel .reference-inspector { min-width:0; max-width:100%; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.reference-density-panel > *,
+.reference-density-panel .reference-inspector > * { min-width:0; max-width:100%; }
+.reference-density-panel > small,.reference-density-panel .reference-inspector small,.reference-density-panel details small { font-size:11px; line-height:1.35; }
+.reference-density-panel .density-heading strong { font-size:13px; }
+.reference-density-panel .density-summary { grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); min-width:0; }
+.reference-density-panel .density-summary span { min-width:0; font-size:11px; }
+.reference-density-panel .density-row { display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; align-items:start; text-align:left; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; height:auto; }
+.reference-density-panel .density-row > * { min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:left; }
+.reference-density-panel .density-row span { font-size:11px; font-weight:500; line-height:1.35; }
+.reference-density-panel .density-rows-list { grid-template-columns:minmax(0,1fr); min-width:0; max-width:100%; }
+.reference-density-panel .density-source-rows select { min-width:0; max-width:100%; width:100%; }
+.reference-density-panel .density-source-rows .reference-inspector dl { grid-template-columns:minmax(0,1fr); }
+.reference-density-panel .reference-measurements { width:100%; min-width:0; max-width:100%; overflow:auto; }
+.reference-density-panel .reference-measurements table { min-width:570px; }
+.reference-density-panel .density-controls > button { white-space:normal; text-align:center; }
+@media (max-width:1180px) {
+  .plot-grid > .plot-panel[data-reference-state^="density"] { grid-column:1 / -1; min-width:0; }
+}
+.reference-dataset-entry { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.reference-revision-evidence { margin:4px 0; min-width:0; max-width:100%; font-size:11px; }
+.reference-revision-evidence > summary { cursor:pointer; color:#245d74; font-weight:650; overflow-wrap:anywhere; }
+.reference-revision-body { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; padding:6px; border:1px solid #d5e5e9; border-radius:4px; background:#f4f9fa; overflow-wrap:anywhere; min-width:0; }
+.reference-revision-body small { display:block; font-size:11px; line-height:1.35; min-width:0; overflow-wrap:anywhere; }
+.reference-revision-proof { display:grid; gap:4px; min-width:0; border-top:1px solid #d5e5e9; padding-top:5px; }
+.reference-revision-sha { font-family:monospace; overflow-wrap:anywhere; }
+.reference-revision-body a { color:#245d74; overflow-wrap:anywhere; }
+
+.reference-axis-quality { min-width:0; max-width:100%; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.reference-axis-quality > * { min-width:0; max-width:100%; }
+.reference-axis-quality header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; }
+.axis-quality-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.axis-quality-summary span { display:grid; background:#edf4ef; border:1px solid #d5e0d6; border-radius:4px; padding:6px; min-width:0; }
+.axis-quality-summary b { color:#235641;font-size:15px; }
+.axis-quality-list { margin:2px 0; padding:0; list-style:none; display:grid; gap:3px; }
+.axis-quality-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px; border-bottom:1px solid #e6ece8; padding:2px 0; }
+.axis-quality-source { border-top:1px solid #dce5df; display:grid; grid-template-columns:minmax(0,1fr); gap:5px; padding-top:5px; }
+.axis-quality-contexts { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; background:#f4f8f6; border:1px solid #dce8df; border-radius:4px; padding:5px; }
+.reference-axis-quality small { font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+.reference-axis-quality details small { display:block; }

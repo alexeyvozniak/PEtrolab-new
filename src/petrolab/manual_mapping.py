@@ -12,7 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .analyte_dictionary import REPORTED_INDICES, REPORTED_INDEX_UNITS
+from .analyte_dictionary import (REPORTED_INDICES, REPORTED_INDEX_UNITS, ADDITIONAL_RAW_OXIDE_UNITS,
+                                 exact_additional_oxide_header)
 from .import_preview import ImportCommandError, create_import_plan, inspect_source, semantic_fingerprint, validate_recipe
 from .import_recognition import (
     IRON_FIELDS,
@@ -128,6 +129,16 @@ def _apply_mapping_decision(revised: dict[str, Any], decision: dict[str, Any]) -
             raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Measurement field name is required.")
         if unit not in VALID_UNITS:
             raise ImportCommandError("UNKNOWN_UNIT", "Choose an explicit unit for every measurement.", {"block_id": block_id, "header": source_header, "unit": unit})
+        extra,_=exact_additional_oxide_header(field)
+        if extra is not None:
+            literal,source_unit=exact_additional_oxide_header(source_header)
+            if literal!=extra:
+                raise ImportCommandError("UNKNOWN_COMPONENT","Новый оксид должен соответствовать исходному названию; элементные и оксидные значения не подменяются.",
+                                         {"field":extra,"header":source_header})
+            if unit not in ADDITIONAL_RAW_OXIDE_UNITS or (source_unit and unit!=source_unit):
+                raise ImportCommandError("UNKNOWN_UNIT","Укажите явно сообщённую единицу исходного оксида.",
+                                         {"field":extra,"header":source_header,"unit":unit})
+            field=extra
         index = next((item for item in REPORTED_INDICES if item.casefold() == field.casefold()), None)
         if index is not None:
             if unit not in REPORTED_INDEX_UNITS:
@@ -210,6 +221,12 @@ def _apply_section_decision(inspection: Any, revised: dict[str, Any], decision: 
             raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Unknown block orientation.")
         section["orientation"] = orientation
     orientation = section.get("orientation", "rows_are_analyses")
+    if section.get("analysis_identity_policy") == "source_column" and (
+            orientation != "columns_are_analyses" or previous_header_row != section.get("header_row")
+            or previous_header_column != section.get("header_column")):
+        section.pop("analysis_identity_policy", None)
+        section["analysis_axis_role"] = "Analysis"
+        section["analysis_axis_field"] = "Analysis"
     if orientation == "columns_are_analyses":
         if previous_orientation == "rows_are_analyses":
             section.pop("analysis_identity_policy", None)

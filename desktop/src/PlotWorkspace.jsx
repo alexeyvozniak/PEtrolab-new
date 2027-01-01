@@ -14,6 +14,10 @@ import { mergeLayoutColors } from "./workspaceCheckpoint";
 import "./plotWorkspace.css";
 import {PhotoPlot} from "./PhotoPlot";
 import {GrainPreview} from "./GrainPreview";
+import { ReferenceControl, ReferencePanelStatus, useReferenceProjection, referenceExportNotes, referenceRequest } from "./ReferenceOverlay";
+import { DensityGrid, ReferenceDensityPanel, useReferenceDensity } from "./ReferenceDensity";
+import { ReferenceAxisQuality } from "./ReferenceAxisQuality";
+import { referenceKey, referencePreferences, referenceConfigFromLayout, referenceColor, referencePresetPreferences } from "./referencePreferences";
 
 const VIEW = { ...PLOT_SIZE, left: 55, right: 425, top: 22, bottom: 235 };
 const EMPTY_BINS = [];
@@ -179,7 +183,7 @@ const inputMarkerId = node => {
   return data?.analyticalPointId ?? data?.analysisId;
 };
 
-export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, shape, colorFor, categoryColor, categorySymbol, points, fieldStyles, pointStyle = DEFAULT_POINT_STYLE, rememberedView, rememberView }) {
+export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, shape, colorFor, categoryColor, categorySymbol, points, fieldStyles, pointStyle = DEFAULT_POINT_STYLE, rememberedView, rememberView, referencePoints = [], referenceSelected, onReferenceSelect, density, densityInspect, densitySelectedCell, onDensityCell }) {
   const drag = useRef(null);
   const canvas = useRef(null);
   const hovered = useRef(false);
@@ -436,6 +440,7 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
       <text transform={`translate(12 ${py(0.5)}) rotate(-90)`} textAnchor="middle">{isPattern ? "Отношение к эталону"
         : isHistogram ? "Число анализов" : `${data.axes[1].field} (${data.axes[1].unit})`}</text>
     </>}
+    <DensityGrid density={density} inspect={densityInspect} selectedCell={densitySelectedCell} onCell={onDensityCell} px={px} py={py} contains={contains}/>
     {(data.fields || []).filter(hasFieldGeometry).map(field=>{
       const style=fieldStyles?.get(field.layer_id);
       const paint = {
@@ -481,6 +486,23 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
         <title>{point.title}</title>
       </PointMarker>
     </g>)}
+    {isPattern && referencePoints.map(row => <path key={`path-${referenceKey(row)}`} id={`reference-${encodeURIComponent(referenceKey(row))}-line`}
+      className="reference-series" d={patternPath(row.vertices || [])} fill="none" stroke={referenceColor(row)} strokeWidth={referenceSelected===referenceKey(row)?1.8:1.0} opacity={0.75}
+      onPointerDown={event=>event.stopPropagation()} onPointerUp={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()}
+      onClick={event=>{event.stopPropagation();onReferenceSelect?.(row);}} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}} />)}
+    {referencePoints.flatMap(row => (isPattern ? (row.vertices||[]).filter(vertex=>vertex.v!==null) : [row]).map((point,index) => {
+      const x = px(point.u), y = py(point.v), id = referenceKey(row), marked = referenceSelected === id;
+      return <polygon key={`${id}:${index}`} id={`reference-${encodeURIComponent(id)}-${index}`} className="reference-point" data-reference-record={id}
+        points={`${x},${y-5} ${x+5},${y} ${x},${y+5} ${x-5},${y}`} fill="none" stroke={referenceColor(row)} strokeWidth={marked ? 2 : 1.4}
+        pointerEvents="stroke" role="button" aria-label={`Опубликованный анализ ${row.source_record_id} · ${row.dataset_id} · ${row.version}${isPattern ? ` · ${point.element}` : ""}`}
+        aria-pressed={marked} tabIndex={contains(x,y) && index===0 ? 0 : -1} aria-hidden={!contains(x,y) || undefined}
+        onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}
+        onClick={event => { event.stopPropagation(); onReferenceSelect?.(row); }}
+        onDoubleClick={event => event.stopPropagation()} onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onReferenceSelect?.(row); }
+        }}><title>{row.source_record_id} · {row.phase || ""} · {row.method || "метод не указан"} · {row.reference_doi || row.dataset_id}{isPattern ? ` · ${point.element}: ${point.ratio}` : ""}</title></polygon>;
+    }))}
     {!isHistogram && markers.filter((point) => selected.has(markerId(point))).map((point) =>
       <circle key={`${markerId(point)}:${point.element || ""}`} className="plot-halo" cx={px(point.u)} cy={py(point.v)} r={(isPattern ? 2.5 : 3.5) * pointStyle.size_scale + 2.5} />)}
     {rubber && (rubber.path ? <polygon className="plot-rubber" points={rubber.path} /> : <rect className="plot-rubber" {...rubber} />)}
@@ -494,7 +516,7 @@ export function PlotCanvas({ data, selected, onSelect, onOpenAnalysis, onOpenPho
   ] : []} /></>;
 }
 
-function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, duplicate, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, canRemove, shape, colorFor, openExport, layers, viewMemory, favorite, onFavorite, categoryColor, categorySymbol, onApplyStyle, preview, presetMenu }) {
+function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, duplicate, selected, onSelect, onOpenAnalysis, onOpenPhotos, loadAnalysis, grain, canRemove, shape, colorFor, openExport, layers, viewMemory, favorite, onFavorite, categoryColor, categorySymbol, onApplyStyle, preview, presetMenu, referenceApi, referenceConfig, referenceCatalog = [], referencePermitted }) {
   const [projection, setProjection] = useState(null);
   const projectionPanel = useMemo(() => ({kind:panel.kind, axes:panel.axes, normalization:panel.normalization}), [panel.kind, panel.axes, panel.normalization]);
   const current = projection?.load === load && projection.panel === projectionPanel ? projection : null;
@@ -521,6 +543,48 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
   const fieldStyles = useMemo(()=>new Map(layers.filter(layer=>layer.field?.style).map(layer=>[layer.id,layer.field.style])),[layers]);
   const points = useMemo(() => panel.kind === "histogram" ? data?.points || [] : (data?.points || []).map((point) => ({ ...point, ...(styles.get(point.analysis_id) || { opacity: 1, order: -1 }) }))
     .filter((point) => point.opacity > 0).sort((a, b) => a.order - b.order), [panel.kind, data, styles]);
+  const reference = useReferenceProjection(referenceApi, referenceConfig, data, referencePermitted, panel.id);
+  const [referenceFocus, setReferenceFocus] = useState(null);
+  const referenceProjection = reference.projection;
+  // Density is an explicit per-panel choice tied to the exact blocked request.
+  // Any dataset/filter/axis/visibility change requires a fresh point-limit
+  // result and a new user choice; no automatic fallback or stale cell display.
+  const densitySignature=JSON.stringify([referenceConfig,data?.projection_sha256]);
+  const [densityChoice,setDensityChoice]=useState(null);
+  const [densityInspectHash,setDensityInspectHash]=useState(null);
+  const [densityCellFocus,setDensityCellFocus]=useState(null);
+  const densityEpoch=useRef(0);
+  useEffect(()=>{
+    if(densityChoice&&densityChoice.signature!==densitySignature){
+      setDensityChoice(null);setDensityInspectHash(null);setDensityCellFocus(null);
+    }
+  },[densitySignature,densityChoice]);
+  const densityActive=Boolean(reference.densityAvailable&&densityChoice?.signature===densitySignature);
+  const density=useReferenceDensity(referenceApi,referenceConfig,data,densityActive?densityChoice.bins:null,densityChoice?.epoch);
+  const densityProjection=density.projection;
+  const densityInspect=Boolean(densityProjection&&densityInspectHash===densityProjection.density_sha256);
+  const densityCell=densityProjection&&densityCellFocus?.hash===densityProjection.density_sha256?densityCellFocus.cell:null;
+  const enableDensity=()=>{setDensityChoice({signature:densitySignature,bins:32,epoch:++densityEpoch.current});setDensityInspectHash(null);setDensityCellFocus(null);};
+  const deactivateDensity=()=>{setDensityChoice(null);setDensityInspectHash(null);setDensityCellFocus(null);};
+  const setDensityBins=bins=>{setDensityChoice({signature:densitySignature,bins,epoch:++densityEpoch.current});setDensityInspectHash(null);setDensityCellFocus(null);};
+  const setDensityInspect=enabled=>{setDensityInspectHash(enabled?densityProjection?.density_sha256:null);};
+  const displayedReference=referenceProjection||densityProjection;
+  const referenceState=densityActive?(density.state==="ready"?"density":`density-${density.state}`):reference.state;
+
+  const [refExport,setRefExport] = useState({busy:false,text:""});
+  const exportReference = async () => {
+    setRefExport({busy:true,text:""});
+    try {const result=await referenceApi.export({...referenceRequest(referenceConfig,data),reference_projection_sha256:referenceProjection.reference_projection_sha256});
+      setRefExport({busy:false,text:result ? "Сохранены составы и источники литературы." : ""});
+    } catch(error) {setRefExport({busy:false,text:error.message || String(error),error:true});}
+  };
+  const referenceRow = referenceProjection?.rows.find(row => referenceKey(row) === referenceFocus);
+  const displayedData = useMemo(() => displayedReference ? { ...data, ticks: displayedReference.ticks } : data, [data, displayedReference]);
+  const displayedPoints = useMemo(() => {
+    if (!displayedReference) return points;
+    const coords = new Map(displayedReference.project_points.map(point => [point.analysis_id, point]));
+    return points.map(point => {const target=coords.get(point.analysis_id);return target.vertices ? {...point,vertices:target.vertices} : {...point,u:target.u,v:target.v};});
+  }, [points, displayedReference]);
   const status = current ? current.error : "Загружаю диаграмму…";
   const pattern = patterns[panel.kind];
   const group = pattern?.groups.find(({ key }) => key === measurementGroup(panel.axes[0]));
@@ -588,12 +652,15 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
       })}
     </div>;
 
-  return <article className="plot-panel" id={`plot-${panel.id}`}>
+  return <article className="plot-panel" id={`plot-${panel.id}`} data-reference-state={referenceState}
+    data-reference-exportable={densityActive?"false":referenceProjection ? String(referenceProjection.exportable === true) : undefined}
+    data-reference-layer={referenceProjection ? JSON.stringify({datasets:referenceConfig.datasets,filters:{domain:"mineral",observation_kind:"measured",...referenceConfig.filters},reference_projection_sha256:referenceProjection.reference_projection_sha256,project_projection_sha256:referenceProjection.project_projection_sha256}) : undefined}
+    data-reference-notes={referenceProjection ? JSON.stringify(referenceExportNotes(referenceProjection, referenceConfig, referenceCatalog, points.length)) : undefined}>
     <header><b>{panelTitle(panel)}</b>
       <div className="plot-panel-actions">
         {onFavorite && <button type="button" className="outline-button" aria-label={favorite ? "Убрать диаграмму из избранного" : "Добавить диаграмму в избранное"}
           aria-pressed={favorite} disabled={!makePreset(panel)} title="Избранное сохраняет комбинацию осей, а не исходные данные" onClick={onFavorite}>{favorite ? "★" : "☆"}</button>}
-        {openExport && <button type="button" className="outline-button" disabled={!data} data-tour-target="export" onClick={openExport}>Выгрузить панель</button>}
+        {openExport && <button type="button" className="outline-button" disabled={!data||densityActive} data-tour-target="export" onClick={openExport}>Выгрузить панель</button>}
         {duplicate&&<button type="button" className="outline-button" onClick={duplicate} title="Копирует оси и оформление, но не текущий масштаб">Дублировать диаграмму</button>}
         {canRemove && <button type="button" className="outline-button" onClick={remove}>Убрать панель</button>}
       </div>
@@ -621,9 +688,27 @@ function PlotPanel({ panel, axes, patterns, load, loadCatalog, update, remove, d
     </details>}
     {status && <p role="status">{status}</p>}
     {data && <>
-      <PlotCanvas key={data.projection_sha256} data={data} selected={selected} onSelect={onSelect} onOpenAnalysis={onOpenAnalysis} onOpenPhotos={onOpenPhotos} loadAnalysis={loadAnalysis} grain={grain} shape={shape} colorFor={colorFor} categoryColor={categoryColor} categorySymbol={categorySymbol} points={points} fieldStyles={fieldStyles} pointStyle={pointStyle}
-        rememberedView={viewMemory?.views.get(panel.id)?.fingerprint === data.projection_sha256 ? viewMemory.views.get(panel.id).view : undefined}
-        rememberView={view => viewMemory?.views.set(panel.id, { fingerprint: data.projection_sha256, view })} />
+      <PlotCanvas key={"plot:"+(densityProjection?.density_sha256||referenceProjection?.reference_projection_sha256 || data.projection_sha256)} data={displayedData} selected={selected} onSelect={onSelect} onOpenAnalysis={onOpenAnalysis} onOpenPhotos={onOpenPhotos} loadAnalysis={loadAnalysis} grain={grain} shape={shape} colorFor={colorFor} categoryColor={categoryColor} categorySymbol={categorySymbol} points={displayedPoints} fieldStyles={fieldStyles} pointStyle={pointStyle}
+        referencePoints={referenceProjection?.rows || []} referenceSelected={referenceFocus}
+        onReferenceSelect={point => setReferenceFocus(referenceKey(point))}
+        density={densityProjection} densityInspect={densityInspect} densitySelectedCell={densityCell}
+        onDensityCell={cell=>setDensityCellFocus({hash:densityProjection.density_sha256,cell})}
+        rememberedView={!displayedReference && viewMemory?.views.get(panel.id)?.fingerprint === data.projection_sha256 ? viewMemory.views.get(panel.id).view : undefined}
+        rememberView={displayedReference ? undefined : view => viewMemory?.views.set(panel.id, { fingerprint: data.projection_sha256, view })} />
+      {densityActive?<ReferenceDensityPanel key={"density-panel:"+(densityProjection?.density_sha256||densitySignature)} {...density} api={referenceApi} config={referenceConfig} data={data}
+        bins={densityChoice.bins} setBins={setDensityBins} deactivate={deactivateDensity} inspect={densityInspect} setInspect={setDensityInspect}
+        cell={densityCell} clearCell={()=>setDensityCellFocus(null)} localCount={points.length}/>:<>
+        <ReferencePanelStatus {...reference} localCount={points.length} row={referenceRow} catalog={referenceProjection?.dataset_metadata || referenceCatalog}
+          onClose={() => setReferenceFocus(null)} open={referenceApi?.open} />
+        {reference.densityAvailable&&<div className="reference-panel-status"><button type="button" className="primary-button" onClick={enableDensity}>Построить точный обзор плотности</button>
+          <small>Лимит отдельных точек превышен. Обзор покажет точное число наблюдений в интервалах; исходные записи останутся доступны.</small></div>}
+      </>}
+      {!densityActive&&referenceApi?.axisQuality&&referenceConfig?.enabled&&["ready","blocked"].includes(reference.state)&&
+        (reference.state==="ready"||reference.code==="REFERENCE_OVERLAY_LIMIT")&&["binary","ternary"].includes(data.kind)&&
+        data.axes.every(axis=>!axis.calculation&&!axis.formula)&&!data.fields?.length&&
+        <ReferenceAxisQuality key={"quality:"+JSON.stringify([referenceConfig,data.projection_sha256])} api={referenceApi} config={referenceConfig} data={data} projection={referenceProjection}/>}
+      {referenceProjection && referenceApi?.export && <div className="reference-panel-status"><button type="button" className="outline-button" disabled={refExport.busy || referenceProjection.exportable !== true}
+        onClick={exportReference}>Выгрузить составы и источники (JSON)</button>{referenceProjection.exportable !== true && <small role="status">Лицензия на распространение не подтверждена. Экспорт справочного слоя недоступен.</small>}{refExport.text && <small role={refExport.error ? "alert" : "status"}>{refExport.text}</small>}</div>}
       <small>{pattern ? "Спектров" : panel.kind === "histogram" ? "Анализов" : "Точек"}: {points.length} из {data.input_count}{data.excluded_count ? ` · пропущено: ${data.excluded_count}` : ""}
         {data.hidden_count ? ` · скрыто: ${data.hidden_count}` : ""}
         {data.points.length > points.length ? ` · скрыто стилем слоя: ${data.points.length - points.length}` : ""}
@@ -766,8 +851,16 @@ function PlotSelectionTable({ ids, load, hiddenAnalysisIds, hiddenSourceIds }) {
 }
 
 export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportProfile, viewMemory, loadCatalog, loadData, loadSelection, loadAnalysis, selectedIds, setSelectedIds, inputIds, onBack,
-  hiddenSourceIds = [], hiddenAnalysisIds = [], onToggleSource, onIsolateSource, onOpenAnalysis, onOpenPhotos, onSetVisibility, onUndoVisibility, busy, loadLayouts, saveLayout, openLayout,
-  onExport, onAddPublication, loadColorScheme, saveColorScheme, onSummary, loadPresets, savePresets, preview = false, onExpand, limitedInput }) {
+  hiddenSourceIds = [], hiddenAnalysisIds = [], onToggleSource, onIsolateSource, onOpenAnalysis, onOpenPhotos, onSetVisibility, onUndoVisibility, busy, loadLayouts, saveLayout, openLayout, reviewLayout,
+  onExport, onAddPublication, loadColorScheme, saveColorScheme, onSummary, loadPresets, savePresets, preview = false, onExpand, limitedInput, referenceApi, onOpenReferenceLibrary }) {
+  const [referenceConfig, setReferenceConfig] = useState(() => ({ ...referencePreferences(viewMemory?.referenceConfig), enabled: viewMemory?.referenceConfig?.enabled === true, expected:viewMemory?.referenceConfig?.expected }));
+  const [referenceCatalog, setReferenceCatalog] = useState([]);
+  const [referencePresets,setReferencePresets] = useState(()=>referencePresetPreferences(viewMemory?.referencePresets));
+  useLayoutEffect(()=>{if(!preview&&viewMemory)viewMemory.referencePresets=referencePresets;},[referencePresets,viewMemory,preview]);
+  useLayoutEffect(() => { if (!preview && viewMemory) viewMemory.referenceConfig = referenceConfig; }, [referenceConfig, viewMemory, preview]);
+  const changeReferenceConfig = update => setReferenceConfig(current => ({ ...update(current), expected:undefined }));
+  // A project layout can bind only fully validated reference projections.
+  const referenceEnabled = Boolean(!preview && referenceApi && referenceConfig.enabled);
   const [photoView,setPhotoView]=useState(()=>viewMemory?.photoView||null);
   const [photoEpoch,setPhotoEpoch]=useState(0);
   const [focusedIds,setFocusedIds]=useState([]);
@@ -846,6 +939,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
   const [layouts, setLayouts] = useState([]);
   const [layoutName, setLayoutName] = useState("");
   const [layoutStatus, setLayoutStatus] = useState(null);
+  const [layoutReview,setLayoutReview]=useState(null);
   const [layoutBusy, setLayoutBusy] = useState(false);
   const [savedColors, setSavedColors] = useState(() => viewMemory?.savedColors ?? {});
   const [colorMode, setColorMode] = useState(() => viewMemory?.colorMode || "source");
@@ -987,8 +1081,14 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     setLayoutStatus(null);
     try {
       if (!colorReady) throw new Error("Дождитесь загрузки категорий окрашивания.");
+      const storedPanels = referenceEnabled ? panels.map(panel => {
+        const node = Array.from(grid.current?.children || []).find(item => item.id === `plot-${panel.id}`);
+        if (node?.dataset.referenceState?.startsWith("density")) throw new Error("Сохранение раскладки с обзором плотности пока недоступно. Выгрузите точный обзор и источники (JSON) или закройте литературный слой.");
+        if (node?.dataset.referenceState !== "ready" || !node.dataset.referenceLayer) throw new Error("Все панели должны иметь подтверждённую литературную проекцию. Дождитесь загрузки или скройте слой.");
+        return {...panel,reference_layer:JSON.parse(node.dataset.referenceLayer)};
+      }) : panels;
       const saved = await saveLayout({
-        name: layoutName, analysis_ids: inputIds, panels,
+        name: layoutName, analysis_ids: inputIds, panels:storedPanels,
         ...(photoView?{photo_view:photoView}:{}),
         colors: Object.fromEntries(sources.map(({ source_id }) => [source_id, colorFor(source_id)])),
         hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds,
@@ -1003,11 +1103,13 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
       setLayoutBusy(false);
     }
   };
-  const restore = async (id) => {
+  const restore = async (id, reviewedDraft = null) => {
     setLayoutBusy(true);
     setLayoutStatus(null);
+    setLayoutReview(null);
     try {
-      const saved = await openLayout(id);
+      const saved = await openLayout(id,reviewedDraft);
+      setReferenceConfig(referenceConfigFromLayout(saved));
       setPhotoView(saved.photo_view||null);setFocusedIds([]);setPhotoEpoch(value=>value+1);
       setColorMode(saved.category_style?.mode || "source");
       setPanels(saved.panels.map(({ id: panelId, kind, axes: savedAxes, normalization, point_style }) => ({
@@ -1018,13 +1120,14 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
       setSavedColors(Object.fromEntries(saved.legend.entries.map(({ value, color }) => [value, color])));
       setSchemeColors(current => mergeLayoutColors(current, saved));
       setLayers(saved.layers || []);
-      setLayoutStatus({ notice: `Открыта раскладка «${saved.name}».` });
+      if(reviewedDraft){setLayoutName(`${saved.name} (перепроверено)`.slice(0,120));setLayoutStatus({notice:"Открыт пересчитанный черновик. Исходная раскладка сохранена без изменений. Сохраните под новым названием после проверки."});}else setLayoutStatus({ notice: `Открыта раскладка «${saved.name}».` });
     } catch (caught) {
-      setLayoutStatus({ error: caught.message });
+      setLayoutStatus({ error: caught.message, reviewId: id });
     } finally {
       setLayoutBusy(false);
     }
   };
+  const inspectLayout=async id=>{setLayoutBusy(true);setLayoutReview(null);try{const result=await reviewLayout(id);setLayoutReview(result);}catch(error){setLayoutStatus({error:error.message});}finally{setLayoutBusy(false);}};
   const select = (ids, override) => setSelectedIds((current) => {
     const action = override || mode;
     const incoming = new Set(ids);
@@ -1101,11 +1204,19 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
     const action = event.nativeEvent.submitter?.value;
     const addToPackage = action === "package";
     const { scope, panelId, visibleIds, name, format, labels, caption, includeCsv, ...options } = exportOptions;
+    if (addToPackage && referenceEnabled) { setExportStatus({ error: "Пакет публикации пока не сохраняет литературные источники. Скройте слой или выберите прямой экспорт." }); return; }
     const requested = plotExportPanels(grid.current, displayedPanels, { scope, panelId, visibleIds });
     if (!requested.length || requested.some(({ svg }) => !svg)) {
       setExportStatus({ error: "Дождитесь загрузки выбранных панелей и проверьте настройки их осей." });
       return;
     }
+    if (referenceEnabled && requested.some(({svg})=>svg.closest(".plot-panel")?.dataset.referenceState?.startsWith("density"))) {
+      setExportStatus({error:"Графический экспорт обзора плотности пока недоступен. Выгрузите обзор и источники (JSON) либо закройте литературный слой."}); return;
+    }
+    if (referenceEnabled && requested.some(({ svg }) => svg.closest(".plot-panel")?.dataset.referenceState !== "ready")) {
+      setExportStatus({ error: "Не все выбранные панели имеют подтверждённое литературное сравнение. Выберите готовую панель или скройте литературу." }); return;
+    }
+    if (referenceEnabled && requested.some(({svg}) => svg.closest(".plot-panel")?.dataset.referenceExportable !== "true")) { setExportStatus({error:"Одна из лицензий не разрешает распространение справочных составов. Экспорт сравнения недоступен."}); return; }
     setExportBusy(true);
     setExportStatus(null);
     try {
@@ -1114,8 +1225,10 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
       const legend = category && hasCategoryPanels ? { title: COLOR_MODES[colorMode] + " · категории входного набора",
         entries: category.entries, histogramNote: requested.some(({panelIndex}) => displayedPanels[panelIndex].kind === "histogram") } : null;
       if (legend && legend.entries.length > 60) throw new Error("Слишком много категорий для читаемой легенды. Сузьте входной набор или выберите окрашивание по источнику.");
+      const referenceNotes = referenceEnabled ? requested.map(({svg,panelIndex}) => ({panelIndex, lines: JSON.parse(svg.closest(".plot-panel").dataset.referenceNotes)})) : [];
+      if (referenceNotes.some(item => item.lines.length > 80)) throw new Error("Слишком много литературных источников для одной экспортной легенды. Сузьте выборку.");
       const svg = buildPlotSvg(requested, { ...options, showLabel: requested.length > 1 || options.showLabel,
-        alphabet: labels.split("-")[0], uppercase: labels.endsWith("-upper"), legend });
+        alphabet: labels.split("-")[0], uppercase: labels.endsWith("-upper"), legend, referenceNotes });
       const base = name.trim().replace(/\.(svg|pdf|png|tiff?)$/i, "");
       if (addToPackage) {
         await onAddPublication({
@@ -1374,6 +1487,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
           <button className="outline-button" type="button" disabled={!layerInput.length || layers.length>=32} onClick={()=>addCloud()}>Только облако выделения · {layerInput.length}</button>
         </form>
       </details>
+      {referenceApi && <ReferenceControl api={referenceApi} config={referenceConfig} setConfig={changeReferenceConfig} onDatasets={setReferenceCatalog} scopePanels={displayedPanels} presets={referencePresets} setPresets={setReferencePresets} onOpenLibrary={onOpenReferenceLibrary} disabled={busy || exportBusy} />}
       {loadLayouts && <details className="plot-saved-layouts">
         <summary>Сохранённые раскладки</summary>
         {layouts.map(({ id, name }) => <button key={id} className="outline-button" type="button"
@@ -1385,7 +1499,10 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
             Сохранить раскладку
           </button>
         </form>
+        {referenceEnabled && <small>Раскладка сохраняет закреплённые версии и проекции. Все её панели должны поддерживать литературный слой.</small>}
         {layoutStatus && <p role={layoutStatus.error ? "alert" : "status"}>{layoutStatus.error || layoutStatus.notice}</p>}
+        {layoutStatus?.reviewId&&reviewLayout&&<button type="button" className="outline-button" disabled={layoutBusy||busy} onClick={()=>inspectLayout(layoutStatus.reviewId)}>Проверить заново без изменения исходной раскладки</button>}
+        {layoutReview&&<section aria-label="Проверка сохранённой раскладки" className="reference-inspector"><b>Исходная раскладка: {layoutReview.original.name}</b><small>Исходный объект сохранён. Источник, версия, определения осей и закреплённые хеши ниже.</small>{layoutReview.original.panels.filter(panel=>panel.reference_layer).map(panel=><div key={panel.id}><b>{panel.title}</b><small>{panel.axes.map(axis=>`${axis.field} · ${axis.unit}${axis.formula?` · ${axis.formula.method_id} ${axis.formula.method_version}`:""}`).join(" / ")}</small>{panel.reference_layer.datasets.map(item=><small key={`${item.dataset_id}:${item.version}`}>{item.dataset_id} · {item.version}</small>)}<small>Сохранённый SHA-256: {panel.reference_layer.reference_projection_sha256}</small></div>)}{layoutReview.review_error?<p role="alert">{layoutReview.review_error.message} Исходную раскладку можно открыть прежней совместимой версией программы; источники/оси автоматически не подменены.</p>:<>{layoutReview.panels.map(panel=><div key={panel.panel_id}><small>Новый SHA-256: {panel.new_reference_sha256}</small><small>Построено {panel.plottable_total} из {panel.total} записей · исключено {panel.excluded_count}</small></div>)}<button type="button" className="primary-button" disabled={layoutBusy||busy||!layoutReview.proposal} onClick={()=>restore(layoutReview.original.id,layoutReview.proposal)}>Открыть пересчитанную копию как черновик</button></>}<button type="button" className="outline-button" disabled={layoutBusy} onClick={()=>setLayoutReview(null)}>Закрыть сведения</button></section>}
       </details>}
     </aside>
     <main>
@@ -1418,11 +1535,13 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
         <div className="plot-grid" ref={grid}>
           {!loading && !error && displayedPanels.map((panel) => <PlotPanel key={panel.id} panel={panel} axes={axes} patterns={patterns} load={loadWithLayers} loadCatalog={loadCatalog} selected={photoView?new Set(focusedIds):selected} onSelect={photoView?setFocusedIds:select} onOpenAnalysis={onOpenAnalysis} onOpenPhotos={onOpenPhotos} loadAnalysis={cachedAnalysis} shape={shape} colorFor={colorFor} categoryColor={category?.colorFor} categorySymbol={category?.symbolFor} layers={layers} viewMemory={viewMemory}
             grain={{loadPhotos,previewPhoto,mediaId:photoView?.media_asset_id}}
+            referenceApi={referenceApi} referenceConfig={referenceConfig} referenceCatalog={referenceCatalog} referencePermitted={!photoView}
             openExport={onExport && !exportBusy && colorReady ? () => openExport(panel.id) : undefined}
             favorite={Boolean(makePreset(panel) && favoritePresets.some(item => presetKey(item) === presetKey(makePreset(panel))))}
             onFavorite={!presetBusy && (!loadPresets || presetRevision!==null) ? () => toggleFavorite(panel) : undefined}
             onApplyStyle={style=>setPanels(current=>current.map(item=>item.kind==="histogram" ? item : {...item,point_style:{...style}}))}
             update={(next) => {
+              if (next.kind!==panel.kind || next.axes!==panel.axes || next.normalization!==panel.normalization) setReferenceConfig(current => ({...current,expected:undefined}));
               setPanels(current => current.map(item => item.id === panel.id ? next : item));
               const preset = makePreset(next);
               if ((next.kind!==panel.kind || next.axes!==panel.axes || next.normalization!==panel.normalization) && preset && resolvePreset(preset,axes,patterns) && !presetBusy && (!loadPresets || presetRevision!==null))
@@ -1437,7 +1556,7 @@ export function PlotWorkspace({ loadPhotos, previewPhoto, loadProfile, exportPro
         </div>
         </div>
         {exportOptions && <PlotExport options={exportOptions} panels={displayedPanels} pending={exportBusy} submit={submitExport}
-          canAddPublication={Boolean(onAddPublication) && colorReady}
+          canAddPublication={Boolean(onAddPublication) && colorReady && !referenceEnabled}
           close={() => setExportOptions(null)} onChange={(values) => setExportOptions((current) => ({ ...current, ...values }))} />}
       </div>
       <footer className="plot-selection-footer"><b>Выбранные анализы · {selectedIds.length}</b>
