@@ -137,6 +137,7 @@ jobs:
             ${{ runner.temp }}/petrolab-at14/*.png
             ${{ runner.temp }}/petrolab-at14/acceptance.json
             ${{ runner.temp }}/petrolab-at14/AT-rocks-native.json
+            ${{ runner.temp }}/petrolab-at14/AT-rock-reference-native*.json
             ${{ runner.temp }}/petrolab-at14/AT-reference-clipboard-native.json
             ${{ runner.temp }}/petrolab-at14/webview-startup-failure.json
           if-no-files-found: ignore

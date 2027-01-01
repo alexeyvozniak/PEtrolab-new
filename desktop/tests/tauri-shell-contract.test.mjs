@@ -392,3 +392,24 @@ test("isolated CI native reference/clipboard harness uses hosted-runner guard, a
  assert.match(callbacks[2],/verifyBlocked\(evaluate,restored,literalText\),blockedIdentity[\s\S]*assert.deepEqual\(committedSnapshot\(\),baseline\)/);
  assert.doesNotMatch(harness,/new ClipboardEvent|navigator\.clipboard\.read/);
 });
+
+test("installed native acceptance mandates synthetic whole-rock comparison, native Save As and domain-pinned mineral search", async () => {
+  const workflow = await read("../.github/workflows/windows-test-build.yml");
+  const host = await read("../scripts/qa_installer_ui.mjs");
+  const harness = await read("../scripts/qa_installer_whole_rock_reference.mjs");
+  const fixture = await read("../scripts/qa_native_whole_rock_reference_fixture.py");
+  assert.match(host, /const installedWholeRockReference=await checkInstalledWholeRockReference\(/);
+  assert.match(host, /installedReferenceClipboard, installedWholeRockReference, installedTour/);
+  assert.ok(workflow.includes("AT-rock-reference-native*.json"));
+  assert.match(harness, /assert.equal\(process.platform,"win32"\)/);
+  assert.match(harness, /qa_native_whole_rock_reference_fixture\.py/);
+  assert.match(harness, /qa_native_import\.ps1/);
+  assert.match(harness, /"-Action","File","-ProcessId",String\(pid\),"-Value",target/);
+  assert.match(harness, /await withWindow\(\(evaluate,screenshot,_command,pid\)=>runReferenceComparisons/);
+  assert.match(harness, /reference\.install_bundle[\s\S]*preview_sha256/);
+  assert.match(harness, /assert.deepEqual\(projection.datasets,\[bulkPin\]\)/);
+  assert.match(harness, /assert.deepEqual\(ordinary.filters,\{domain:"mineral",observation_kind:"measured"\}\)/);
+  assert.match(harness, /Native comparison changed project DB/);
+  assert.match(fixture, /Synthetic acceptance data; not a publication/);
+  assert.doesNotMatch(fixture, /requests\.|urllib\.|urlopen\(/);
+});

@@ -1,6 +1,7 @@
 // Exercise AT-14 through the native PetroLab window on an isolated project.
 import { checkFirstExcel } from "./qa_installer_first_excel.mjs";
 import { checkInstalledRocks } from "./qa_installer_rocks.mjs";
+import { checkInstalledWholeRockReference } from "./qa_installer_whole_rock_reference.mjs";
 import { checkInstalledReferenceClipboard } from "./qa_installer_reference_clipboard.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -477,6 +478,8 @@ const installedRocks = await checkInstalledRocks({fixture: rocksFixture, withWin
 await writeFile(join(evidence, "AT-rocks-native.json"), JSON.stringify(installedRocks, null, 2));
 const installedReferenceClipboard=process.env.PETROLAB_QA_REFERENCE_CLIPBOARD==="1"?await checkInstalledReferenceClipboard({workspace,withWindow,serviceRequest,until,click}):null;
 if(installedReferenceClipboard)await writeFile(join(evidence,"AT-reference-clipboard-native.json"),JSON.stringify(installedReferenceClipboard,null,2));
+const installedWholeRockReference=await checkInstalledWholeRockReference({workspace,evidence,withWindow,serviceRequest,until,click});
+await writeFile(join(evidence,"AT-rock-reference-native.json"),JSON.stringify(installedWholeRockReference,null,2));
 
 const original = "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\n"
   + "P1,11,22,67\nP2,23,41,36\nP3,25,35,40\nP4,29,35,36\nP5,31,12,57\nP6,44,31,25\nP7,35,14,51\n";
@@ -1369,9 +1372,9 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
     "AT-12 (independent groups and publication)", "AT-17 (zoom, pan and reset)",
     "AT-20 (linked axis sources and layout)", "AT-27 (SVG text outlines)",
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
-    "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
+    "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)", "Native whole-rock reference XY/REE, export and mineral search pins"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  firstExcel, installedRocks, installedReferenceClipboard, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
+  firstExcel, installedRocks, installedReferenceClipboard, installedWholeRockReference, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },
