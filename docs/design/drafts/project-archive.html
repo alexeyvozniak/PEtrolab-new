@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetroLab · Перенос проекта · Макет</title>
+<style>
+  :root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; color: #23362d; background: #f3f6f3; font-synthesis: none; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, input { font: inherit; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #598671; outline-offset: 3px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .46; }
+  .preview { padding: 12px clamp(18px, 4vw, 58px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid #dce5df; background: #e6ede8; }
+  .preview strong { margin-right: 14px; font-size: .85rem; }
+  .preview button, .button { border: 1px solid #c7d5cb; background: #fff; color: #244b39; border-radius: 6px; padding: 9px 13px; font-weight: 600; }
+  .preview button[aria-pressed="true"], .primary { background: #28523e; color: #fff; border-color: #28523e; }
+  header { padding: 17px clamp(18px, 4vw, 58px); display: flex; flex-wrap: wrap; align-items: center; gap: 18px; background: #1d3028; color: #f0f7f2; }
+  header b { font-size: 1.15rem; }
+  header span { color: #cedfd3; }
+  main { width: min(1120px, 100%); margin: auto; padding: 30px clamp(18px, 4vw, 44px) 36px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.7rem, 3vw, 2.15rem); letter-spacing: -.035em; }
+  h2, legend { font-size: 1.05rem; font-weight: 650; }
+  .muted { color: #54685d; }
+  .subtitle { margin-top: 6px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .75fr); gap: 18px; margin-top: 20px; align-items: start; }
+  .card { min-width: 0; padding: 18px; background: #fff; border: 1px solid #dce5df; border-radius: 8px; }
+  .stack { display: grid; gap: 15px; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { margin-bottom: 8px; }
+  .choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+  .choice + .choice { border-top: 1px solid #e8eee9; }
+  .choice small { display: block; margin-top: 4px; color: #54685d; }
+  input[type=radio], input[type=checkbox] { accent-color: #28523e; }
+  .location { display: grid; gap: 7px; }
+  .location input { width: 100%; padding: 9px 10px; color: inherit; border: 1px solid #c7d5cb; border-radius: 5px; background: #fafcfb; }
+  .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .summary { list-style: none; margin: 0; padding: 0; }
+  .summary li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e8eee9; }
+  .summary li span:first-child { overflow-wrap: anywhere; }
+  .summary strong { text-align: right; white-space: nowrap; }
+  .bad { color: #82482f; }
+  .note { padding: 11px 12px; border-left: 3px solid #749782; background: #f1f5f2; line-height: 1.45; }
+  .note.bad { background: #fff5ee; border-color: #b47151; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<nav class="preview" aria-label="Сценарии макета">
+  <strong>Макет для согласования</strong>
+  <button type="button" data-view="export" aria-pressed="true">Создание архива</button>
+  <button type="button" data-view="missing" aria-pressed="false">Проблемы с файлами</button>
+  <button type="button" data-view="restore" aria-pressed="false">Восстановление</button>
+  <button type="button" data-view="corrupt" aria-pressed="false">Повреждённый архив</button>
+</nav>
+<header><b>PetroLab</b><span>Обзор / Рабочие состояния / Перенос проекта</span></header>
+<main>
+  <h1 id="title">Создать архив проекта</h1>
+  <p class="subtitle muted" id="subtitle">Пироксены · контрольный проект AT-34</p>
+  <div class="layout">
+    <section class="card stack" aria-label="Настройки архива">
+      <fieldset id="export-fields">
+        <legend>Что перенести</legend>
+        <label class="choice"><input type="radio" name="level" value="project"><span>Проект<small>База, расчёты и история</small></span></label>
+        <label class="choice"><input type="radio" name="level" value="sources"><span>Проект и источники<small>База и исходные аналитические таблицы</small></span></label>
+        <label class="choice"><input type="radio" name="level" value="full" checked><span>Полный проект<small>База, исходные таблицы и изображения</small></span></label>
+      </fieldset>
+      <fieldset id="restore-fields" hidden>
+        <legend>Куда восстановить</legend>
+        <label class="choice"><input type="radio" name="target" value="new" checked><span>В новый каталог<small>Отдельная копия полученного проекта</small></span></label>
+        <label class="choice"><input type="radio" name="target" value="replace"><span>Заменить закрытый проект<small>Прежний каталог сохранится рядом как резервная копия</small></span></label>
+      </fieldset>
+      <label class="location" id="path-field"><span id="path-label">Файл архива</span><input id="path" type="text"></label>
+      <label class="choice" id="approval" hidden><input type="checkbox" id="confirmed">Заменяемый проект закрыт. Подтверждаю замену с резервной копией.</label>
+      <div class="actions">
+        <button class="button primary" id="submit" type="button">Сохранить архив</button>
+        <span class="muted" id="result" role="status"></span>
+      </div>
+    </section>
+    <section class="card stack" aria-labelledby="check-title">
+      <h2 id="check-title">Проверка состава</h2>
+      <ul class="summary" id="summary"></ul>
+      <p class="note" id="note" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+<script>
+  // The paths and results are examples. This page never opens or changes files.
+  const get = id => document.getElementById(id);
+  const selected = name => document.querySelector(`input[name="${name}"]:checked`).value;
+  const savePath = "D:\\Перенос\\Пироксены.petrolab";
+  const restorePath = "D:\\PetroLab\\Пироксены";
+  let view = "export";
+  const restoring = () => view === "restore" || view === "corrupt";
+  function update() {
+    const level = selected("level");
+    const hasSources = level !== "project";
+    const hasImages = level === "full";
+    const replacement = restoring() && selected("target") === "replace";
+    const missingAssets = view === "missing" && hasSources;
+    const broken = view === "corrupt";
+    get("approval").hidden = !replacement || broken;
+    get("path-field").hidden = broken;
+    get("path").disabled = broken;
+    get("submit").disabled = broken || missingAssets || !get("path").value.trim()
+      || (replacement && !get("confirmed").checked);
+    get("submit").textContent = replacement ? "Заменить проект" : restoring() ? "Восстановить" : "Сохранить архив";
+    const entries = [["База проекта", broken ? "Повреждена" : "Готова"]];
+    if (hasSources || restoring()) entries.push(["Исходные таблицы", missingAssets ? "1 недоступна" : "2 файла"]);
+    if (hasImages || restoring()) entries.push(["Изображения", view === "missing" ? "1 изменено" : "1 файл"]);
+    get("summary").replaceChildren(...entries.map(([name, value]) => {
+      const row = document.createElement("li"), label = document.createElement("span"), result = document.createElement("strong");
+      label.textContent = name;
+      result.textContent = value;
+      if (value.includes("недоступна") || value.includes("изменено") || value === "Повреждена") result.className = "bad";
+      row.append(label, result);
+      return row;
+    }));
+    get("note").classList.toggle("bad", broken || missingAssets);
+    get("note").textContent = broken ? "Архив не прошёл проверку целостности. Выберите другую копию."
+      : missingAssets ? (hasImages ? "Найдите исходную таблицу и проверьте изменённое изображение. Для переноса только базы выберите «Проект»." :
+        "Найдите исходную таблицу или выберите «Проект» для переноса только базы.")
+      : replacement ? "Перед заменой PetroLab сохранит прежний каталог проекта рядом с восстановленным."
+      : restoring() ? "Целостность проверена. Полный проект займёт около 0,5 МБ после распаковки."
+      : "Выбранный состав готов к упаковке.";
+  }
+  function show(next) {
+    view = next;
+    document.querySelectorAll("[data-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === next)));
+    get("title").textContent = restoring() ? "Восстановить проект из архива" : "Создать архив проекта";
+    get("subtitle").textContent = restoring() ? "Пироксены.petrolab · полный проект" : "Пироксены · контрольный проект AT-34";
+    get("check-title").textContent = restoring() ? "Проверка архива" : "Проверка состава";
+    get("export-fields").hidden = restoring();
+    get("restore-fields").hidden = !restoring() || next === "corrupt";
+    get("path-label").textContent = restoring() ? "Каталог проекта" : "Файл архива";
+    get("path").value = restoring() ? restorePath : savePath;
+    get("confirmed").checked = false;
+    get("result").textContent = "";
+    update();
+  }
+  document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => show(button.dataset.view)));
+  document.querySelectorAll("input").forEach(input => input.addEventListener("input", () => {
+    get("result").textContent = "";
+    update();
+  }));
+  get("submit").addEventListener("click", () => {
+    get("result").textContent = restoring() ? "Макет показывает завершённое восстановление" : "Макет показывает готовый архив";
+    if (restoring() && selected("target") === "replace") {
+      get("note").textContent = `Резервная копия прежнего каталога · ${get("path").value}-backup`;
+    }
+  });
+  show("export");
+</script>
+</body>
+</html>
