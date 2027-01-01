@@ -141,6 +141,35 @@ jobs:
             ${{ runner.temp }}/petrolab-at14/webview-startup-failure.json
           if-no-files-found: ignore
           retention-days: 14
+      # Only the approved draft acceptance branch may retain an explicitly
+      # UNVERIFIED candidate if native input fails. Never used by upgrade/collect.
+      - name: Prepare manual Windows diagnostic (not a verified installer)
+        if: failure() && github.event.pull_request.draft && github.head_ref == 'dot/20270101-windows-acceptance' && github.event.pull_request.head.repo.full_name == github.repository
+        id: manual-diagnostic
+        shell: pwsh
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $marker = Join-Path $env:RUNNER_TEMP "petrolab-at14/clipboard-input-blocked.json"
+          if (!(Test-Path -LiteralPath $marker -PathType Leaf)) { return }
+          $msi = @(Get-ChildItem -LiteralPath "desktop/src-tauri/target/release/bundle" -Recurse -File -Filter "PetroLab_*_x64_en-US.msi")
+          if ($msi.Count -ne 1) { throw "Expected one diagnostic MSI" }
+          $out = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "petrolab-manual-unverified")
+          $name = "UNVERIFIED-" + $msi[0].Name
+          $dest = Join-Path $out.FullName $name
+          Copy-Item -LiteralPath $msi[0].FullName -Destination $dest
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $dest).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -LiteralPath (Join-Path $out.FullName "SHA256SUMS.txt") -Encoding ascii
+          @{ status="UNVERIFIED"; native_clipboard="not accepted"; upgrade="not run"; head=$env:HEAD_SHA; merge_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; sha256=$hash } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out.FullName "UNVERIFIED.json") -Encoding utf8
+          "ready=true" >> $env:GITHUB_OUTPUT
+      - name: Retain manual diagnostic separately (does not pass the build)
+        if: failure() && steps.manual-diagnostic.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetroLab-UNVERIFIED-native-input-pending-${{ github.sha }}
+          path: ${{ runner.temp }}/petrolab-manual-unverified/
+          if-no-files-found: error
+          retention-days: 7
       - name: Record the clean-tested MSI checksum
         shell: pwsh
         run: |

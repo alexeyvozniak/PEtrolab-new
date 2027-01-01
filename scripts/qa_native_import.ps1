@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize','PasteFixture')][string]$Action = 'Inspect',
+    [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize','PasteFocus','PasteFixture')][string]$Action = 'Inspect',
     [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
     [int]$ProcessId = 0
 )
@@ -25,6 +25,19 @@ public class PetroLabCapture {
   [StructLayout(LayoutKind.Explicit)] struct UNION { [FieldOffset(0)] public MOUSEINPUT mouse; [FieldOffset(0)] public KEYBDINPUT keyboard; }
   [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public UNION data; }
   [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint count, INPUT[] inputs, int size);
+  [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint kind);
+  [DllImport("user32.dll", SetLastError=true)] static extern bool SetCursorPos(int x, int y);
+  public static void ClickForegroundPoint(IntPtr expected, int x, int y) {
+    POINT pt = new POINT { x=x, y=y };
+    if (expected==IntPtr.Zero || GetForegroundWindow()!=expected || GetAncestor(WindowFromPoint(pt),2)!=expected)
+      throw new InvalidOperationException("Click target is not in the foreground PetroLab window");
+    if (!SetCursorPos(x,y)) throw new InvalidOperationException("No interactive cursor: "+Marshal.GetLastWin32Error());
+    INPUT[] inputs=new INPUT[2];
+    inputs[0].data.mouse.flags=2; inputs[1].data.mouse.flags=4;
+    if (SendInput(2,inputs,Marshal.SizeOf(typeof(INPUT)))!=2) throw new InvalidOperationException("Native cursor click unavailable");
+  }
   public static void PasteToForeground(IntPtr expected) {
     if (expected == IntPtr.Zero || GetForegroundWindow() != expected) throw new InvalidOperationException("PetroLab is not foreground");
     INPUT[] inputs = new INPUT[4];
@@ -141,7 +154,7 @@ if ($Action -eq 'Inspect') {
 }
 $matches = @($elements | Where-Object { $_.Current.Name.Trim() -eq $Name.Trim() -and $_.Current.IsEnabled })
 $pattern = if ($Action -eq 'Click') { [System.Windows.Automation.InvokePattern]::Pattern } elseif ($Action -eq 'Input') { [System.Windows.Automation.ValuePattern]::Pattern } else { $null }
-if ($Action -eq 'PasteFixture') { $matches = @($matches | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -or (@($_.GetSupportedPatterns().Id) -contains [System.Windows.Automation.ValuePattern]::Pattern.Id) }) }
+if ($Action -in 'PasteFocus','PasteFixture') { $matches = @($matches | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -or (@($_.GetSupportedPatterns().Id) -contains [System.Windows.Automation.ValuePattern]::Pattern.Id) }) }
 if ($pattern) { $matches = @($matches | Where-Object { (@($_.GetSupportedPatterns().Id) -contains $pattern.Id) -or ($Action -eq 'Click' -and @($_.GetSupportedPatterns().Id) -contains [System.Windows.Automation.TogglePattern]::Pattern.Id) }) }
 if ($matches.Length -le $Index) { throw "Element not found: $Name" }
 $element = $matches[$Index]
@@ -160,6 +173,12 @@ if ($Action -eq 'Click') {
     Add-Type -AssemblyName System.Windows.Forms
     $element.SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait($Value)
+} elseif ($Action -eq 'PasteFocus') {
+    if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or -not $env:RUNNER_TEMP -or -not $ProcessId) { throw 'Synthetic pointer requires isolated CI' }
+    $hwnd=[IntPtr]$window.Current.NativeWindowHandle
+    [void][PetroLabCapture]::SetForegroundWindow($hwnd)
+    $pt=$element.GetClickablePoint()
+    [PetroLabCapture]::ClickForegroundPoint($hwnd,[int]$pt.X,[int]$pt.Y)
 } elseif ($Action -eq 'PasteFixture') {
     # Never touch the operator's clipboard. Only the expendable hosted runner,
     # and only a fixture below RUNNER_TEMP are allowed.
@@ -173,9 +192,8 @@ if ($Action -eq 'Click') {
     # Target the expected native top-level window AND the actual editable element.
     # A UIA SetFocus alone can succeed while a different process owns the foreground.
     $hwnd = [IntPtr]$window.Current.NativeWindowHandle
-    [void][PetroLabCapture]::SetForegroundWindow($hwnd)
-    $element.SetFocus()
-    Start-Sleep -Milliseconds 150
+    # Do not call UIA SetFocus here: a separate physical pointer click has been
+    # verified from inside the WebView, and UIA focus alone can be misleading.
     if ([PetroLabCapture]::GetForegroundWindow() -ne $hwnd) { throw 'PetroLab did not acquire the foreground; keyboard input was not sent' }
     $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
     if (-not $focused -or -not [System.Windows.Automation.Automation]::Compare($element,$focused)) { throw 'The target textarea does not have native keyboard focus; keyboard input was not sent' }

@@ -380,5 +380,7 @@ test("isolated CI native reference/clipboard harness uses hosted-runner guard, a
  assert.match(harness,/RUNNER_ENVIRONMENT.*github-hosted/);assert.match(harness,/captured\.trusted,true/);assert.match(harness,/CLIPBOARD_LITERAL_FORMULA/);
  assert.match(native,/PasteFixture[\s\S]*GITHUB_ACTIONS[\s\S]*GetForegroundWindow[\s\S]*Automation\]::Compare[\s\S]*Clipboard\]::SetText[\s\S]*PasteToForeground/);
  assert.match(native,/SendInput\(4,inputs,[\s\S]*sent!=4/);
+ assert.match(native,/GetAncestor\(WindowFromPoint\(pt\),2\)!=expected[\s\S]*SendInput\(2,inputs/);
+ assert.match(harness,/nativeAction\("PasteFocus"\)[\s\S]*window\.__qaPointer && document\.hasFocus\(\)[\s\S]*nativeAction\("PasteFixture"\)/);
  assert.doesNotMatch(harness,/new ClipboardEvent|navigator\.clipboard\.read/);
 });

@@ -22,21 +22,28 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
     await command("Page.bringToFront");
     await evaluate(()=>{const box=document.querySelector('.clipboard-import-dialog[open] textarea');
       if(!box)throw new Error("Missing clipboard dialog"); box.focus();
-      window.__qaPaste=null;window.__qaKeys=[];
+      window.__qaPaste=null;window.__qaKeys=[];window.__qaPointer=false;
+      box.addEventListener("pointerdown",event=>{window.__qaPointer=event.isTrusted&&event.pointerType==="mouse";},{capture:true});
       box.addEventListener("keydown",event=>{if(["Control","v","V"].includes(event.key))window.__qaKeys.push({key:event.key,ctrl:event.ctrlKey,trusted:event.isTrusted});},{capture:true});
       box.addEventListener("paste",event=>{window.__qaPaste={trusted:event.isTrusted,text:event.clipboardData.getData('text/plain')};},{once:true,capture:true});
     });
     let last="no attempt";
     try {
-      await until("foreground Windows Ctrl+V",()=>{
-        const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action","PasteFixture","-ProcessId",String(pid),"-Name","Скопированный диапазон Excel","-Value",file],{windowsHide:true,encoding:"utf8",timeout:8000});
-        last=p.status===0?"OS keyboard accepted":String(p.error?.message||p.stderr).trim().slice(0,600);
+      const nativeAction=action=>{
+        const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action",action,"-ProcessId",String(pid),"-Name","Скопированный диапазон Excel","-Value",file],{windowsHide:true,encoding:"utf8",timeout:8000});
+        last=p.status===0?action+" accepted by OS":String(p.error?.message||p.stderr).trim().slice(0,600);
         return p.status===0;
+      };
+      await until("physical pointer reaches the foreground WebView textarea",async()=>{
+        if(!nativeAction("PasteFocus"))return false;
+        return evaluate(()=>window.__qaPointer && document.hasFocus() && document.activeElement?.matches(".clipboard-import-dialog textarea"));
       });
+      await until("foreground Windows Ctrl+V",()=>nativeAction("PasteFixture"));
       const result=await until("trusted native paste event",()=>evaluate(()=>window.__qaPaste));
       assert.equal(result.trusted,true);return result;
     } catch(error) {
-      const state=await evaluate(()=>({documentFocused:document.hasFocus(),textareaFocused:document.activeElement?.matches(".clipboard-import-dialog textarea"),keys:window.__qaKeys}));
+      const state=await evaluate(()=>({documentFocused:document.hasFocus(),textareaFocused:document.activeElement?.matches(".clipboard-import-dialog textarea"),trustedPointer:window.__qaPointer,keys:window.__qaKeys}));
+      await writeFile(join(workspace,"..","clipboard-input-blocked.json"), JSON.stringify({status:"UNVERIFIED",reason:"native input acceptance failed",...state}));
       throw new Error(error.message+"; "+last+"; "+JSON.stringify(state));
     }
   };
