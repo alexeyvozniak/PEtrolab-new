@@ -1051,17 +1051,18 @@ const editedAxisEvidence = await withWindow(async (evaluate, screenshot) => {
     editor.scrollIntoView({ block: "center" });
     return true;
   }, panelId));
-  const choose = (caption, option) => until(`${caption}: ${option}`, () => evaluate(({ id, caption, option }) => {
+  const choose = (caption, option, byValue = false) => until(`${caption}: ${option}`, () => evaluate(({ id, caption, option, byValue }) => {
     const labels = document.getElementById(id)?.querySelectorAll(".plot-calculated-axis label");
     const select = [...(labels || [])].find((label) => [...label.childNodes]
       .filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim() === caption)
       ?.querySelector("select");
-    const item = [...(select?.options || [])].find((entry) => entry.textContent === option || entry.textContent.startsWith(`${option} ·`));
+    const item = [...(select?.options || [])].find((entry) => byValue ? entry.value === option
+      : entry.textContent === option || entry.textContent.startsWith(`${option} ·`));
     if (!item || select.disabled || item.disabled) return false;
     select.value = item.value;
     select.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
-  }, { id: panelId, caption, option }));
+    return select.selectedOptions[0]?.textContent;
+  }, { id: panelId, caption, option, byValue }));
   const projectedIds = (field, count) => until(`the projection for ${field}`, () => evaluate(({ id, field, count }) => {
     const panel = document.getElementById(id);
     const points = [...(panel?.querySelectorAll(".plot-point") || [])];
@@ -1085,7 +1086,7 @@ const editedAxisEvidence = await withWindow(async (evaluate, screenshot) => {
   }, { id: panelId, analysisId: expectedIds[chosenLabels.indexOf("P1")], ratio: ratioForP1 }));
 
   await openEditor();
-  await choose("Расчёт", "APFU из сохранённых формул");
+  assert.equal(await choose("Расчёт", "apfu", true), "APFU / атомные отношения из сохранённых расчётов");
   const { formula_series: series } = serviceRequest("plot_data.catalog", { analysis_ids: expectedIds, include_formula: true });
   const method = series.find(({ runs }) => runs.some(({ run_id }) => run_id === formulaRun.id));
   assert.ok(method);

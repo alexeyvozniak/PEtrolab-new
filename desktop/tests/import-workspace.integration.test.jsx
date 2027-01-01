@@ -2238,7 +2238,9 @@ test("point registry searches all samples and adds exact links only on request",
   await user.selectOptions(screen.getByLabelText("Источник оси 1 · Север · P-01"), sourceIds["A-1"]);
   await user.click(screen.getByText("Расчётная ось"));
   await chooseOption("Заменить ось", /^2:/);
-  await chooseOption("Расчёт", "APFU / атомные отношения из сохранённых расчётов");
+  const operation = await screen.findByLabelText("Расчёт");
+  await user.selectOptions(operation, "apfu");
+  expect(operation.selectedOptions[0].textContent).toBe("APFU / атомные отношения из сохранённых расчётов");
   await chooseOption("Метод формулы", /· .* ·/);
   await chooseOption("Компонент APFU", "apfu.Mg");
   await user.click(await enabledButton("Выбрать однозначные расчёты"));
