@@ -1,0 +1,2 @@
+# Preserve the byte-pinned published TSV, including on Windows checkouts.
+/fixtures/reference-major/PANGAEA.772275.tab -text

@@ -1,3 +1,4 @@
+import { referenceConfigFromLayout } from "./referencePreferences.js";
 // Named workspace snapshots are references to validated saved definitions.
 export function checkpointState({tableId,plotId,selection,restoreSelection,screen}) {
   if (screen==="plotting" && !plotId) throw new Error("Выберите сохранённую раскладку диаграмм.");
@@ -44,7 +45,7 @@ export function plotMemoryFromLayout(layout, projectScheme) {
     id,kind,axes:axes.map(({scale,manual_range,...axis})=>axis),
     ...(["ree_pattern","spider"].includes(kind)?{normalization}:{}),...(point_style?{point_style}:{})
   })),layers:layout.layers||[],views:new Map(),scrollTop:0,scrollLeft:0,
-    photoView:layout.photo_view||null,
+    photoView:layout.photo_view||null, referenceConfig:referenceConfigFromLayout(layout),
     savedColors:Object.fromEntries(layout.legend.entries.map(({value,color})=>[value,color])),
     colorMode:category?.mode||"source",schemeColors:mergeLayoutColors(projectScheme.scheme.colors, layout),
     schemeLoaded:true,schemeRevision:projectScheme.revision};

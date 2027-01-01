@@ -138,6 +138,7 @@ export const exportAnalysisSelection = (projectDatabasePath, analysisIds, output
     project_database_path: projectDatabasePath, analysis_ids: analysisIds, output_path: outputPath,
   });
 export const stageImportFile = (sourcePath) => desktopInvoke("stage_import_file", { sourcePath });
+export const stageClipboardImport = (text) => desktopInvoke("stage_clipboard_import", { text });
 export const clearImportStaging = (stagedPath) => desktopInvoke("clear_import_staging", { stagedPath });
 export const getProjectDatabasePath = () => desktopInvoke("project_database_path");
 export const getProjectOverview = (projectDatabasePath, existingOnly = false) =>
@@ -282,9 +283,15 @@ export const savePlotSpecification = (projectDatabasePath, layout) =>
   invokePetrolab("plot_spec.save", { project_database_path: projectDatabasePath, ...layout });
 export const openPlotSpecification = (projectDatabasePath, id) =>
   invokePetrolab("plot_spec.open", { project_database_path: projectDatabasePath, id });
-export const getPlotData = (projectDatabasePath, analysisIds, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization) =>
-  invokePetrolab("plot_data.query", { project_database_path: projectDatabasePath, analysis_ids: analysisIds, kind, axes,
-    hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds, layers, normalization });
+export const reviewPlotReferenceSpecification = (projectDatabasePath, id) => invokePetrolab("plot_spec.review_reference", { project_database_path: projectDatabasePath, id });
+export const getPlotData = async (projectDatabasePath, analysisIds, kind, axes, hiddenAnalysisIds, hiddenSourceIds, layers, normalization) => {
+  const query = { project_database_path: projectDatabasePath, analysis_ids: analysisIds, kind, axes,
+    hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds, layers, normalization };
+  const response = await invokePetrolab("plot_data.query", query);
+  // Re-read the same project projection server-side for a reference comparison; JS JSON number spelling is not a provenance fingerprint.
+  if (response?.result) Object.defineProperty(response.result, "projectQuery", {value:query, enumerable:false});
+  return response;
+};
 export const getPointPlotData = (projectDatabasePath, panel, hiddenAnalysisIds, hiddenSourceIds) =>
   invokePetrolab("plot_data.query_points", { project_database_path: projectDatabasePath, kind: panel.kind,
     axes: panel.axes, bindings: panel.point_bindings, hidden_analysis_ids: hiddenAnalysisIds, hidden_source_ids: hiddenSourceIds });
@@ -432,3 +439,21 @@ export const createAnalyticalPoint = (projectDatabasePath, sampleName, pointName
     analysis_ids: analysisIds,
     link_type: linkType,
   });
+
+// Global reference catalog is separate from project Analysis IDs.
+export const listReferenceDatasets = () => invokePetrolab("reference.list", {});
+export const installReferenceDataset = path => invokePetrolab("reference.install", { path });
+export const projectReferenceData = payload => invokePetrolab("reference.project", payload);
+export const projectReferenceDensity = payload => invokePetrolab("reference.density", payload);
+export const queryReferenceDensityRows = payload => invokePetrolab("reference.density_rows", payload);
+export const exportReferenceDensity = payload => invokePetrolab("reference.density_export", payload);
+export const exportReferenceData = payload => invokePetrolab("reference.export", payload);
+
+export const pickReferenceBundle = folder => desktopInvoke("pick_reference_bundle", {folder});
+export const previewReferenceBundle = path => invokePetrolab("reference.install_bundle", {path});
+export const installReferenceBundle = (path,preview_sha256) => invokePetrolab("reference.install_bundle", {path,preview_sha256});
+export const getReferenceFacets = payload => invokePetrolab("reference.facets", payload);
+export const getReferenceAxisQuality = payload => invokePetrolab("reference.axis_quality", payload);
+
+export const getReferenceCoverage = payload => invokePetrolab("reference.coverage", payload);
+export const queryReferenceRecords = payload => invokePetrolab("reference.query", payload);

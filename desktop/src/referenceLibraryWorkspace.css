@@ -1,0 +1,66 @@
+.reference-library-workspace { grid-template-columns:minmax(0,1fr) minmax(270px,335px); }
+.reference-library-workspace > main { padding:18px 22px; }
+.reference-library-toolbar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:8px 0 12px; }
+.reference-library-toolbar .outline-button { width:auto!important; margin:0!important; }
+.reference-library-box { border:1px solid #c8d6ca; padding:10px; border-radius:6px; background:#f7faf7; }
+.reference-library-bundle-list { max-height:160px; overflow:auto; font-size:12px; margin:7px 0; }
+.reference-library-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; padding:10px; background:#f4f7f4; border:1px solid #d5e0d6; border-radius:6px; margin:12px 0; }
+.reference-library-filters label { min-width:0; display:grid; align-content:start; gap:4px; font-size:12px; }
+.reference-library-filters :is(input,select) { width:100%; min-width:0; max-width:100%; padding:6px; border:1px solid #b5c8bb; background:#fff; color:#23382c; border-radius:5px; }
+.reference-library-filters .reference-library-toolbar { grid-column:1/-1; margin:4px 0 0; }
+.reference-library-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:6px; margin:12px 0; }
+.reference-library-summary > div { background:#edf4ef; border:1px solid #d5e0d6; border-radius:6px; padding:8px; min-width:0; }
+.reference-library-summary b { display:block; font-size:21px; }
+.reference-library-summary small,.reference-library-source small,.reference-library-workspace table small { display:block; color:#51675b; font-size:11px; overflow-wrap:anywhere; }
+.reference-library-workspace table { table-layout:auto; }
+.reference-library-workspace table :is(td,th) { white-space:normal; overflow-wrap:anywhere; }
+.reference-library-workspace table td .outline-button { margin:2px; }
+.reference-library-source { display:grid; gap:5px; overflow-wrap:anywhere; margin-bottom:8px; }
+.reference-library-source a { color:#235641; }
+.reference-library-records { display:grid; gap:4px; max-height:220px; overflow:auto; }
+.reference-library-records button { white-space:normal; overflow-wrap:anywhere; }
+.reference-library-records button[aria-pressed=true] { border-color:#346449; background:#e9f2eb; }
+.reference-library-warning { font-size:12px; color:#745321; }
+@media (max-width:1000px){.reference-library-workspace { grid-template-columns:minmax(0,1fr); }.reference-library-workspace > aside { border-left:0; border-top:1px solid #dce5df; }}
+
+.reference-library-workspace .project-search-table { overflow-x:auto; }
+.reference-library-workspace .project-search-table table { table-layout:fixed; min-width:630px; }
+.reference-library-workspace .project-search-table th:first-child { width:27%; }
+.reference-library-workspace .project-search-table th:nth-child(2) { width:28%; }
+.reference-library-workspace .project-search-table th:nth-child(3) { width:calc(45% - 165px); }
+.reference-library-workspace .project-search-table th:nth-child(4) { width:75px; }
+.reference-library-workspace .project-search-table th:nth-child(5) { width:90px; }
+.reference-library-workspace .project-search-table td .outline-button { display:block; min-width:74px; width:auto; white-space:nowrap; padding:6px; }
+.reference-library-workspace .reference-inspector dl { grid-template-columns:minmax(0,1fr); gap:3px; }
+.reference-library-workspace .reference-inspector dt:not(:first-child) { margin-top:5px; }
+.reference-library-workspace .reference-inspector .reference-measurements { overflow:auto; max-width:100%; }
+.reference-library-workspace .reference-inspector .reference-measurements table { min-width:530px; }
+.reference-version-scope { display:grid; gap:9px; margin:9px 0; min-width:0; grid-template-columns:minmax(0,1fr); }
+.reference-version-scope p { margin:0; }
+.reference-version-choice { min-width:0; display:grid; gap:6px; border-top:1px solid #d5e0d6; padding-top:7px; }
+.reference-version-choice label { display:grid; gap:4px; min-width:0; }
+.reference-version-choice select { width:100%; min-width:0; max-width:100%; padding:6px; border:1px solid #bacbbd; border-radius:5px; background:#fff; }
+.reference-version-entry { display:grid; gap:4px; min-width:0; border:1px solid #dfebe1; border-radius:5px; padding:6px; overflow-wrap:anywhere; }
+.reference-version-entry > .outline-button { justify-self:start; }
+.ima-catalog{min-width:0;margin:.7rem 0;overflow-wrap:anywhere;}
+.ima-catalog>summary{cursor:pointer;font-weight:650;}
+.ima-catalog .ima-attribution{font-size:.84rem;line-height:1.45;}
+.ima-catalog input[type=file]{display:block;max-width:100%;margin:.3rem 0;}
+.ima-search{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end;margin:.7rem 0;}
+.ima-search label{display:flex;flex-direction:column;gap:.2rem;min-width:0;}
+.ima-search label:first-child{flex:1 1 11rem;}
+.ima-search .ima-check{flex-direction:row;align-items:center;font-size:.84rem;}
+.ima-release{border-top:1px solid #90a2a870;padding:.4rem 0;}
+.ima-release small{display:block;}
+.ima-catalog [data-ima-availability="exact_label"]{color:#246448;font-weight:600;}
+.ima-catalog [data-ima-availability="canonical_only"]{color:#8c602e;}
+.ima-catalog .project-search-table{max-height:580px;overflow:auto;}
+.ima-catalog .project-search-table table{min-width:460px;}
+/* This four-column names table does not inherit the five-column chemistry widths. */
+.reference-library-workspace .ima-catalog .project-search-table table{min-width:0;width:100%;table-layout:fixed;}
+.reference-library-workspace .ima-catalog .project-search-table thead th:first-child{width:29%;}
+.reference-library-workspace .ima-catalog .project-search-table thead th:nth-child(2){width:20%;}
+.reference-library-workspace .ima-catalog .project-search-table thead th:nth-child(3){width:32%;}
+.reference-library-workspace .ima-catalog .project-search-table thead th:nth-child(4){width:19%;}
+.ima-catalog .project-search-table th .outline-button{max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+@media (max-width:1100px){.reference-library-workspace:has(.ima-catalog[open]){grid-template-columns:minmax(0,1fr);}.reference-library-workspace:has(.ima-catalog[open])>aside{border-left:0;border-top:1px solid #dce5df;}}

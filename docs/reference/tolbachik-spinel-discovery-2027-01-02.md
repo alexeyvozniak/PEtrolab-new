@@ -1,0 +1,5 @@
+# Tolbachik: names for browsing only
+
+Pekov et al. (2018), [original study and analytical tables](https://doi.org/10.3390/min8110498), report nine oxide-spinel minerals. The existing `oxide/spinel-group` key already included the literal `spinel`; eight exact phase names are added. Bosi, Biagioni & Pasero (2019), [IMA-approved nomenclature, Table 1, p. 185](https://arpi.unipi.it/bitstream/11568/939058/2/160.%20Spinel%20supergroup%20nomenclature.pdf#page=3), place all nine species (including cuprospinel and thermaerogenite) in the spinel subgroup (2–3), oxyspinel group, spinel supergroup. Thermaerogenite: IMA 2018-021, see the type description in the cited Tolbachik paper and the [IMA master list, 2026-11](https://cnmnc.units.it/files/editor/IMA_Master_List_%282026-11%29.pdf).
+
+The existing application key is a browse family. `cr-spinel` remains a separate published broad label, never a synonym for `chromite`. The paper's naming is not used to calculate cation valence or recast oxide totals, generate APFU, quantify non-detects, or classify unknown analyses. No source value, publication label, or existing reviewed assignment is rewritten.

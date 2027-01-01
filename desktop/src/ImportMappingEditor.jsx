@@ -3,6 +3,7 @@ import "./importMapping.css";
 
 const TARGETS = ["Ignore", "Analysis", "Sample", "Sample name", "Point", "Mineral", "Method", "Generation", "Rock", "Source", "Comment", "Position", "Photo number", "Size (µm)", "Measurement"];
 const UNITS = ["wt.%", "at.%", "ppm", "ppb", "apfu", "mol%", "ratio", "epsilon", "permil"];
+const EMPTY_WARNINGS = [];
 
 function mappingAxis(mapping) {
   return mapping.source_axis || (Number.isInteger(mapping.source_column_index) ? "column" : "row");
@@ -74,7 +75,8 @@ function buildDraft(recipe, warnings) {
     for (const mapping of section.mappings) {
       const key = keyForMapping(section.block_id, mapping);
       const current = appliedState(mapping);
-      const suggestedField = suggestions.get(key);
+      const suggestedField = mapping.review_decision === "explicit_ignore" ? null
+        : (mapping.suggested_target === "measurement" ? mapping.suggested_canonical_field : null) || suggestions.get(key);
       draft[key] = current.target === "Ignore" && suggestedField
         ? { target: "Measurement", field: suggestedField, unit: "", method: "", measurementSet: "", reviewDecision: "unresolved" }
         : current;
@@ -91,6 +93,75 @@ function statesEqual(left, right) {
     && left.method === right.method
     && left.measurementSet === right.measurementSet
     && left.reviewDecision === right.reviewDecision;
+}
+
+// These are label shapes, not unit recommendations. The source field must
+// already be unambiguously recognized by the server; manually edited drafts,
+// calculated/qualified labels, summaries and unknowns stay individual.
+const LABEL_GROUPS = [
+  { id: "oxide", title: "Оксидные обозначения" },
+  { id: "element", title: "Обозначения элементов" },
+];
+function labelGroup(mapping, value, initial) {
+  const recognition = mapping.recognition;
+  const canonical = mapping.suggested_canonical_field;
+  if (mapping.target_role !== "ignore" || mapping.review_decision !== "unresolved"
+      || mapping.suggested_target !== "measurement" || recognition?.automatic !== true
+      || recognition.canonical_field !== canonical || !canonical
+      || /[*†‡]|\bcalc(?:ulated)?\b/i.test(mapping.source_header || "")
+      || value?.target !== "Measurement" || value.unit || value.field !== canonical
+      || !statesEqual(value, initial)) return null;
+  if (/^[A-Z][a-z]?$/.test(canonical)) return "element";
+  if (/^[A-Z][a-z]?\d*O\d*t?$/.test(canonical) && !["H2O", "CO2", "Li2O", "B2O3"].includes(canonical)) {
+    return "oxide";
+  }
+  return null;
+}
+
+function LabelUnitReview({ section, draft, applied, groupUnits, setGroupUnits, busy, onStage }) {
+  const groups = LABEL_GROUPS.map((group) => ({
+    ...group,
+    items: section.mappings.filter((mapping) => {
+      const key = keyForMapping(section.block_id, mapping);
+      return labelGroup(mapping, draft[key], applied[key]) === group.id;
+    }),
+  })).filter((group) => group.items.length > 0);
+  if (!groups.length) return null;
+  return (
+    <div className="mapping-label-review" role="group" aria-label="Групповой выбор единиц по обозначениям">
+      <b>Разобрать единицы по группам обозначений</b>
+      <p>Название компонента не доказывает единицу. Выбери её только по своим сведениям об анализе. Это изменит черновик; окончательное сопоставление нужно применить отдельно.</p>
+      {groups.map((group) => {
+        const key = `${section.block_id}::${group.id}`;
+        const unit = groupUnits[key] || "";
+        return (
+          <section className="mapping-label-group" key={key} aria-label={group.title}>
+            <div className="mapping-label-group-controls">
+              <b>{group.title} · {group.items.length}</b>
+              <select aria-label={`Единица: ${group.title}`} value={unit}
+                onChange={(event) => setGroupUnits((current) => ({ ...current, [key]: event.target.value }))} disabled={busy}>
+                <option value="">Выбрать единицу…</option>
+                {UNITS.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+              <button type="button" className="compact-button" onClick={() => onStage(section, group.id, unit)}
+                disabled={busy || !unit}>Назначить в черновике ({group.items.length})</button>
+            </div>
+            <details open={unit ? true : undefined}>
+              <summary>Точный состав: {group.items.length} полей{unit ? ` · выбранная единица ${unit}` : ""}</summary>
+              <ul>
+                {group.items.map((mapping) => (
+                  <li key={keyForMapping(section.block_id, mapping)}>
+                    <b>{sourceTitle(mapping)}</b> <span>{sourceCoordinate(mapping)} · {mapping.suggested_canonical_field}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </section>
+        );
+      })}
+      <small>Уже изменённые, неизвестные и расчётные поля не затрагиваются.</small>
+    </div>
+  );
 }
 
 function MappingRow({ mapping, value, busy, onChange }) {
@@ -152,14 +223,16 @@ function MappingRow({ mapping, value, busy, onChange }) {
   );
 }
 
-export function ImportMappingEditor({ recipe, warnings = [], activeBlockId = null, busy, onApplyAll, onDirtyChange }) {
+export function ImportMappingEditor({ recipe, warnings = EMPTY_WARNINGS, activeBlockId = null, busy, onApplyAll, onDirtyChange }) {
   const [draft, setDraft] = useState(() => buildDraft(recipe, warnings));
   const [blockUnits, setBlockUnits] = useState({});
+  const [groupUnits, setGroupUnits] = useState({});
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     setDraft(buildDraft(recipe, warnings));
     setBlockUnits({});
+    setGroupUnits({});
     setShowAll(false);
   }, [recipe, warnings]);
 
@@ -192,9 +265,24 @@ export function ImportMappingEditor({ recipe, warnings = [], activeBlockId = nul
     });
   };
 
+  const applyUnitToLabelGroup = (section, group, unit) => {
+    if (!UNITS.includes(unit)) return;
+    setDraft((current) => {
+      const next = { ...current };
+      for (const mapping of section.mappings) {
+        const key = keyForMapping(section.block_id, mapping);
+        if (labelGroup(mapping, current[key], applied[key]) === group) {
+          next[key] = { ...current[key], unit, reviewDecision: "assigned" };
+        }
+      }
+      return next;
+    });
+  };
+
   const resetDraft = () => {
     setDraft(buildDraft(recipe, warnings));
     setBlockUnits({});
+    setGroupUnits({});
   };
 
   const explicitlyIgnoreUnresolved = (section) => {
@@ -283,6 +371,8 @@ export function ImportMappingEditor({ recipe, warnings = [], activeBlockId = nul
               </div>
               {section.mappings.some((mapping) => { const value = draft[keyForMapping(section.block_id, mapping)]; return value?.target === 'Ignore' && value.reviewDecision !== 'explicit_ignore'; }) && <button className="mapping-ignore-all" onClick={() => explicitlyIgnoreUnresolved(section)} disabled={busy}>Не импортировать нераспознанные поля</button>}
             </div>
+            <LabelUnitReview section={section} draft={draft} applied={applied}
+              groupUnits={groupUnits} setGroupUnits={setGroupUnits} busy={busy} onStage={applyUnitToLabelGroup} />
             <div className="mapping-review-list">
               {shownMappings.length ? shownMappings.map((mapping) => (
                 <MappingRow

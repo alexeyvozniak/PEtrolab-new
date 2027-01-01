@@ -171,6 +171,9 @@ def save_analysis_template(database_path, name, plot_id=None, table_view_id=None
     if plot and plot["input"]["kind"] == "analytical_point_snapshot":
         raise ImportCommandError("TEMPLATE_POINT_BINDINGS_UNSUPPORTED",
                                  "Раскладка объединённых точек содержит привязки к конкретным анализам.")
+    if plot and any("reference_layer" in panel for panel in plot["panels"]):
+        raise ImportCommandError("TEMPLATE_REFERENCE_LAYER_UNSUPPORTED",
+                                 "Справочный слой привязан к конкретным данным и версии. Используйте сохранённую раскладку.")
     calculated = plot and any('calculation' in axis or 'formula' in axis for panel in plot['panels'] for axis in panel['axes'])
     version = 3 if calculated else 1 if table_view_id is None and calculation_run_id is None else 2
     requirements = {}

@@ -27,6 +27,15 @@ test("raw import preview can navigate beyond the initial bounded window", async 
 test("preview navigation does not apply or mutate an import recipe", async () => {
   const review = await read("src/ImportBlockReview.jsx");
   const rawPreview = review.match(/function RawPreview\([\s\S]*?\n}\n\nfunction BlockCard/)?.[0] ?? "";
-  assert.doesNotMatch(rawPreview, /onApply|reviseImportSections|reviseImportMappings/);
+  // RawPreview also renders explicit SemanticRangeActions. Its existing
+  // onApplySampleGroups prop is not navigation; do not mistake that explicit
+  // user-confirmed callback for a mutating navigation handler.
+  assert.doesNotMatch(rawPreview, /\bonApply\b|reviseImportSections|reviseImportMappings/);
+  assert.match(rawPreview, /onApplySampleGroups=\{semanticTools\.onApplySampleGroups\}/);
+  for (const text of ['← Выше','К заголовку','Ниже →','← Левее','Правее →']) {
+    const buttons = [...rawPreview.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
+    const button = buttons.find(value=>value.endsWith(text+'</button>'));
+    assert.ok(button, text); assert.match(button,/onClick=\{\(\) => onNavigate\(/); assert.doesNotMatch(button,/onApply|reviseImport/);
+  }
   assert.match(rawPreview, /onNavigate/);
 });

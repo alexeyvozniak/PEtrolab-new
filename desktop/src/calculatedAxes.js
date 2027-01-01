@@ -5,6 +5,14 @@ export function compatibleMeasured(a,b) {
     ((a.unit==="wt.%" && b.unit==="wt.%") || (["ppm","ppb"].includes(a.unit)&&["ppm","ppb"].includes(b.unit))));
 }
 export function measuredCalculation(operation, operands) {
+  if(operation==="molar_cation_ratio"){
+    const [numerator,si]=operands;
+    if(operands.length!==2||!["Al2O3","MgO"].includes(numerator?.field)||si?.field!=="SiO2"||
+       numerator.unit!=="wt.%"||si.unit!=="wt.%"||!numerator.method||!compatibleMeasured(numerator,si))
+      throw Error("Al/Si и Mg/Si требуют Al₂O₃ либо MgO и SiO₂ в wt.% одного явно указанного аналитического метода и набора.");
+    return {field:numerator.field==="Al2O3"?"Al/Si (molar)":"Mg/Si (molar)",unit:"mol/mol",
+      method:numerator.method,measurement_set:numerator.measurement_set,calculation:{operation,version:1,operands:operands.map(exactAxis)}};
+  }
   if(operation==="mg_number"){
     const [mg,fe]=operands;
     if(operands.length!==2||mg?.field!=="MgO"||!["FeO","FeOt"].includes(fe?.field)||mg.unit!=="wt.%"||fe.unit!=="wt.%"||!compatibleMeasured(mg,fe))
@@ -20,11 +28,14 @@ export function measuredCalculation(operation, operands) {
     measurement_set:first.measurement_set,method:first.method,calculation:{operation,version:1,operands:operands.map(exactAxis)}};
 }
 export function formulaCalculation(series,field,runIds) {
-  if(!series || !field?.startsWith("apfu.") || !runIds.length)throw Error("Выберите поле APFU и сохранённые расчёты.");
+  const expectedUnit=["formula.monazite.1p","formula.xenotime.1p"].includes(series?.method_id)?"atom/P":
+    ["formula.pyrite.1s","formula.chalcopyrite.1s","formula.galena.1s"].includes(series?.method_id)?"atom/S":"APFU";
+  const ratio=expectedUnit!=="APFU";
+  if(!series || (series.formula_axis_unit||"APFU")!==expectedUnit || !field?.startsWith(ratio?"element_ratio.":"apfu.") || !runIds.length)throw Error("Выберите поле подходящей формулы (APFU, atom/P или atom/S) и сохранённые расчёты.");
   const rows=runIds.map(id=>series.runs.find(run=>run.run_id===id));
   if(rows.some(row=>!row?.fields.includes(field)) || new Set(rows.map(row=>row.analysis_id)).size!==rows.length)
     throw Error("Выберите не более одного подходящего расчёта на анализ.");
-  return {field,unit:"APFU",measurement_set:null,method:null,formula:{version:1,method_id:series.method_id,
+  return {field,unit:expectedUnit,measurement_set:null,method:null,formula:{version:1,method_id:series.method_id,
     method_version:series.method_version,method_definition_fingerprint:series.method_definition_fingerprint,run_ids:[...runIds]}};
 }
 export function uniqueFormulaRuns(series,field) {

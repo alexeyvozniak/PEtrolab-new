@@ -16,3 +16,28 @@
 .rocks-isotopes .ri-error {border-inline-start:.25rem solid #a84227; padding-inline-start:.5rem;}
 .rocks-isotopes .ri-excluded {margin:.5rem 0;}
 @media(max-width:500px){.rocks-isotopes .ri-grid{grid-template-columns:1fr;}.rocks-isotopes dl{display:block;}.rocks-isotopes dd{margin-bottom:.4rem;}}
+.ri-scatter{margin:1rem 0;padding:.85rem;border:1px solid #81929188;border-radius:.45rem;min-width:0;max-width:100%;}
+.ri-scatter h4,.ri-scatter h5{margin:.25rem 0 .4rem;}
+.ri-axis-context,.ri-point-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;}
+.ri-axis-proof,.ri-point-evidence{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;padding:.5rem;border-left:3px solid #759aa9;min-width:0;overflow-wrap:anywhere;}
+.ri-axis-proof span,.ri-axis-proof small{font-size:.86rem;}
+.ri-group-filter{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.75rem 0 .35rem;padding:.45rem .7rem;border:1px solid #96a9b170;min-width:0;}
+.ri-group-filter legend{padding:0 .25rem;font-size:.85rem;font-weight:600;}
+.rocks-isotopes .ri-group-filter label{display:flex;align-items:center;gap:.3rem;white-space:normal;cursor:pointer;}
+.ri-group-filter svg{width:1rem;height:1rem;flex:none;}
+.ri-scatter-count{font-size:.85rem;}
+.ri-scatter-figure{margin:.65rem 0;min-width:0;}
+.ri-scatter-scroll{overflow:auto;max-width:100%;background:#fff;border:1px solid #b0bec3;border-radius:.3rem;}
+.ri-scatter-scroll>svg{display:block;width:100%;min-width:560px;height:auto;max-height:430px;}
+.ri-scatter-scroll text{font-family:Arial,sans-serif;font-size:10px;fill:#2e414a;}
+.ri-scatter-scroll .ri-axis-title{font-size:13px;font-weight:600;}
+.ri-scatter-scroll .ri-overlap-count{font-size:8px;font-weight:bold;}
+.ri-scatter-marker{cursor:pointer;outline:none;}
+.ri-scatter-marker:focus-visible>circle:first-of-type{stroke:#123a4a;stroke-width:2;}
+.ri-scatter-figure figcaption{font-size:.8rem;margin:.35rem 0 .55rem;}
+.ri-point-review{padding:.65rem;margin:.6rem 0;border:1px solid #9db4bb;border-radius:.35rem;}
+.ri-point-review article{border-bottom:1px solid #9cb1b66b;padding:.5rem 0;}
+.ri-point-review code{overflow-wrap:anywhere;}
+.ri-point-review>button{margin-top:.5rem;}
+.ri-point-evidence strong>small{display:inline;}
+@media(max-width:600px){.ri-scatter{padding:.5rem;}.ri-axis-context,.ri-point-grid{grid-template-columns:1fr;}}

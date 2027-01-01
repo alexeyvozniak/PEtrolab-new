@@ -19,7 +19,7 @@ from .formula_service import check_import_formula_acceptance, persist_import_for
 from .import_apply import (apply_import_batch, open_project, workspace_commit_exists, open_import_recipe_revision,
                            _require_duplicate_review, _require_non_empty_plan)
 from .import_preview import (ImportCommandError, inspect_source, create_import_plan, validate_recipe,
-                             preview_inspection_window, semantic_fingerprint)
+                             preview_inspection_window, semantic_fingerprint, clipboard_measurement_fingerprint)
 from .manual_mapping import revise_import_mappings, revise_import_sections, review_duplicate_candidates
 from .semantic_import import apply_semantic_decision, block_sample_heading, SEMANTIC_ACTIONS
 from .analyte_dictionary import CANONICAL, confirmed_alias
@@ -315,6 +315,16 @@ class ImportWorkspaceStore:
                                 section = next(s for s in source['recipe']['sections'] if s['block_id'] == item['block_id'])
                                 section['exclusion_reason'] = item.get('exclusion_reason') or 'Исключено пользователем'
                         source['recipe']['semantic_fingerprint'] = semantic_fingerprint(source['recipe'])
+                elif kind == 'clipboard_measurement_review':
+                    if source['source_kind'] != 'clipboard_tsv' or decision.get('confirmed') is not True:
+                        raise ValueError('clipboard_measurement_review')
+                    self._check(source)
+                    fingerprint = clipboard_measurement_fingerprint(source['recipe'])
+                    if decision.get('confirmation_fingerprint') != fingerprint:
+                        raise ImportCommandError('CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED', 'Поля изменились. Проверьте копию повторно.')
+                    source['recipe']['global_decisions']['clipboard_measurement_review'] = {
+                        'confirmed': True, 'confirmation_fingerprint': fingerprint, 'decided_at': now()}
+                    source['recipe']['semantic_fingerprint'] = semantic_fingerprint(source['recipe'])
                 elif kind == 'analysis_domain':
                     from .import_domains import apply_block_decision
                     plan = self._review_plan(source, self._check(source))
@@ -567,6 +577,8 @@ class ImportWorkspaceStore:
 
     def _formula_record(self, source, preview_id):
         plan = create_import_plan(self._check(source), source['recipe'])
+        if source['source_kind'] == 'clipboard_tsv' and any(issue['code'].startswith('CLIPBOARD_') for issue in plan['issues']):
+            raise ImportCommandError('CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED', 'Сначала проверьте происхождение измерений.')
         record = next((row for row in plan['planned_records'] if row['preview_id'] == preview_id), None)
         if record is None or not source['included']:
             raise ImportCommandError('FORMULA_INPUT_UNAVAILABLE', 'Выбранный анализ больше недоступен в импорте.')
@@ -585,6 +597,8 @@ class ImportWorkspaceStore:
                 or not all(isinstance(item, str) and item for item in ids) or len(set(ids)) != len(ids)):
             raise ImportCommandError('FORMULA_BATCH_SELECTION', 'Выберите от 1 до 2000 разных анализов.')
         plan = create_import_plan(self._check(source), source['recipe'])
+        if source['source_kind'] == 'clipboard_tsv' and any(issue['code'].startswith('CLIPBOARD_') for issue in plan['issues']):
+            raise ImportCommandError('CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED', 'Сначала проверьте происхождение измерений.')
         records = {row['preview_id']: row for row in plan['planned_records']}
         if not source['included'] or not set(ids) <= records.keys():
             raise ImportCommandError('FORMULA_INPUT_UNAVAILABLE', 'Выделение изменилось. Выберите анализы снова.')
@@ -602,7 +616,8 @@ class ImportWorkspaceStore:
                 rows.append({**location, 'error': error.message, 'error_code': error.code, **error.details})
             else:
                 accepted[preview_id] = self._formula_acceptance(record, reviewed)
-                rows.append({**location, 'apfu': reviewed['preview']['apfu'], 'warnings': reviewed['preview']['warnings']})
+                series = {key: reviewed['preview'][key] for key in ('apfu', 'element_ratio') if key in reviewed['preview']}
+                rows.append({**location, **series, 'warnings': reviewed['preview']['warnings']})
         fingerprint = digest({'source': source['source_id'], 'sha256': source['sha256'], 'revision': revision, 'method_id': request.get('method_id'),
                               'rows': rows, 'accepted': accepted})
         return {'rows': rows, 'eligible_count': len(accepted), 'confirmation_fingerprint': fingerprint,
@@ -752,7 +767,7 @@ class ImportWorkspaceStore:
         by_identity = {}
         for source in included:
             synthetic_blocks = {block['block_id'] for block in source['recipe']['sections']
-                                if block.get('analysis_identity_policy') == 'source_row'}
+                                if block.get('analysis_identity_policy') in {'source_row', 'source_column'}}
             for record in reviews[source['source_id']]['plan']['planned_records']:
                 identity = tuple(record['identity'])
                 if not any(identity) or record['block_id'] in synthetic_blocks:
@@ -800,6 +815,7 @@ class ImportWorkspaceStore:
                     'physical_range': {'start_row': row, 'end_row': row, 'start_column': column, 'end_column': column} if row else None,
                     'logical_block_id': item.get('block_id'), 'message_params': {k: v for k, v in item.items() if isinstance(v, (str, int, float, bool)) or v is None},
                     'allowed_decisions': (['analysis_domain', 'sections', 'source_inclusion'] if item['code'] == 'STALE_ANALYSIS_DOMAIN_REVIEW'
+                                          else ['clipboard_measurement_review', 'source_inclusion'] if item['code'] == 'CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED'
                                           else ['mappings', 'sections', 'source_inclusion']), 'current_decision': None, 'bulk_scope_id': None,
                 })
             source_issues = [i for i in issues if i['source_id'] == source['source_id']]

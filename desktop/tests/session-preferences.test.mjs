@@ -31,3 +31,65 @@ test("multiple pins preserve order, reject duplicates, migrate the legacy prefer
  assert.equal(saved.table.pinnedColumnId,"identity:Analysis");
  assert.deepEqual(sanitizeSession({table:{pinnedColumnId:"source"}}).table.pinnedColumnIds,["source"]);
 });
+test("literature presentation preferences keep exact versions and filters, never auto-enable or carry reference rows",()=>{
+  const saved=sanitizeSession({plot:{referenceConfig:{enabled:true,datasets:[{dataset_id:"p",version:"v1"},{dataset_id:"p",version:"v2"}],filters:{phase:"mica",unrecognized:"bad"},rows:[{private:1}]}}});
+  assert.deepEqual(saved.plot.referenceConfig,{datasets:[{dataset_id:"p",version:"v1"}],filters:{phase:"mica"}});
+});
+test("reference reusable presets pin exact dataset versions and filters",()=>{
+  const state=sanitizeSession({plot:{referencePresets:[{name:"Слюды",datasets:[{dataset_id:"pub",version:"v2"}],filters:{phase:"phlogopite",observation_kind:"aggregate"},enabled:true}],referenceConfig:{datasets:[],filters:{}}}});
+  assert.deepEqual(state.plot.referencePresets,[{name:"Слюды",datasets:[{dataset_id:"pub",version:"v2"}],filters:{phase:"phlogopite",observation_kind:"aggregate"}}]);
+});
+test("bilingual reference labels preserve the canonical selected value",async()=>{
+  const {referenceDisplayLabel,referenceColor}=await import("../src/referencePreferences.js");
+  assert.equal(referenceDisplayLabel("phlogopite"),"Флогопит (phlogopite)");
+  assert.equal(referenceDisplayLabel("Izu–Bonin–Mariana"),"Izu–Bonin–Mariana");
+  assert.match(referenceColor({dataset_id:"pub",version:"v"}),/^#[0-9a-f]{6}$/);
+});
+
+test("unknown observation granularity persists only when explicitly selected",async()=>{
+ const {referencePreferences,referenceConfigFromLayout}=await import("../src/referencePreferences.js");
+ const config={datasets:[{dataset_id:"pub",version:"v"}],filters:{observation_kind:"unknown"}};
+ assert.equal(referencePreferences(config).filters.observation_kind,"unknown");
+ assert.deepEqual(referencePreferences({...config,filters:{observation_kind:"measured"}}).filters,{});
+ assert.deepEqual(referencePreferences({...config,filters:{observation_kind:"source_derived"}}).filters,{});
+ const restored=referenceConfigFromLayout({panels:[{id:"p",reference_layer:{...config,project_projection_sha256:"a",reference_projection_sha256:"b"}}]});
+ assert.equal(restored.filters.observation_kind,"unknown");assert.equal(restored.expected.p.reference_projection_sha256,"b");
+});
+
+test("discovery class/group are exact independent filters, and source group remains separate",async()=>{
+ const {referencePreferences,referenceDisplayLabel}=await import("../src/referencePreferences.js");
+ const config={datasets:[{dataset_id:"pub",version:"v"}],filters:{mineral_class:"oxide",canonical_group:"spinel-group",phase_group:"oxide-source",phase:"spinel"}};
+ assert.deepEqual(referencePreferences(config).filters,config.filters);assert.match(referenceDisplayLabel("oxide"),/Оксиды/);assert.match(referenceDisplayLabel("spinel-group"),/Шпинели/);
+});
+
+
+test("reviewed discovery v7 labels aid Russian search without changing phase values",async()=>{
+ const {referenceDisplayLabel}=await import("../src/referencePreferences.js");
+ for(const [key,ru] of [["sodalite","Содалит"],["cancrinite","Канкринит"],["rhodochrosite","Родохрозит"],["strontianite","Стронцианит"],["ancylite-(ce)","Анкилит-(Ce)"],["euxenite","Эвксенит"],["wöhlerite","Вёлерит"],["loparite","Лопарит"],["aragonite-group","Арагонитовая группа"],["euxenite-group","Группа эвксенита"],["wöhlerite-group","Группа вёлерита"],["perovskite-group","Группа перовскита"]])assert.equal(referenceDisplayLabel(key),`${ru} (${key})`);
+});
+
+test("ore discovery names display without substituting source values or changing the saved filter",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ for(const [key,ru] of [["native bismuth","Самородный висмут"],["sulfosalt","Сульфосоли"],["antimonide","Антимониды"],["freibergite","Фрейбергит: название в источнике"],["gold","Золото"],["barite","Барит"]]) assert.equal(referenceDisplayLabel(key),ru+" ("+key+")");
+ for(const cls of ["sulfide","sulfosalt","antimonide","native-element"]){
+  const filters={mineral_class:cls,phase_original:"Freibergite"};
+  assert.deepEqual(referencePreferences({filters}).filters,filters);
+ }
+ assert.equal(referenceDisplayLabel("argentotetrahedrite-(Fe)"),"argentotetrahedrite-(Fe)");
+});
+
+test("phosphate discovery distinguishes the mineral name from the source spelling",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ assert.match(referenceDisplayLabel("hurlbutite-group"),/герлбутита/);
+ assert.equal(referencePreferences({filters:{phase_original:"strontiohurbutite"}}).filters.phase_original,"strontiohurbutite");
+});
+
+test("Tolbachik phases are display labels, not replacements for exact author data",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ for(const [key,ru] of [["gahnite","Ганит"],["thermaerogenite","Термаэрогенит"],["cr-spinel","Хромшпинелид"],["chromite","Хромит"]])
+   assert.equal(referenceDisplayLabel(key),ru+" ("+key+")");
+ for(const ph of ["cr-spinel","chromite","Cu-bearing chromite"]){
+   const filters={canonical_group:"spinel-group",phase_original:ph};
+   assert.deepEqual(referencePreferences({filters}).filters,filters);
+ }
+});

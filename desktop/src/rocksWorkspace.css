@@ -53,3 +53,12 @@
   .app-shell:has(.rk-work) .top-actions button{flex:none;min-height:31px;white-space:nowrap;font-size:11px;padding:3px 6px}
   .rk-work{padding-top:12px;width:100%}.rk-tools{display:block}
 }
+/* Reference whole-rock comparison is separate from the mineral plot-state. */
+.rk-published { margin-top:1rem; }
+.rk-published .rk-fields > label { min-width:0; }
+.rk-published .rk-fields select { width:100%; min-width:0; max-width:100%; }
+.rk-published .plot-canvas { width:100%; max-height:34rem; min-height:20rem; background:#fff; }
+.rk-published .rk-assay { display:flex; align-items:center; gap:0.4rem; }
+.rk-published .rk-panelhead button { flex-shrink:0; }
+.rk-published .reference-panel-status strong { font-size:0.92rem; }
+.rk-published .reference-panel-status small { font-size:0.84rem; line-height:1.45; }

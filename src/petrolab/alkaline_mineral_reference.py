@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-ALKALINE_REFERENCE_VERSION = "2026.08.1"
+ALKALINE_REFERENCE_VERSION = "2027.01.2"
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,13 @@ class AlkalineMineralReference:
 
 ALKALINE_MINERALS: tuple[AlkalineMineralReference, ...] = (
     # Nb-Ta-Ti oxides and related alkaline accessory phases
+    AlkalineMineralReference("Nb-Ta oxide", "Nb-Ta oxide", "Nb-Ta oxide", note="Structural family unresolved from available chemistry."),
+    AlkalineMineralReference("columbite-(Fe)", "Nb-Ta oxide", "Fe-Mn Nb-Ta oxide", "FeNb2O6", note="Chemical family only; valence, site and structural state unresolved."),
+    AlkalineMineralReference("columbite-(Mn)", "Nb-Ta oxide", "Fe-Mn Nb-Ta oxide", "MnNb2O6"),
+    AlkalineMineralReference("tantalite-(Fe)", "Nb-Ta oxide", "Fe-Mn Nb-Ta oxide", "FeTa2O6"),
+    AlkalineMineralReference("tantalite-(Mn)", "Nb-Ta oxide", "Fe-Mn Nb-Ta oxide", "MnTa2O6"),
+    AlkalineMineralReference("fersmite", "Nb-Ta oxide", "Nb-Ta oxide", "CaNb2O6"),
+    AlkalineMineralReference("lueshite", "Nb-Ta oxide", "Nb-Ta oxide", "NaNbO3"),
     AlkalineMineralReference("pyrochlore-supergroup", "Nb-Ta oxide", "pyrochlore-supergroup", note="Exact supergroup member requires site/anion chemistry; broad target only."),
     AlkalineMineralReference("fluorcalciopyrochlore", "Nb-Ta oxide", "pyrochlore-supergroup", note="Species-level call requires full supergroup nomenclature calculation."),
     AlkalineMineralReference("hydroxycalciopyrochlore", "Nb-Ta oxide", "pyrochlore-supergroup", note="OH cannot be resolved directly by routine EPMA."),
@@ -40,6 +47,10 @@ ALKALINE_MINERALS: tuple[AlkalineMineralReference, ...] = (
     AlkalineMineralReference("katoite", "garnet", "Ca-Al garnet / hydrogarnet-like", "Ca3Al2(OH)12", note="H/OH cannot be measured directly by routine EPMA."),
 
     # Zeolite and late hydrothermal framework minerals
+    AlkalineMineralReference("Na-dominant zeolite-like framework", "zeolite", "Na-dominant zeolite-like framework", note="Measured Na/Ca balance; no hydration or structural assignment."),
+    AlkalineMineralReference("Ca-dominant zeolite-like framework", "zeolite", "Ca-dominant zeolite-like framework", note="Measured Na/Ca balance; no hydration or structural assignment."),
+    AlkalineMineralReference("chabazite-Na", "zeolite", "Na-dominant zeolite-like framework"),
+    AlkalineMineralReference("chabazite-Ca", "zeolite", "Ca-dominant zeolite-like framework"),
     AlkalineMineralReference("natrolite", "zeolite", "Na-Ca zeolite-like framework", "Na2Al2Si3O10·2H2O", note="Hydration cannot be resolved by routine EPMA."),
     AlkalineMineralReference("mesolite", "zeolite", "Na-Ca zeolite-like framework", note="Natrolite-group chemistry; H2O not measured."),
     AlkalineMineralReference("scolecite", "zeolite", "Na-Ca zeolite-like framework", note="Natrolite-group chemistry; H2O not measured."),

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import RocksIsotopes from "../src/RocksIsotopes.jsx";
+import RocksIsotopeScatter, {verifiedIsotopeScatter} from "../src/RocksIsotopeScatter.jsx";
 
 afterEach(cleanup);
 const python=process.env.PETROLAB_TEST_PYTHON || (process.platform==="win32"?"python":"python3");
@@ -72,6 +73,19 @@ test("from exact Sr/Nd source cells through real NDJSON to aligned or explicitly
     expect(within(aligned).getByRole("button",{name:"0.70391"})).toBeTruthy();
     expect(within(aligned).getByRole("button",{name:"-2.5"})).toBeTruthy();
     expect(invoke.mock.calls.at(-1)[1].confirmations).toHaveLength(2);
+    const scatter=within(aligned).getByRole("region",{name:"Диаграмма изотопных пар"});
+    const mark=within(scatter).getByRole("button",{name:/X 0.70391, Y -2.5/});
+    expect(mark.getAttribute("data-groups")).toBe("B");
+    expect(mark.getAttribute("transform")).toBe("translate(388.5 142)");
+    expect(within(scatter).getByText(/сохранение и экспорт диаграммы/)).toBeTruthy();
+    fireEvent.click(mark);
+    let review=within(scatter).getByRole("region",{name:"Исходные значения выбранных точек"});
+    expect(within(review).getByText("0.703910",{exact:true})).toBeTruthy();
+    fireEvent.click(within(scatter).getByRole("checkbox",{name:"Показать выборку B"}));
+    expect(within(scatter).queryByRole("button",{name:/X 0.70391, Y -2.5/})).toBeNull();
+    expect(within(aligned).getByRole("button",{name:"0.70391"})).toBeTruthy();
+    fireEvent.click(within(scatter).getByRole("checkbox",{name:"Показать выборку B"}));
+    expect(within(scatter).getByRole("button",{name:/X 0.70391, Y -2.5/})).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Возраст из источника/),{target:{value:"400"}});
     expect(screen.queryByRole("region",{name:"Результат проверки"})).toBeNull();
     expect(screen.getByRole("button",{name:"Проверить сопоставимость"}).disabled).toBe(true);
@@ -97,4 +111,45 @@ test("late results from a previous project never replace the new empty selection
   finish({result:{cells:[{measurement_id:"previous",field:"stale-old-field",raw_token:"99"}],excluded:[]}});
   await screen.findByText(/Выберите конкретные анализы/);
   expect(screen.queryByText("stale-old-field")).toBeNull();
+});
+
+// Synthetic-only contract test, independent of any user's data.
+function scatterFixture(values){
+  const axes={x:{field:"87Sr/86Sr(i)",unit:"ratio",method:"TIMS",measurement_set:null,basis:"reported_initial_ratio",age_ma:375,reference:"model A"},
+    y:{field:"εNd(t)",unit:"epsilon",method:"TIMS",measurement_set:null,basis:"reported_epsilon",age_ma:375,reference:"model B"}};
+  const cells=[],pairs=[];
+  values.forEach(([x,y],i)=>{const analysis_id=`analysis${i}`,sample_id=`sample${i}`,material_id=`powder${i}`;
+    pairs.push({analysis_id,sample_id,material_id,x,y,x_measurement_id:`x${i}`,y_measurement_id:`y${i}`});
+    for(const [k,value] of [["x",x],["y",y]]){const {basis,age_ma,reference,...axis}=axes[k];cells.push({...axis,analysis_id,sample_id,measurement_id:`${k}${i}`,value,raw_token:String(value),reason:null,
+      source_cell:`A${i}`,source_cell_provenance_id:`prov-${k}${i}`,source_fingerprint_sha256:"hash",source_name:"synthetic",review:{material_id,basis,age_ma,reference}});}});
+  return {protocol:"rocks.isotopes.compare_reported/1",status:"aligned",axes,cells,pairs,excluded:[],summary:{aligned_analyses:pairs.length}};
+}
+test("scatter never averages duplicate coordinates, retains signed zero, and filters without rescaling",()=>{
+  const result=scatterFixture([[.7,-2.5],[.7,-2.5],[.7000000000000001,0]]),groups={analysis0:"A",analysis1:"B",analysis2:"B"};
+  const data=verifiedIsotopeScatter(result,groups);
+  expect(data.records).toHaveLength(3);expect(data.coords).toHaveLength(2);expect(data.coords[0].records).toHaveLength(2);
+  expect(data.X.position(.7)).toBe(0);expect(data.X.position(.7000000000000001)).toBe(1);expect(data.Y.position(-2.5)).toBe(0);expect(data.Y.position(0)).toBe(1);
+  render(<RocksIsotopeScatter result={result} cohortLabels={groups} sampleLabels={{analysis0:"S0",analysis1:"S1"}} onInspect={vi.fn()}/>);
+  const chart=screen.getByRole("group",{name:"Изотопная диаграмма X–Y"});
+  const overlap=within(chart).getByRole("button",{name:/2 совпадающих анализов/});
+  expect(overlap.getAttribute("data-groups")).toBe("A,B");
+  fireEvent.keyDown(overlap,{key:"Enter"});
+  const review=screen.getByRole("region",{name:"Исходные значения выбранных точек"});
+  expect(within(review).getByText(/Выборка A · S0/)).toBeTruthy();expect(within(review).getByText(/Выборка B · S1/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox",{name:"Показать выборку B"}));
+  const single=within(chart).getByRole("button",{name:/X 0.7, Y -2.5/});
+  expect(single.getAttribute("transform")).toBe(overlap.getAttribute("transform"));
+  expect(single.getAttribute("data-groups")).toBe("A");
+  expect(within(review).queryByText(/Выборка B · S1/)).toBeNull();
+});
+test("reject chart if any pair conflicts with exact service evidence; do not partly render",()=>{
+  const result=scatterFixture([[.7,-2.5],[.71,0]]);
+  expect(verifiedIsotopeScatter(result)).not.toBeNull();
+  for(const changed of [{...result,pairs:[result.pairs[0],{...result.pairs[1],y:2}]},
+    {...result,cells:result.cells.map((c,i)=>i===1?{...c,review:{...c.review,age_ma:400}}:c)},
+    {...result,cells:result.cells.map((c,i)=>i===1?{...c,source_cell_provenance_id:null}:c)},
+    {...result,excluded:[{analysis_id:'analysis0'}]}])expect(verifiedIsotopeScatter(changed)).toBeNull();
+  const extreme=scatterFixture([[.7,-Number.MAX_VALUE],[.7,Number.MAX_VALUE]]);
+  const data=verifiedIsotopeScatter(extreme);expect(data.Y.position(-Number.MAX_VALUE)).toBe(0);expect(data.Y.position(Number.MAX_VALUE)).toBe(1);
+  expect(data.X.position(.7)).toBe(.5);expect(data.X.ticks).toEqual([{at:.5,label:"0.7"}]);
 });

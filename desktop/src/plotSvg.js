@@ -29,7 +29,7 @@ export function plotSvgPreview(svg, panelIndex) {
   return { labels, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}` };
 }
 
-export function buildPlotSvg(canvases, { showLabel = true, alphabet, uppercase, labelPosition, legend } = {}) {
+export function buildPlotSvg(canvases, { showLabel = true, alphabet, uppercase, labelPosition, legend, referenceNotes = [] } = {}) {
   const { width, height } = PLOT_SIZE;
   const columns = Math.min(canvases.length, 2);
   const rows = Math.ceil(canvases.length / columns);
@@ -40,7 +40,12 @@ export function buildPlotSvg(canvases, { showLabel = true, alphabet, uppercase, 
     return element;
   };
   const legendHeight = legend ? 38 + legend.entries.length * 16 + (legend.histogramNote ? 18 : 0) : 0;
-  const totalHeight = rows * height + legendHeight;
+  const referenceLines = referenceNotes.flatMap(({ panelIndex, lines }) => [
+    `Панель ${plotPanelLabel(panelIndex, alphabet, uppercase)} · литературный слой`,
+    ...lines.flatMap(line => Array.from({length: Math.ceil(line.length / (columns * 60))}, (_, index) => line.slice(index * columns * 60, (index + 1) * columns * 60))),
+  ]);
+  const referenceHeight = referenceLines.length ? 18 + referenceLines.length * 14 : 0;
+  const totalHeight = rows * height + legendHeight + referenceHeight;
   const root = create("svg", {
     width: columns * width, height: totalHeight, viewBox: `0 0 ${columns * width} ${totalHeight}`,
   });
@@ -56,12 +61,15 @@ export function buildPlotSvg(canvases, { showLabel = true, alphabet, uppercase, 
       letter.textContent = label;
       group.append(letter);
     }
-    for (const source of svg.querySelectorAll("path.plot-frame, path.plot-series, line, text, circle.plot-point, rect.plot-point, polygon.plot-point, .plot-field")) {
+    for (const source of svg.querySelectorAll("path.plot-frame, path.plot-series, line, text, circle.plot-point, rect.plot-point, polygon.plot-point, .plot-field, polygon.reference-point, path.reference-series")) {
       const element = create(source.localName);
       for (const name of COPY_ATTRIBUTES) {
         if (source.hasAttribute(name)) element.setAttribute(name, source.getAttribute(name));
       }
-      if (source.localName === "path" && !source.classList.contains("plot-field")) {
+      if (source.classList.contains("reference-point") || source.classList.contains("reference-series")) {
+        element.setAttribute("id", `${label}-${source.id}`);
+        element.setAttribute("fill", "none");
+      } else if (source.localName === "path" && !source.classList.contains("plot-field")) {
         element.setAttribute("fill", "none");
         if (source.classList.contains("plot-frame")) element.setAttribute("stroke", "#76897b");
       } else if (source.localName === "line") {
@@ -97,6 +105,14 @@ export function buildPlotSvg(canvases, { showLabel = true, alphabet, uppercase, 
       addText(28,y+9,label + " · " + entry.count);
     });
     if (legend.histogramNote) addText(12,30 + legend.entries.length * 16 + 9,"Гистограммы окрашены по источникам.");
+    root.append(group);
+  }
+  if (referenceLines.length) {
+    const group = create("g", {id:"reference-legend", transform:`translate(0 ${rows * height + legendHeight})`});
+    referenceLines.forEach((value,index) => {
+      const line = create("text", {x:12,y:14 + index * 14,fill:"#31473a","font-size":10,"font-family":"Arial"});
+      line.textContent = value; group.append(line);
+    });
     root.append(group);
   }
   return new XMLSerializer().serializeToString(root);

@@ -1,3 +1,4 @@
+import { referencePreferences, referencePresetPreferences } from "./referencePreferences.js";
 // Local presentation preferences, never a scientific workspace snapshot.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SCREENS = new Set(["Обзор","Анализы","Образцы"]);
@@ -18,7 +19,7 @@ export function sanitizeSession(value) {
     samples:{tab:TABS.has(samples.tab)?samples.tab:"Обзор"},
     plot:{mode:["replace","union","subtract"].includes(plot.mode)?plot.mode:"union",
       shape:["rectangle","lasso"].includes(plot.shape)?plot.shape:"rectangle",
-      selectionExpanded:plot.selectionExpanded===true}
+      selectionExpanded:plot.selectionExpanded===true, referenceConfig:referencePreferences(plot.referenceConfig),referencePresets:referencePresetPreferences(plot.referencePresets)}
   };
 }
 export function readSession(storage,key) {

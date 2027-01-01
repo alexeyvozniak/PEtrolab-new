@@ -140,6 +140,78 @@ class RockNormalizationTests(unittest.TestCase):
         self.assertAlmostEqual(total_mode["measured_sum_wt_pct"]-two_mode["measured_sum_wt_pct"],1.)
         self.assertEqual(two_mode["other_iron_measurements_not_in_sum"],["FeOt/wt.%"])
 
+    def test_legacy_total_iron_source_header_blocks_split_closure(self):
+        separate={**M,"iron_basis":"as_reported_separate_FeO_Fe2O3"}
+        fields,_,_=_parameters(C,separate)
+        real_split=major_rows()[:-1]+[measurement(f,v,"wt.%",M,reported_fe_form=f,
+                    fe_handling="strictly_as_reported_no_conversion",source_column_name=f+" [wt.%]")
+                    for f,v in [("FeO",3),("Fe2O3",4)]]
+        positive=_major(real_split,fields,separate)
+        self.assertEqual(positive["exclusions"],[])
+        self.assertAlmostEqual(sum(v["closed_pct"] for v in positive["values"]),100.)
+        for i,header in [(-2,"FeO* (wt.%)"),(-1,"Fe2O3(T) (wt.%)"),(-2,"FeO(t) (wt.%)")]:
+            dirty=[dict(r) for r in real_split]
+            dirty[i]["source_column_name"]=header
+            before=json.dumps(dirty,sort_keys=True)
+            result=_major(dirty,fields,separate)
+            field=dirty[i]["canonical_field"]
+            self.assertIn(field+":original_header_iron_mismatch",result["exclusions"])
+            self.assertTrue(all(v["closed_pct"] is None for v in result["values"]))
+            evidence=next(v for v in result["values"] if v["field"]==field)["iron_source_evidence"]
+            self.assertEqual(evidence["source_header"],header)
+            self.assertEqual(evidence["stored_form"],field)
+            self.assertEqual(json.dumps(dirty,sort_keys=True),before)
+        # Correct total-iron label for total basis remains valid, no guessed split.
+        rows=major_rows(); rows[-1]["source_column_name"]="FeO* (wt.%)"
+        fields,_,_=_parameters(C,M)
+        self.assertFalse(_major(rows,fields,M)["exclusions"])
+
+    def test_legacy_iron_header_real_project_normalization_review_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); db=root/"rock.sqlite"; src=root/"synthetic.csv"
+            fields=OX[:-1]+["FeO","Fe2O3"]
+            src.write_text("Analysis,"+",".join(f"{f} [wt.%]" for f in fields)+"\nA,"+
+                           ",".join(map(str,OX_VAL[:-1]+[3,4]))+"\n",encoding="utf-8")
+            recipe=suggest_import_recipe(src)["recipe"]
+            for field in recipe["sections"][0]["mappings"]:
+                if field["target_role"]=="measurement":
+                    field.update(method=M["method"],measurement_set=M["measurement_set"])
+            recipe["semantic_fingerprint"]=semantic_fingerprint(recipe)
+            plan=create_import_plan(inspect_source(src),recipe)["planned_records"]
+            recipe["global_decisions"]["sample_assignments"]={plan[0]["preview_id"]:{
+                "sample_id":str(uuid4()),"sample_name":"Synthetic control","mode":"new",
+                "decided_at":"2027-01-01T00:00:00Z"}}
+            recipe["semantic_fingerprint"]=semantic_fingerprint(recipe)
+            apply_import_plan(db,src,recipe)
+            with closing(open_project(db)) as conn,conn:
+                row=conn.execute("SELECT * FROM rock_active_analysis").fetchone()
+                aid=row["analysis_id"]
+                conn.execute("INSERT INTO analysis_domain_revision VALUES (?,1,'whole-rock','Tester','known test','now')",(aid,))
+                cohort={**C,**{k:row[k] for k in ("source_id","sheet_name","block_id")}}
+            opts={**M,"iron_basis":"as_reported_separate_FeO_Fe2O3"}
+            request={"kind":"analysis_snapshot","analysis_ids":[aid]}
+            def review():
+                before=(db.read_bytes(),src.read_bytes())
+                out=review_rock_normalization(db,request,cohort,opts)
+                self.assertEqual((db.read_bytes(),src.read_bytes()),before)
+                return out
+            good=review()
+            self.assertEqual(good["counts"]["calculated_analyses"],1)
+            self.assertEqual(good["method"]["version"],"1.0.2")
+            self.assertAlmostEqual(good["results"][0]["measured_sum_wt_pct"],91.)
+            # A disposable synthetic database mimics the historical parser's
+            # wrong canonical field. This is NOT a user project or data repair.
+            with closing(open_project(db)) as conn,conn:
+                conn.execute("UPDATE measurement SET source_column_name='FeO* (wt.%)' WHERE canonical_field='FeO'")
+            bad=review()
+            self.assertEqual(bad["counts"]["calculated_analyses"],0)
+            self.assertIn("FeO:original_header_iron_mismatch",bad["results"][0]["exclusions"])
+            self.assertTrue(all(v["closed_pct"] is None for v in bad["results"][0]["values"]))
+            stored=next(m for m in bad["input"]["analysis_audit"][0]["source_measurements"] if m["canonical_field"]=="FeO")
+            self.assertEqual(stored["source_column_name"],"FeO* (wt.%)")
+            self.assertEqual(stored["reported_fe_form"],"FeO")
+            self.assertEqual(stored["raw_token"],"3")
+
     def test_invalid_reference_scope_and_missing_explicit_iron(self):
         for opts in ({**T,"fields":["Ce","La"]},{**T,"reference_id":None},{**T,"reference_id":"absent"},
                      {**T,"fields":["La","La"]},{**M,"iron_basis":"all_iron"},{**M,"method":"unknown"}):

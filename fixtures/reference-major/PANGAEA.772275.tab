@@ -1,0 +1,32 @@
+/* DATA DESCRIPTION:
+Citation:	Parkinson, Ian J; Pearce, Julian A (1998): (Table A6) Geochemistry of phlogopite of ODP Leg 125 peridotites [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.772275, 
+	In supplement to: Parkinson, IJ; Pearce, JA (1998): Peridotites from the Izu-Bonin-Mariana forearc (ODP Leg 125): Evidence for mantle melting and melt-mantle interaction in a supra-subduction zone setting. Journal of Petrology, 39(9), 1577-1618, https://doi.org/10.1093/petroj/39.9.1577
+Project(s):	Ocean Drilling Program (ODP) (URI: https://www-odp.tamu.edu:443/)
+Coverage:	LATITUDE: 19.512500 * LONGITUDE: 146.696000
+	DATE/TIME START: 1989-02-28T10:00:00 * DATE/TIME END: 1989-03-04T03:00:00
+	MINIMUM ELEVATION: -3958.0 m * MAXIMUM ELEVATION: -3958.0 m
+Event(s):	125-779A * LATITUDE: 19.512500 * LONGITUDE: 146.696000 * DATE/TIME START: 1989-02-28T10:00:00 * DATE/TIME END: 1989-03-04T03:00:00 * ELEVATION: -3958.0 m * PENETRATION: 317.2 m * RECOVERY: 73.24 m * LOCATION: North Pacific Ocean * CAMPAIGN: Leg125 * BASIS: Joides Resolution (URI: https://www-odp.tamu.edu:443/resolutn.html) * METHOD/DEVICE: Drilling/drill rig (DRILL) * COMMENT: 37 cores; 317.2 m cored; 0 m drilled; 23.1 % recovery
+Parameter(s):	Sample code/label (Sample label) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061) * METHOD/DEVICE: DSDP/ODP/IODP sample designation (URI: hdl:10013/epic.27914.d001)
+	Rock type (Rock) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Sample comment (Sample comment) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Silicon dioxide [%] (SiO2) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Titanium dioxide [%] (TiO2) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Aluminium oxide [%] (Al2O3) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Chromium(III) oxide [%] (Cr2O3) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Iron oxide, FeO [%] (FeO) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061) * COMMENT: total Fe as FeO
+	Manganese oxide [%] (MnO) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Magnesium oxide [%] (MgO) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Calcium oxide [%] (CaO) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Sodium oxide [%] (Na2O) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Potassium oxide [%] (K2O) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Elements, total [%] (Total) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+	Magnesium number (Mg#) * PI: Parkinson, Ian J (https://orcid.org/0000-0001-6380-7061)
+License:	Creative Commons Attribution 3.0 Unported (CC-BY-3.0) (URI: https://creativecommons.org/licenses/by/3.0/)
+Size:	75 data points
+*/
+Sample label	Rock	Sample comment	SiO2 [%]	TiO2 [%]	Al2O3 [%]	Cr2O3 [%]	FeO [%]	MnO [%]	MgO [%]	CaO [%]	Na2O [%]	K2O [%]	Total [%]	Mg#
+125-779A-11R-1,94-96	Dunite	1-A	39.60	<0.08	15.78	1.64	2.45	<0.10	24.30	<0.07	0.59	8.99	93.37	0.946
+125-779A-11R-1,94-96	Dunite	1-B	39.69	<0.08	15.49	1.69	2.32	<0.10	24.18	<0.07	0.57	9.08	93.02	0.949
+125-779A-11R-1,94-96	Dunite	2-A	39.34	<0.08	15.82	1.26	2.21	<0.10	24.54	<0.07	0.33	9.32	92.81	0.952
+125-779A-11R-1,94-96	Dunite	2-B	38.57	<0.08	15.60	1.50	2.36	<0.10	25.03	<0.07	0.22	8.82	92.10	0.950
+125-779A-11R-1,94-96	Dunite	2-C	38.99	0.08	15.79	1.45	2.58	<0.10	24.53	<0.07	0.52	8.87	92.80	0.944

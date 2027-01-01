@@ -23,7 +23,8 @@
         "xls",
         "xlsx",
         "csv",
-        "tsv"
+        "tsv",
+        "clipboard_tsv"
       ]
     },
     "ownership_mode": {
@@ -66,6 +67,16 @@
         },
         "duplicate_review": {
           "type": "object"
+        },
+        "clipboard_measurement_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["confirmed", "confirmation_fingerprint", "decided_at"],
+          "properties": {
+            "confirmed": {"const": true},
+            "confirmation_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "decided_at": {"type": "string", "format": "date-time"}
+          }
         },
         "semantic_annotations": {
           "type": "array",
@@ -229,7 +240,7 @@
           "type": "string"
         },
         "analysis_identity_policy": {
-          "const": "source_row"
+          "enum": ["source_row", "source_column"]
         },
         "unit_context": {
           "type": [

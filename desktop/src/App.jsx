@@ -5,6 +5,7 @@ import { AnalysisPhotos } from "./AnalysisPhotos";
 import { WorkspaceCheckpoints } from "./WorkspaceCheckpoints";
 import { tableMemoryFromView, plotMemoryFromLayout } from "./workspaceCheckpoint";
 import { sessionKey, readSession, writeSession, memoryFromSession } from "./sessionPreferences";
+import { referenceConfigFromLayout } from "./referencePreferences";
 import {
   CheckCircle,
   Columns,
@@ -39,20 +40,25 @@ import {
   getPublicationCatalog, pickPublicationFigure, pickPublicationExportPath, preparePublication, exportPublication, capturePublicationPlot,
   capturePublicationTable, capturePublicationMedia, previewPublicationFigure,
   getPlotCatalog, getPlotData, getPointPlotData, getZoningProfile, exportZoningProfile, recordPlotVisibility, undoPlotVisibility, getProjectPlotColors, saveProjectPlotColors, getSelectionSummary, getProjectPlotPresets, saveProjectPlotPresets,
-  listPlotSpecifications, openPlotSpecification, savePlotSpecification, pickPlotExportPath, exportPlot,
+  listPlotSpecifications, openPlotSpecification, reviewPlotReferenceSpecification, savePlotSpecification, pickPlotExportPath, exportPlot,
+  listReferenceDatasets, installReferenceDataset, projectReferenceData, projectReferenceDensity, queryReferenceDensityRows, exportReferenceDensity, exportReferenceData, openExternalUrl, pickReferenceBundle, previewReferenceBundle, installReferenceBundle, getReferenceFacets, getReferenceAxisQuality, getReferenceCoverage, queryReferenceRecords,
   isPetrolabDesktop,
   listProjectAnalyses,
   listProjectMineralIdentifications,
   pickImportFile, saveTourExample,
   retractLastImport,
-  stageImportFile,
+  stageImportFile, stageClipboardImport,
 } from "./desktopApi";
 import { ImportWorkspace } from "./ImportWorkspace";
+import { ClipboardPasteDialog } from "./ClipboardPasteDialog";
 import { AnalysesWorkspace } from "./AnalysesWorkspace";
 import { ProjectOverview, ProjectSearch } from "./ProjectNavigation";
 import { FirstRunTour, moveTourAfter } from "./FirstRunTour";
 import { TOUR_CHAPTERS } from "./firstRunTourContent";
 import { PlotWorkspace } from "./PlotWorkspace";
+import { ReferenceLibraryWorkspace } from "./ReferenceLibraryWorkspace";
+import { referenceErrorMessage } from "./ReferenceOverlay";
+import { referencePreferences } from "./referencePreferences";
 import { PointPlotWorkspace } from "./PointPlotWorkspace";
 import { RocksWorkspace } from "./RocksWorkspace";
 import RocksNormalization from "./RocksNormalization";
@@ -72,7 +78,7 @@ const navigation = [
   [Database, "Анализы", true],
   [Columns, "Образцы", true],
   [Database, "Породы", true],
-  [Columns, "Минералы", false],
+  [Columns, "Минералы", true],
   [Columns, "Связи", true],
   [File, "Изображения", true],
   [Columns, "Построение", true],
@@ -88,6 +94,20 @@ function unwrap(response, { includeDetails = true } = {}) {
   }
   return response.result;
 }
+
+const REFERENCE_API = { list: async () => unwrap(await listReferenceDatasets()),
+  install: async path => unwrap(await installReferenceDataset(path)), pick: () => pickMediaFolder(),
+  project: async payload => { const response=await projectReferenceData(payload);if(response?.error){
+    if(Array.isArray(response.error.details?.axes)){const error=new Error(referenceErrorMessage(response.error));error.code=response.error.code;error.details=response.error.details;throw error;}
+    try{return unwrap(response);}catch(error){error.code=response.error.code;error.details=response.error.details;throw error;}
+  }return unwrap(response); },
+  density:async payload=>unwrap(await projectReferenceDensity(payload)), densityRows:async payload=>unwrap(await queryReferenceDensityRows(payload)),
+  densityExport:async payload=>{const output_path=await pickPlotExportPath("PetroLab-reference-density.json");return output_path?unwrap(await exportReferenceDensity({...payload,output_path})):null;}, open: url => openExternalUrl(url),
+  pickBundle: folder => pickReferenceBundle(folder), previewBundle:async path=>unwrap(await previewReferenceBundle(path)),
+  installBundle:async (path,hash)=>unwrap(await installReferenceBundle(path,hash)), facets:async payload=>unwrap(await getReferenceFacets(payload)), axisQuality:async payload=>unwrap(await getReferenceAxisQuality(payload)),
+  coverage:async payload=>unwrap(await getReferenceCoverage(payload)), query:async payload=>unwrap(await queryReferenceRecords(payload)),
+  export: async payload => { const output_path = await pickPlotExportPath("PetroLab-reference-provenance.json");
+    return output_path ? unwrap(await exportReferenceData({...payload,output_path})) : null; } };
 
 async function previewFigureFile(path, sha256) {
   return unwrap(await previewPublicationFigure(path, sha256));
@@ -246,6 +266,7 @@ export function App() {
   const [blockDraftDirty, setBlockDraftDirty] = useState(false);
   const [mappingDraftDirty, setMappingDraftDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [clipboardPasteOpen, setClipboardPasteOpen] = useState(false);
   const [activity, setActivity] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -447,6 +468,41 @@ export function App() {
     }
   };
 
+  const startClipboardImport = () => {
+    if (!canImport || busy || blockDraftDirty || mappingDraftDirty) return;
+    setScreen("Импорт");
+    setClipboardPasteOpen(true);
+  };
+
+  const chooseClipboard = async (text) => {
+    if (!canImport || busy || blockDraftDirty || mappingDraftDirty) return;
+    setBusy(true);
+    setActivity("Сохраняю отображаемые значения как локальную копию…");
+    setError("");
+    setSuccess("");
+    let newlyStaged = "";
+    let accepted = false;
+    try {
+      const selected = await stageClipboardImport(text);
+      newlyStaged = selected.local_path;
+      const sources = [{ staged_path: newlyStaged, original_display_path: selected.original_path }];
+      const result = unwrap(await (workspace
+        ? addWorkspaceSources(workspace.workspace_id, workspace.draft_revision, sources)
+        : createImportWorkspace(sources, databasePath)));
+      accepted = true;
+      setClipboardPasteOpen(false);
+      await receiveWorkspace(result);
+      setScreen("Импорт");
+    } catch (caught) {
+      if (newlyStaged && !accepted) clearImportStaging(newlyStaged).catch(() => {});
+      if (!accepted) throw caught;
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setActivity("");
+      setBusy(false);
+    }
+  };
+
   const decide = async (decision, sourceId = workspace?.active_source_id, bulk = false) => {
     if (busy || !workspace) return;
     setBusy(true);
@@ -557,7 +613,7 @@ export function App() {
   };
 
   const goTo = (label, enabled) => {
-    if (!enabled || blockedNavigation) return;
+    if (!enabled || (label === "Минералы" ? referenceNavigationBlocked : blockedNavigation)) return;
     setError("");
     if (label === "Построение") {
       if (pointPlot || viewMemory.plot.opened) setScreen("Построение");
@@ -690,9 +746,10 @@ export function App() {
     setScreen({overview:"Обзор",analyses:"Анализы",plotting:"Построение"}[state.active_surface]);
     setSuccess("Рабочее состояние «"+state.name+"» восстановлено.");
   };
-  const restorePlotLayout = async (id) => {
-    const layout = unwrap(await openPlotSpecification(databasePath, id));
+  const restorePlotLayout = async (id, reviewedDraft = null) => {
+    const layout = reviewedDraft || unwrap(await openPlotSpecification(databasePath, id));
     const grouped = layout.input.kind === "analytical_point_snapshot";
+    if (!grouped) referenceConfigFromLayout(layout); // Validate before applying saved input/visibility state.
     if (!grouped && pointPlot) {
       Object.assign(viewMemory.plot, plotMemoryFromLayout(layout, await loadColorScheme()));
     }
@@ -902,9 +959,11 @@ export function App() {
   };
 
   const blockedNavigation = busy || projectUnavailable || blockDraftDirty || mappingDraftDirty;
+  const referenceNavigationBlocked=busy||blockDraftDirty||mappingDraftDirty;
   const paletteCommands = [
-    ...navigation.filter(([, , enabled]) => enabled).map(([, label]) => ({ label: "Открыть: " + label, disabled: blockedNavigation, run: () => goTo(label, true) })),
+    ...navigation.filter(([, , enabled]) => enabled).map(([, label]) => ({ label: "Открыть: " + label, disabled: label==="Минералы"?referenceNavigationBlocked:blockedNavigation, run: () => goTo(label, true) })),
     { label: "Добавить данные / импорт Excel", disabled: blockedNavigation || !canImport, run: startNewImport },
+    { label: "Вставить таблицу из Excel", disabled: blockedNavigation || !canImport, run: startClipboardImport },
     { label: "Построить диаграммы из отбора", disabled: blockedNavigation || !databasePath || !selectedAnalysisIds.length, run: () => openPlots() },
     { label: "Снять отбор", disabled: blockedNavigation || !selectedAnalysisIds.length, run: () => setSelectedAnalysisIds([]) },
     { label: "Обучение: тур по PetroLab", run: startTour },
@@ -927,7 +986,7 @@ export function App() {
               className={`${screen === label ? "nav-item active" : "nav-item"}${enabled ? "" : " disabled"}`}
               key={label}
               data-tour-screen={label}
-              disabled={!enabled || blockedNavigation}
+              disabled={!enabled || (label==="Минералы"?referenceNavigationBlocked:blockedNavigation)}
               onClick={() => {menu.current?.close(); goTo(label, enabled);}}
               title={enabled ? label : "Экран ещё не подключён в этой alpha-сборке"}
             >
@@ -977,7 +1036,7 @@ export function App() {
           archiveCommand={desktopRuntimeAvailable && databasePath ? async (action, payload) =>
             unwrap(await invokePetrolab("project.archive." + action, { ...payload, project_database_path: databasePath })) : null}
           onSaveTask={async (task) => unwrap(await saveProjectWorkPlanTask(databasePath, task))}
-          selectionCount={selectedAnalysisIds.length} busy={busy} canImport={canImport} onImport={startNewImport} projectOpenError={projectOpenError}
+          selectionCount={selectedAnalysisIds.length} busy={busy} canImport={canImport} onImport={startNewImport} onClipboardImport={startClipboardImport} projectOpenError={projectOpenError}
           onOpenProject={openExistingProject} onResume={() => setScreen("Импорт")} onSource={openSearchSource} onGroup={openOverviewGroup} />}
         {screen === "Поиск" && <ProjectSearch seed={searchSeed} queryProject={queryProject} onOpenAnalysis={openSearchAnalysis}
           publicationCommand={databasePath && (async (command, payload) => unwrap(await invokePetrolab(command,
@@ -994,8 +1053,11 @@ export function App() {
           onBeginPointLink={beginSearchPointLink}
           onPlot={openPlots}
           onAddSelection={(ids) => setSelectedAnalysisIds((current) => [...new Set([...current, ...ids])])} />}
+        {screen === "Минералы" && <ReferenceLibraryWorkspace api={REFERENCE_API} canCompare={Boolean(databasePath)&&!busy}
+          onCompare={selection=>{if(!databasePath||busy)return;viewMemory.plot.referenceConfig={...referencePreferences(selection),enabled:false};
+            setPointPlot(null);if(viewMemory.plot.opened)setScreen("Построение");else openPlots();}}/>}
         {screen === "Породы" && <RocksWorkspace key={databasePath || "no-project"} projectDatabasePath={databasePath}
-          session={rocksSession} Normalization={RocksNormalization} Isotopes={RocksIsotopes} onOpenSample={openSearchSample}
+          session={rocksSession} referenceApi={REFERENCE_API} onOpenReferenceLibrary={()=>goTo("Минералы",true)} hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds} Normalization={RocksNormalization} Isotopes={RocksIsotopes} onOpenSample={openSearchSample}
           onOpenHarker={(ids,axes)=>{
             if (busy || !databasePath || !ids.length) return;
             openPlots(ids);
@@ -1102,10 +1164,10 @@ export function App() {
           openLayout={restorePlotLayout} loadLayouts={loadPlotLayouts} onExport={savePlotFigure} onAddPublication={addPlotPublication}
           hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds}
           selectedIds={selectedAnalysisIds} setSelectedIds={setSelectedAnalysisIds} onBack={() => setScreen("Связи")} />}
-        {screen === "Построение" && !pointPlot && <PlotWorkspace loadPhotos={loadPhotoPlotLinks} previewPhoto={previewPhotoPlot} loadProfile={loadZoningProfile} exportProfile={saveZoningFigure} key={checkpointEpoch} viewMemory={viewMemory.plot} loadCatalog={loadPlotCatalog} loadData={loadPlotData} inputIds={plotInputIds}
+        {screen === "Построение" && !pointPlot && <PlotWorkspace referenceApi={REFERENCE_API} onOpenReferenceLibrary={()=>goTo("Минералы",true)} loadPhotos={loadPhotoPlotLinks} previewPhoto={previewPhotoPlot} loadProfile={loadZoningProfile} exportProfile={saveZoningFigure} key={checkpointEpoch} viewMemory={viewMemory.plot} loadCatalog={loadPlotCatalog} loadData={loadPlotData} inputIds={plotInputIds}
           loadSelection={loadPlotSelection} loadAnalysis={loadPlotAnalysis} loadColorScheme={loadColorScheme} saveColorScheme={saveColorScheme} loadPresets={loadPresets} savePresets={savePresets} onSummary={openSummary}
           loadLayouts={loadPlotLayouts} saveLayout={async (layout) => unwrap(await savePlotSpecification(databasePath, layout))}
-          openLayout={restorePlotLayout} onExport={savePlotFigure}
+          openLayout={restorePlotLayout} reviewLayout={async id=>unwrap(await reviewPlotReferenceSpecification(databasePath,id))} onExport={savePlotFigure}
           onAddPublication={addPlotPublication}
           selectedIds={selectedAnalysisIds} setSelectedIds={setSelectedAnalysisIds} onBack={() => setScreen("Анализы")}
           hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds} busy={busy}
@@ -1124,6 +1186,8 @@ export function App() {
                   {busy ? <SpinnerGap className="spin" size={20} /> : <FileArrowUp size={20} />}
                   {busy ? "Открываю файл…" : "Выбрать файл"}
                 </button>
+                <button className="outline-button large" onClick={startClipboardImport}
+                  disabled={busy || !canImport} title={importHint}>Вставить таблицу из Excel</button>
                 <small>Исходный файл не изменяется. Перед чтением PetroLab создаёт локальную временную копию.</small>
               </div>
             )}
@@ -1186,6 +1250,8 @@ export function App() {
                 onCommit={commitImport}
                 onCancel={cancelImport}
                 onChooseOther={chooseFile}
+                onChooseClipboard={startClipboardImport}
+                onReviewClipboard={(confirmation_fingerprint) => decide({ kind: "clipboard_measurement_review", confirmed: true, confirmation_fingerprint })}
               />
             )}
           </section>
@@ -1231,6 +1297,7 @@ export function App() {
           />
         )}
       </section>
+      {clipboardPasteOpen && <ClipboardPasteDialog pending={busy} submit={chooseClipboard} close={() => setClipboardPasteOpen(false)} />}
       {checkpointOpen && <WorkspaceCheckpoints load={loadCheckpoints} selection={selectedAnalysisIds}
         save={async(name,state)=>unwrap(await saveWorkspaceSnapshot(databasePath,name,state))} restore={restoreCheckpoint} close={()=>setCheckpointOpen(false)}/>}
       {photoAnalysisId&&<AnalysisPhotos key={photoAnalysisId} id={photoAnalysisId}

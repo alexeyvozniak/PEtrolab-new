@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .analyte_dictionary import REPORTED_INDICES, REPORTED_INDEX_UNITS
+from .analyte_dictionary import (REPORTED_INDICES, REPORTED_INDEX_UNITS, recognize_analyte,
+                                 ADDITIONAL_RAW_OXIDE_UNITS, exact_additional_oxide_header)
 from .import_preview import SourceInspection, create_import_plan, semantic_fingerprint, _unit_band, _method_band
 
 
@@ -128,6 +129,16 @@ def _mapping(column: int, header: str) -> tuple[dict[str, Any] | None, str | Non
     measurement = _unit_from_header(header)
     if measurement:
         field, unit = measurement
+        # The fast path must interpret exactly known total-iron aliases
+        # consistently with raw review, while retaining the source header.
+        canonical_iron = recognize_analyte(header)["canonical_field"]
+        if canonical_iron in {"FeO", "Fe2O3", "FeOt", "Fe2O3t"}:
+            field = canonical_iron
+        extra,explicit=exact_additional_oxide_header(header)
+        if extra is not None:
+            if unit not in ADDITIONAL_RAW_OXIDE_UNITS or explicit!=unit:
+                return None,"UNRECOGNIZED_CLEAN_FIELD"
+            field=extra
         field_token = _normalized(field)
         if field_token in REPORTED_INDEX_FIELDS:
             if unit not in REPORTED_INDEX_UNITS:
