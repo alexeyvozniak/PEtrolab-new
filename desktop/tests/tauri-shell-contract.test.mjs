@@ -382,5 +382,13 @@ test("isolated CI native reference/clipboard harness uses hosted-runner guard, a
  assert.match(native,/SendInput\(4,inputs,[\s\S]*sent!=4/);
  assert.match(native,/GetAncestor\(WindowFromPoint\(pt\),2\)!=expected[\s\S]*SendInput\(2,inputs/);
  assert.match(harness,/nativeAction\("PasteFocus"\)[\s\S]*window\.__qaPointer && document\.hasFocus\(\)[\s\S]*nativeAction\("PasteFixture"\)/);
+ const host=await readFile(new URL("../../scripts/qa_installer_ui.mjs",import.meta.url),"utf8");
+ assert.match(host,/nativeViewport = false/);
+ assert.match(host,/if \(!nativeViewport\) await command\("Emulation.setDeviceMetricsOverride"/);
+ const callbacks=harness.split("await withWindow(");
+ assert.equal(callbacks.length,3);
+ assert.match(callbacks[1],/nativePaste\(evaluate,_command,pid,pastePath\)[\s\S]*nativePaste\(evaluate,_command,pid,badPath\)[\s\S]*assert.deepEqual\(committedSnapshot\(\),baseline\)[\s\S]*nativeViewport:true/);
+ assert.doesNotMatch(callbacks[2],/nativePaste\(/);
+ assert.match(callbacks[2],/verifyBlocked\(evaluate,restored,literalText\),blockedIdentity[\s\S]*assert.deepEqual\(committedSnapshot\(\),baseline\)/);
  assert.doesNotMatch(harness,/new ClipboardEvent|navigator\.clipboard\.read/);
 });

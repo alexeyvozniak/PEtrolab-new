@@ -103,7 +103,7 @@ function connect(socket) {
   });
 }
 
-async function withWindow(check, { projectPath = database, editConfirmations = null } = {}) {
+async function withWindow(check, { projectPath = database, editConfirmations = null, nativeViewport = false } = {}) {
   const port = await debuggingPort();
   const profile = await mkdtemp(join(workspace, "webview-"));
   const child = spawn(executable, [], {
@@ -163,7 +163,8 @@ async function withWindow(check, { projectPath = database, editConfirmations = n
       await writeFile(join(evidence, `${name}.png`), Buffer.from(data, "base64"));
     };
     await command("Page.enable");
-    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    // Real UIA click coordinates must follow the actual desktop, not a screenshot viewport.
+    if (!nativeViewport) await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     const result = await check(evaluate, screenshot, command, child.pid);
     const close = `$app = Get-Process -Id ${child.pid} -ErrorAction Stop; if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { exit 1 }`;
     execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", close], { windowsHide: true, timeout: 18000 });

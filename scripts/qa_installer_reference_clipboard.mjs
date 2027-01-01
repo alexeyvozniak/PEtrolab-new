@@ -15,7 +15,8 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
   const helper=fileURLToPath(new URL("./qa_native_import.ps1",import.meta.url));
   const pastePath=join(root,"displayed-excel-fixture.tsv");
   const displayed="Analysis\tSiO2 (wt.%)\tF (wt.%)\r\nClip-A\t40,25\t<0,1\r\nClip-B\t0\t\r\n";
-  await writeFile(pastePath,displayed,"utf8");const badPath=join(root,"formula-fixture.tsv");await writeFile(badPath,"Analysis\tSiO2 (wt.%)\tF (wt.%)\r\nBlocked\t=1+2\t4\r\n","utf8");
+  const formula="Analysis\tSiO2 (wt.%)\tF (wt.%)\r\nBlocked\t=1+2\t4\r\n";
+  await writeFile(pastePath,displayed,"utf8");const badPath=join(root,"formula-fixture.tsv");await writeFile(badPath,formula,"utf8");
   const previous=process.env.PETROLAB_REFERENCE_LIBRARY_DIR;process.env.PETROLAB_REFERENCE_LIBRARY_DIR=library;
   const global=(command,payload={})=>serviceRequest(command,{project_database_path:undefined,...payload});const local=(command,payload={})=>serviceRequest(command,{project_database_path:projectPath,...payload});
   const nativePaste = async (evaluate, command, pid, file) => {
@@ -47,7 +48,28 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
       throw new Error(error.message+"; "+last+"; "+JSON.stringify(state));
     }
   };
-  let sourceSha256;
+  const committedSnapshot=()=>({
+    rows:local("project.analyses.list").analyses,
+    batches:local("project.overview").recent_imports,
+  });
+  const blockedDraft=()=>{
+    const draft=local("import.workspace.restore").workspace;
+    return draft?.session.readiness.blocking_reason_codes.includes("CLIPBOARD_LITERAL_FORMULA") ? draft : false;
+  };
+  const verifyBlocked=async(evaluate,draft,rawText)=>{
+    assert.equal(draft.session.readiness.ready_to_commit,false);
+    assert.equal(draft.session.sources.length,1);
+    const source=draft.session.sources[0];
+    assert.equal(source.source_kind,"clipboard_tsv");
+    assert.ok(source.staged_path.endsWith(".cliptsv"));
+    const bytes=await readFile(source.staged_path);
+    assert.deepEqual(bytes,Buffer.from(rawText,"utf8"));
+    assert.equal(source.sha256,checksum(bytes));
+    await until("literal formula cannot be committed in the UI",()=>evaluate(()=>
+      document.querySelector('.import-workspace-footer button[data-tour-target="review"]')?.disabled===true));
+    return {workspaceId:draft.session.workspace_id,sourceId:source.source_id,sha256:source.sha256};
+  };
+  let sourceSha256,baseline,literalText,blockedIdentity;
   try {
     assert.equal(global("reference.list").datasets.length,0,"QA library must be private and empty");
     // Tauri deliberately refuses a nonexistent explicit project path. Provision this
@@ -77,14 +99,39 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
       assert.equal(local("project.analyses.list").total,0);const draft=local("import.workspace.restore").workspace;assert.equal(draft.session.sources[0].source_kind,"clipboard_tsv");assert.equal(draft.session.readiness.ready_to_commit,false);
       const staged=draft.session.sources[0].staged_path;assert.ok(staged.endsWith(".cliptsv"));const stagedBytes=await readFile(staged);assert.deepEqual(stagedBytes,Buffer.from(captured.text,"utf8"));sourceSha256=checksum(stagedBytes);assert.equal(draft.session.sources[0].sha256,sourceSha256);await screenshot("AT-clipboard-native-review");
       await click(evaluate,"Подтверждаю: выбранные поля — исходные измерения, не формулы");await click(evaluate,"Сохранить импорт в проект");await until("clipboard committed using packaged service",()=>evaluate(()=>["Clip-A","Clip-B"].every(id=>document.querySelector(`tbody input[aria-label="Выбрать ${id}"]`))));
-    },{projectPath});
-    const analyses=local("project.analyses.list").analyses;assert.equal(analyses.length,2);const first=analyses.find(r=>r.identity.Analysis==="Clip-A"),second=analyses.find(r=>r.identity.Analysis==="Clip-B");assert.equal(first.measurements.SiO2.raw_token,"40,25");assert.equal(first.measurements.F.raw_token,"<0,1");assert.equal(second.measurements.SiO2.numeric_value,0);assert.equal(local("import.workspace.restore").workspace,null);assert.equal(checksum(await readFile(fixture.zip)),fixture.sha256);
-    await withWindow(async(evaluate,screenshot,_command,pid)=>{
+      assert.equal(local("import.workspace.restore").workspace,null);
+      baseline=committedSnapshot();
+      assert.equal(baseline.batches.length,1);assert.equal(baseline.batches[0].analysis_count,2);
+      assert.equal(baseline.rows.length,2);
+      const first=baseline.rows.find(r=>r.identity.Analysis==="Clip-A"),second=baseline.rows.find(r=>r.identity.Analysis==="Clip-B");
+      assert.equal(first.measurements.SiO2.raw_token,"40,25");assert.equal(first.measurements.F.raw_token,"<0,1");
+      assert.equal(second.measurements.SiO2.numeric_value,0);assert.equal(second.measurements.F.value_status,"missing");
+      assert.equal(checksum(await readFile(fixture.zip)),fixture.sha256);
+
+      // Both OS pastes use the very same foreground native window. A fresh event
+      // observer, trusted physical click and guarded Ctrl+V are required each time.
+      await click(evaluate,"Импорт");await click(evaluate,"Вставить таблицу из Excel");
+      await until("second explicit paste dialog",()=>evaluate(()=>!!document.querySelector('.clipboard-import-dialog[open] textarea')));
+      const literal=await nativePaste(evaluate,_command,pid,badPath);
+      assert.equal(literal.trusted,true);literalText=literal.text;
+      assert.equal(literalText.replace(/\r\n/g,"\n"),formula.replace(/\r\n/g,"\n"));
+      await click(evaluate,"Добавить к проверке");
+      const blocked=await until("literal formula blocked in persisted review",blockedDraft);
+      blockedIdentity=await verifyBlocked(evaluate,blocked,literalText);
+      assert.deepEqual(committedSnapshot(),baseline);await screenshot("AT-clipboard-native-literal-blocked");
+    },{projectPath,nativeViewport:true});
+
+    // A genuinely new installed-app process/profile reopens the same database.
+    // No OS interaction is outsourced to this background/restarted window.
+    await withWindow(async(evaluate,screenshot)=>{
+      await until("restored clipboard review is visible",()=>evaluate(()=>
+        document.querySelector(".import-workspace") && document.body.textContent.includes("Черновик импорта восстановлен.")));
+      const restored=await until("blocked clipboard draft survives restart",blockedDraft);
+      assert.deepEqual(await verifyBlocked(evaluate,restored,literalText),blockedIdentity);
+      assert.deepEqual(committedSnapshot(),baseline);
+      await screenshot("AT-clipboard-native-literal-reopened");
       await click(evaluate,"Анализы");await until("clipboard data reopens",()=>evaluate(()=>["Clip-A","Clip-B"].every(id=>document.querySelector(`tbody input[aria-label="Выбрать ${id}"]`))));await screenshot("AT-clipboard-native-reopened");
-      await click(evaluate,"Импорт");await click(evaluate,"Вставить таблицу из Excel");await until("second explicit paste dialog",()=>evaluate(()=>!!document.querySelector('.clipboard-import-dialog[open] textarea')));
-      const literal=await nativePaste(evaluate,_command,pid,badPath);assert.ok(literal.text.includes("=1+2"));await click(evaluate,"Добавить к проверке");
-      const blocked=await until("literal formula blocked in persisted review",()=>{try{const draft=local("import.workspace.restore").workspace;return draft?.session.readiness.blocking_reason_codes.includes("CLIPBOARD_LITERAL_FORMULA")?draft:false;}catch{return false;}});assert.ok(blocked.session.readiness.blocking_reason_codes.includes("CLIPBOARD_LITERAL_FORMULA"));assert.equal(blocked.session.readiness.ready_to_commit,false);assert.equal(local("project.analyses.list").total,2);await screenshot("AT-clipboard-native-literal-blocked");
-    },{projectPath});
-    return {nativeZipPicker:true,syntheticZipSha256:fixture.sha256,realTrustedWindowsPaste:true,sourceSha256,reviewRequired:true,literalFormulaBlocked:true,restarted:true,actualMicrosoftExcel:false};
+    },{projectPath,nativeViewport:true});
+    return {nativeZipPicker:true,syntheticZipSha256:fixture.sha256,realTrustedWindowsPaste:true,sourceSha256,reviewRequired:true,literalFormulaBlocked:true,literalSourceSha256:blockedIdentity.sha256,restarted:true,actualMicrosoftExcel:false};
   } finally {if(previous===undefined)delete process.env.PETROLAB_REFERENCE_LIBRARY_DIR;else process.env.PETROLAB_REFERENCE_LIBRARY_DIR=previous;}
 }
