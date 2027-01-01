@@ -1057,7 +1057,7 @@ export function App() {
           onCompare={selection=>{if(!databasePath||busy)return;viewMemory.plot.referenceConfig={...referencePreferences(selection),enabled:false};
             setPointPlot(null);if(viewMemory.plot.opened)setScreen("Построение");else openPlots();}}/>}
         {screen === "Породы" && <RocksWorkspace key={databasePath || "no-project"} projectDatabasePath={databasePath}
-          session={rocksSession} Normalization={RocksNormalization} Isotopes={RocksIsotopes} onOpenSample={openSearchSample}
+          session={rocksSession} referenceApi={REFERENCE_API} onOpenReferenceLibrary={()=>goTo("Минералы",true)} hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds} Normalization={RocksNormalization} Isotopes={RocksIsotopes} onOpenSample={openSearchSample}
           onOpenHarker={(ids,axes)=>{
             if (busy || !databasePath || !ids.length) return;
             openPlots(ids);

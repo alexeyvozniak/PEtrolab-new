@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invokePetrolab } from "./desktopApi";
 import "./rocksWorkspace.css";
 import PartitionCoefficientCalculator from "./PartitionCoefficientCalculator";
+import { RocksReferenceComparison } from "./RocksReferenceComparison";
 
 const VIEWS = { oxides: "Оксиды", trace: "Элементы и РЗЭ", isotope: "Изотопия" };
 const DOMAINS = { "whole-rock": "Валовая проба", mineral: "Минерал", other: "Другой материал", unknown: "Объект не подтверждён" };
@@ -166,9 +167,11 @@ function HarkerReview({rows,path,invoke,onClose,onOpen}) {
     {error&&<p role="alert">{error}</p>}<footer><button onClick={onClose}>Отмена</button><button className="primary-button" disabled={busy||report?.status!=="ready"} onClick={open}>Открыть диаграмму</button></footer>
     </section></Overlay>;
 }
-function RocksScreen({projectDatabasePath:path,invoke,Normalization,Isotopes,onOpenSample,onOpenHarker,session}){
+function RocksScreen({projectDatabasePath:path,invoke,Normalization,Isotopes,onOpenSample,onOpenHarker,session,referenceApi,onOpenReferenceLibrary,hiddenAnalysisIds,hiddenSourceIds}){
   const [kind,setKind]=useState(session?.kind||"oxides"),[mode,setMode]=useState(session?.mode||"raw"),[cohorts,setCohorts]=useState(()=>session?.cohorts||[[],[]]),[picker,setPicker]=useState(null),[inspected,inspect]=useState(null),[sample,setSample]=useState("");
-  const [harker,setHarker]=useState(false);
+  const [harker,setHarker]=useState(false),[published,setPublished]=useState(false);
+  const publishedSection=useRef(null);
+  useEffect(()=>{if(published)publishedSection.current?.scrollIntoView?.({block:"start"});},[published]);
   useEffect(()=>{if(session)Object.assign(session,{kind,mode,cohorts});},[session,kind,mode,cohorts]);
   const all=useMemo(()=>cohorts.flat(),[cohorts]),ids=useMemo(()=>all.map(r=>r.analysis_id),[all]);
   const cohortLabels=useMemo(()=>Object.fromEntries(cohorts.flatMap((rows,i)=>rows.map(r=>[r.analysis_id,i?"B":"A"]))),[cohorts]);
@@ -187,7 +190,8 @@ function RocksScreen({projectDatabasePath:path,invoke,Normalization,Isotopes,onO
         <div className="rk-seg"><button aria-pressed={mode==="raw"} onClick={()=>setMode("raw")}>Измерено</button><button aria-pressed={mode==="derived"} onClick={()=>setMode("derived")}>{kind==="oxides"?"К 100 %":"Нормирование РЗЭ / спайдер"}</button></div></div>
       {mode==="raw"?<ChemistryTable key={kind+scope} path={path} invoke={invoke} kind={kind} cohorts={cohorts} onInspect={inspect} onSpecimen={setSample}/>:
       ids.length?<Normalization key={kind+scope} projectDatabasePath={path} analysisIds={ids} analyses={all} cohortLabels={cohortLabels} kind={kind==="oxides"?"major_sum_100":"ree_pattern"} invoke={invoke}/>:<p className="rk-notice">Сначала укажите точные аналитические записи для пересчёта.</p>}
-    </section><aside className="rk-panel rk-tools"><h3>Действия с выборками</h3>{kind==="oxides"&&onOpenHarker&&<><h4>Диаграмма Харкера</h4><p>SiO₂ и второй оксид в одной строке, только измеренные значения.</p><button disabled={!ids.length} onClick={()=>setHarker(true)}>Выбрать оси Харкера</button></>}<h4>Нормирование</h4><p>Проверьте исходную базу, единицы и знаменатель. Измеренные значения останутся прежними.</p><button onClick={()=>setMode("derived")}>Открыть нормирование</button><h4>Изотопные системы</h4><p>Измеренные отношения и показатели на возраст t рассматриваются раздельно.</p><button onClick={()=>changeKind("isotope")}>Открыть изотопию</button></aside></div>}
+    </section><aside className="rk-panel rk-tools"><h3>Действия с выборками</h3>{kind==="oxides"&&onOpenHarker&&<><h4>Диаграмма Харкера</h4><p>SiO₂ и второй оксид в одной строке, только измеренные значения.</p><button disabled={!ids.length} onClick={()=>setHarker(true)}>Выбрать оси Харкера</button></>}{referenceApi&&<><h4>Опубликованные валовые составы</h4><p>Сравните свои выборки с измерениями из литературы: X–Y, РЗЭ и спайдер.</p><button aria-expanded={published} onClick={()=>setPublished(p=>!p)}>{published?"Скрыть сравнение":"Сравнить с публикациями"}</button></>}<h4>Нормирование</h4><p>Проверьте исходную базу, единицы и знаменатель. Измеренные значения останутся прежними.</p><button onClick={()=>setMode("derived")}>Открыть нормирование</button><h4>Изотопные системы</h4><p>Измеренные отношения и показатели на возраст t рассматриваются раздельно.</p><button onClick={()=>changeKind("isotope")}>Открыть изотопию</button></aside></div>}
+    {published&&referenceApi&&<div className="rk-panel" ref={publishedSection}><RocksReferenceComparison path={path} invoke={invoke} referenceApi={referenceApi} cohorts={cohorts} session={session} onOpenLibrary={onOpenReferenceLibrary} hiddenAnalysisIds={hiddenAnalysisIds} hiddenSourceIds={hiddenSourceIds}/></div>}
     {harker&&<HarkerReview path={path} invoke={invoke} rows={all} onClose={()=>setHarker(false)} onOpen={onOpenHarker}/>}
     {picker!==null&&<CohortPicker key={picker} side={picker?"B":"A"} selected={cohorts[picker]} other={cohorts[1-picker]} path={path} invoke={invoke} onClose={()=>setPicker(null)} onApply={rows=>{setCohorts(v=>v.map((s,i)=>i===picker?rows:s));setPicker(null);inspect(null);}}/>}
     {inspected&&<CellEvidence detail={inspected} onClose={()=>inspect(null)}/>}

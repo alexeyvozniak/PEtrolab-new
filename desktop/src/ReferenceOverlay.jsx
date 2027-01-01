@@ -140,7 +140,22 @@ export function ReferenceControl({ api, config, setConfig, onDatasets, disabled,
   const duplicateSelected=config.datasets.some(item=>{const data=(catalog||[]).find(d=>datasetKey(d)===datasetKey(item));return data&&conflictingSelectedVersion(data,config.datasets,catalog);});
   const changed = JSON.stringify(filters) !== JSON.stringify(config.filters);
   const lower=value=>String(value??"").toLocaleLowerCase("ru");
-  const filteredCatalog=(catalog||[]).filter(dataset=>!catalogSearch||lower(`${dataset.title} ${dataset.dataset_id} ${dataset.version}`).includes(lower(catalogSearch)));
+  const searchTerm=lower(catalogSearch.trim());
+  const filteredCatalog=(catalog||[]).filter(dataset=>!searchTerm||lower(`${dataset.title} ${dataset.dataset_id} ${dataset.version}`).includes(searchTerm));
+  const visibleIds=new Set(filteredCatalog.map(datasetKey));
+  const inSearch=compatible.filter(item=>visibleIds.has(datasetKey(item)));
+  // Intersect only after the backend's compatibility, whole-catalog duplicate and version checks.
+  // Never replace a hidden pin or silently truncate an over-limit union.
+  const append=inSearch.filter(item=>!config.datasets.some(held=>held.dataset_id===item.dataset_id)
+    &&!conflictingSelectedVersion((catalog||[]).find(d=>datasetKey(d)===datasetKey(item)),config.datasets,catalog));
+  const exceedsLimit=config.datasets.length+append.length>20;
+  const canAppend=Boolean(searchTerm&&applicable&&!pending&&!disabled&&!changed&&!missing.length&&!duplicateSelected&&append.length&&!exceedsLimit);
+  const addSearch=()=>{
+    if(!canAppend)return;
+    const datasets=[...config.datasets,...append.map(({dataset_id,version})=>({dataset_id,version}))];
+    setConfig(current=>({...current,datasets,enabled:false}));
+    setStatus(`Добавлено версий: ${append.length}. Всего выбрано: ${datasets.length}. Проверьте выбор и включите литературный слой.`);
+  };
   const chooseCompatible=()=>{
     const datasets=compatible.slice(0,20).map(({dataset_id,version})=>({dataset_id,version}));
     setConfig(current=>({...current,datasets,filters,enabled:datasets.length>0&&current.enabled}));
@@ -180,7 +195,7 @@ export function ReferenceControl({ api, config, setConfig, onDatasets, disabled,
       {applicable?.duplicate_content_dataset_ids?.length>0&&<small>Автоматический выбор не включает {applicable.duplicate_content_dataset_ids.length} наборов с совпадающими исходными данными.</small>}
       {applicable?.facet_truncated_fields?.length>0&&<small>Часть вариантов не показана — сузьте фильтры.</small>}
     </>}</div>}
-    {api.facets&&<button className="primary-button" type="button" disabled={disabled||pending||!compatible.length||compatible.length>20||!applicable} title={rawAxes?"Выбирает совместимые версии по точным осям и фильтрам во всей библиотеке":"Предварительный выбор по фильтрам. Совместимость расчётов проверяет сервис после включения слоя."} onClick={chooseCompatible}>{rawAxes?"Все подходящие":"Все по фильтрам (предв.)"} · {compatible.length}</button>}
+    {api.facets&&!searchTerm&&<button className="primary-button" type="button" disabled={disabled||pending||!compatible.length||compatible.length>20||!applicable} title={rawAxes?"Выбирает совместимые версии по точным осям и фильтрам во всей библиотеке":"Предварительный выбор по фильтрам. Совместимость расчётов проверяет сервис после включения слоя."} onClick={chooseCompatible}>{rawAxes?"Все подходящие":"Все по фильтрам (предв.)"} · {compatible.length}</button>}
     <form onSubmit={event => { event.preventDefault(); setConfig(current => ({ ...current, ...referencePreferences({ ...current, filters: draft }) })); }}>
       <label>Тип анализа<select aria-label="Литература: Тип анализа" value={draft.observation_kind || "measured"} disabled={disabled || pending}
         onChange={event=>setDraft(current=>({...current,observation_kind:event.target.value}))}><option value="measured">Индивидуальные измерения</option><option value="aggregate">Средние и агрегаты (отдельно)</option><option value="unknown">Гранулярность не указана (литературные данные)</option></select></label>
@@ -205,6 +220,12 @@ export function ReferenceControl({ api, config, setConfig, onDatasets, disabled,
     <fieldset disabled={disabled || pending}>
       <legend>Наборы · {selected.size} выбрано</legend>
       <input aria-label="Поиск набора" placeholder="Поиск набора" value={catalogSearch} onChange={e=>setCatalogSearch(e.target.value)}/>
+      {searchTerm&&api.facets&&<div className="reference-search-actions" aria-label="Выбор по поиску">
+        <small>Найдено версий: {filteredCatalog.length}.{applicable&&` ${rawAxes?"Подходят по осям":"По фильтрам (предварительно)"}: ${inSearch.length}.`} Уже выбранные источники останутся, даже если их не видно в поиске.</small>
+        <button className="outline-button" type="button" disabled={!canAppend} onClick={addSearch}>{rawAxes?"Добавить из найденных":"Добавить из найденных (предв.)"} · {append.length}</button>
+        {exceedsLimit&&<small>Получится {config.datasets.length+append.length} из допустимых 20. Уточните поиск или снимите лишние источники.</small>}
+        {changed&&<small>Сначала примените фильтры.</small>}
+      </div>}
       <div className="reference-dataset-list">{filteredCatalog.map(dataset=>{
         const key=datasetKey(dataset), count=currentCounts.get(key), measured=measuredCounts.get(key), aggregate=aggregateCounts.get(key),unknown=unknownCounts.get(key);
         const replacing=config.datasets.some(item=>item.dataset_id===dataset.dataset_id&&datasetKey(item)!==key);
@@ -286,6 +307,36 @@ function CalculatedExclusions({projection,open}) {
     </details>}
   </section>;
 }
+// Only present source-provided values here. Never infer uncertainty from
+// decimal places, bounds, other axes or a parenthetic token in the client.
+function SourceMeasurementValue({item}) {
+  const meta=item.source_metadata||{};
+  const hasUncertainty=Number.isFinite(item.uncertainty)&&item.uncertainty>=0;
+  const uncertaintyKind=item.uncertainty_kind==="2SD (parenthetic last digits)"?"2SD (последние цифры в скобках)":typeof item.uncertainty_kind==="string"&&item.uncertainty_kind.trim()?item.uncertainty_kind:"Тип неопределённости не указан";
+  const rounded=meta.rounded_zero_2SD===true&&!hasUncertainty;
+  const full=typeof meta.full_published_cell==="string"&&meta.full_published_cell!==item.raw_token?meta.full_published_cell:null;
+  const showUncertainty=item.unit==="ratio"||hasUncertainty||rounded||Boolean(item.uncertainty_kind);
+  return <>{item.raw_token ?? "—"} {item.unit}
+    {full&&<div className="reference-source-detail">Ячейка: {full}</div>}
+    {showUncertainty&&<div className="reference-source-detail" title={item.uncertainty_kind||undefined}>{rounded?`${uncertaintyKind}: в источнике округлено до 0; точная неопределённость не указана`:hasUncertainty?`±${item.uncertainty} ${item.unit} · ${uncertaintyKind}${item.uncertainty===0?"; точность не установлена":""}`:`${item.uncertainty_kind?uncertaintyKind+": ":"Неопределённость: "}не указана`}</div>}
+  </>;
+}
+function ReportedInitialRatio({row}) {
+  const initial=row.source_metadata?.derived_initial_ratio;
+  if(initial?.value_kind!=="source_derived"||initial.field!=="87Sr/86Sr(i)"||initial.unit!=="ratio"||typeof initial.raw_token!=="string")return null;
+  return <section aria-label="Начальное изотопное отношение (расчёт источника)">
+    <b>Начальное отношение: {initial.field} = {initial.raw_token} ratio</b>
+    <div>Расчёт авторов источника, не измеренное современное отношение. Не входит в слой измеренных осей.</div>
+    {typeof initial.source_cell==="string"&&<small>Место в источнике: {initial.source_cell}</small>}
+  </section>;
+}
+// Raw source rows include independently typed measured isotope axes. The
+// rendered markers carry central values only (no error bars).
+function isotopeCentralValuesOnly(projection) {
+  return projection.rows?.some(row=>(row.matched_axes||[]).some(axis=>axis.status==="numeric"&&axis.unit==="ratio"&&/^\d+[A-Za-z]+\/\d+[A-Za-z]+$/.test(axis.field)&&axis.measurement?.value_kind==="measured"));
+}
+const isotopeCentralValuesNote="Изотопные оси: литературные точки показаны по центральным значениям, без интервалов неопределённости.";
+
 export function ReferenceInspector({ row, dataset, onClose, open }) {
   if (!row) return null;
   const doi = row.reference_doi || dataset?.doi;
@@ -302,8 +353,9 @@ export function ReferenceInspector({ row, dataset, onClose, open }) {
       <dt>Место в источнике</dt><dd>{typeof row.source_locator === "object" ? JSON.stringify(row.source_locator) : row.source_locator || "Не указано"}</dd>
       <dt>Лицензия</dt><dd>{dataset?.license || "Не указана"}</dd></dl>
     <AxisEvidence axes={axes}/>
+    <ReportedInitialRatio row={row}/>
     <div className="reference-measurements"><table aria-label="Состав из источника"><thead><tr><th>Поле</th><th>Исходное значение</th><th>Тип значения</th><th>Форма Fe</th><th>Ячейка</th></tr></thead><tbody>
-      {(row.measurements || axes.map(axis => axis.measurement).filter(Boolean)).map((item, index) => <tr key={index}><td>{item.field}</td><td>{item.raw_token ?? "—"} {item.unit}</td><td>{({source_derived:"Расчёт источника",aggregate:"Агрегат",unknown:"Неясно",measured:"Измерение"})[item.value_kind || "measured"] || item.value_kind}{item.qualifier === "below_detection_limit" ? " · ниже предела" : ""}</td><td>{item.reported_fe_form || "—"}</td><td>{item.source_cell || item.source_header || "—"}</td></tr>)}
+      {(row.measurements || axes.map(axis => axis.measurement).filter(Boolean)).map((item, index) => <tr key={index}><td>{item.field}</td><td><SourceMeasurementValue item={item}/></td><td>{({source_derived:"Расчёт источника",aggregate:"Агрегат",unknown:"Неясно",measured:"Измерение"})[item.value_kind || "measured"] || item.value_kind}{item.qualifier === "below_detection_limit" ? " · ниже предела" : ""}</td><td>{item.reported_fe_form || "—"}</td><td>{item.source_cell || item.source_header || "—"}</td></tr>)}
     </tbody></table></div>
   </section>;
 }
@@ -314,6 +366,7 @@ export function ReferencePanelStatus({ state, projection, note, localCount, row,
     {state === "ready" ? <>
       <strong>Свои: {localCount} · ◇ Литература{projection.filters?.observation_kind === "aggregate" ? " (агрегаты)" : projection.filters?.observation_kind === "unknown" ? " (гранулярность не указана)" : ""}: {projection.plottable_total} из {projection.total}</strong>
       <small>Не построено: {projection.total - projection.plottable_total}. Литература не входит в отбор и статистику проекта. Сравнение не установило эквивалентность методов.</small>
+      {isotopeCentralValuesOnly(projection)&&<small>{isotopeCentralValuesNote} Опубликованные погрешности и начальные отношения, если предоставлены, доступны в карточке, а при разрешённом экспорте — в JSON.</small>}
       {projection.domain_scope?.unverified_count>0 && <small>Без подтверждённого материала в проекте: {projection.domain_scope.unverified_count}.</small>}
       <CalculatedExclusions projection={projection} open={open}/>
       {projection.warnings?.map((warning,index)=><small role="status" key={index}>{typeof warning === "string" ? WARNING_LABELS[warning] || warning : warning.message || JSON.stringify(warning)}</small>)}
@@ -327,6 +380,7 @@ export function referenceExportNotes(projection, config, catalog, localCount) {
   const metadata = Array.isArray(projection.dataset_metadata) ? projection.dataset_metadata : catalog;
   return [
     `Свои: ${localCount} · ◇ Литература: ${projection.plottable_total}/${projection.total} · ${projection.calculated_axes ? "измеренные и расчетные оси PetroLab" : config.filters.observation_kind === "aggregate" ? "агрегаты, не индивидуальные измерения" : config.filters.observation_kind === "unknown" ? "гранулярность записей не указана; не независимые измерения" : "исходные измерения"}`,
+    ...(isotopeCentralValuesOnly(projection)?[isotopeCentralValuesNote,"Опубликованные погрешности и начальные отношения, если предоставлены, в отдельной JSON-выгрузке."]:[]),
     ...(projection.normalization ? ["Нормировка: "+projection.normalization.id+" · "+projection.normalization.label] : []),
     ...(projection.calculated_axes ? ["Расчётные оси (PetroLab; не измерения источника): " + projection.calculated_axes.definitions.filter(item=>item.value_kind==="petrolab_calculated").map(item=>`${item.field} (${item.unit}) · ${item.formula_basis?.sulfur_basis?`атомы на ${item.formula_basis.sulfur_basis} измеренную S, не структурная формула`:item.operation==="formula_ratio"?(item.unit==="atom/S"?"атомы на 1 S (не APFU)":"атомы на 1 P (не APFU)"):item.operation==="molar_cation_ratio"?"молярное отношение измеренных оксидов (не APFU)":item.operation||"APFU"}`).join("; "), ...Object.entries(projection.exclusion_reasons||{}).map(([reason,n])=>`${reasonLabel(reason)}: ${n}`)] : []),
     ...config.datasets.map(item => {

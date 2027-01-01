@@ -7,11 +7,11 @@ Only exact reviewed phase labels (and documented discovery aliases) are mapped.
 """
 from __future__ import annotations
 
-DISCOVERY_VOCABULARY_VERSION = '2027.01.01.7'
+DISCOVERY_VOCABULARY_VERSION = '2027.01.02.3'
 UNCLASSIFIED = 'unclassified'
 MINERAL_CLASSES = ('silicate','oxide','phosphate','carbonate','sulfide','sulfate','halide',
                    'native-element','hydroxide','arsenate','vanadate','borate','nitrate',
-                   'chromate','tungstate','molybdate','organic')
+                   'chromate','tungstate','molybdate','organic','sulfosalt','antimonide')
 # (mineral_class, canonical_group): exact verified source canonical phase values.
 # Group keys are stable UI identifiers, not assertions about structural identity.
 _REVIEWED_GROUPS: dict[tuple[str,str],tuple[str,...]] = {
@@ -43,11 +43,17 @@ _REVIEWED_GROUPS: dict[tuple[str,str],tuple[str,...]] = {
     ('oxide','pyrochlore-group'): ('pyrochlore',),
     ('oxide','rutile-group'): ('cassiterite','rutile'),
     ('oxide','columbite-group'): ('columbite-group',),
-    ('oxide','spinel-group'): ('cr-spinel','magnetite','spinel'),
+    ('oxide','spinel-group'): ('cr-spinel','magnetite','spinel','chromite','cuprospinel',
+                              'franklinite','gahnite','magnesiochromite','magnesioferrite',
+                              'thermaerogenite','zincochromite'),
     ('oxide','ilmenite-group'): ('ilmenite',),
     # Broad discovery families, never species or structural formula assignments.
     ('oxide','euxenite-group'): ('euxenite',),
     ('oxide','perovskite-group'): ('loparite',),
+    # Measured Sr ratios/representative EPMA compositions remain independent of discovery.
+    ('phosphate','palermoite-bertossaite-pair'): ('palermoite','bertossaite'),
+    ('phosphate','hurlbutite-group'): ('hurlbutite','strontiohurlbutite'),
+    ('phosphate','plumbogummite-group'): ('goyazite',),
     ('phosphate','apatite-group'): ('apatite',),
     ('phosphate','monazite-group'): ('monazite',),
     ('phosphate','xenotime-group'): ('xenotime',),
@@ -67,6 +73,19 @@ _REVIEWED_GROUPS: dict[tuple[str,str],tuple[str,...]] = {
     ('sulfide','chalcopyrite-group'): ('chalcopyrite',),
     ('sulfide','galena-group'): ('galena',),
     ('sulfide','sphalerite-group'): ('sphalerite',),
+    # Bibliography and the distinction between an IMA group, a series and a browse key:
+    # docs/reference/ore-discovery-2027-01-02.md. Never a source-label rewrite.
+    ('native-element', 'gold-group'): ('gold',),
+    ('native-element', 'arsenic-group'): ('native bismuth',),
+    ('sulfosalt', 'pavonite-series'): ('pavonite',),
+    ('sulfosalt', 'kobellite-series'): ('tintinaite',),
+    ('sulfosalt', 'lillianite-series'): ('terrywallaceite',),
+    ('sulfosalt', 'tetrahedrite-group'): ('freibergite',),
+    ('sulfosalt', 'bournonite-series'): ('bournonite',),
+    ('sulfide', 'arsenopyrite-group'): ('gudmundite',),
+    ('sulfide', 'cobaltite-group'): ('ullmannite',),
+    ('sulfide', 'stibnite-series'): ('bismuthinite',),
+    ('antimonide', 'löllingite-group'): ('nisbite',),
     ('sulfate','baryte-group'): ('baryte',),
     ('halide','fluorite-group'): ('fluorite',),
     ('hydroxide','brucite-group'): ('brucite',),
@@ -75,7 +94,7 @@ _REVIEWED_GROUPS: dict[tuple[str,str],tuple[str,...]] = {
 }
 PHASE_DISCOVERY_GROUPS = {phase: group for group,phases in _REVIEWED_GROUPS.items() for phase in phases}
 # Explicit known alternate spelling/source-generation labels for discovery only.
-DISCOVERY_PHASE_ALIASES = {'barite':'baryte','bastnasite-(ce)':'bastnäsite-(ce)',
+DISCOVERY_PHASE_ALIASES = {'native gold':'gold','barite':'baryte','bastnasite-(ce)':'bastnäsite-(ce)',
     'hydroxylbastnasite-(ce)':'hydroxylbastnäsite-(ce)',
     'dolomite-0':'dolomite','dolomite-1':'dolomite','dolomite-2':'dolomite','dolomite-3':'dolomite',
     'apatite-1':'apatite','apatite-2':'apatite'}

@@ -67,3 +67,29 @@ test("reviewed discovery v7 labels aid Russian search without changing phase val
  const {referenceDisplayLabel}=await import("../src/referencePreferences.js");
  for(const [key,ru] of [["sodalite","Содалит"],["cancrinite","Канкринит"],["rhodochrosite","Родохрозит"],["strontianite","Стронцианит"],["ancylite-(ce)","Анкилит-(Ce)"],["euxenite","Эвксенит"],["wöhlerite","Вёлерит"],["loparite","Лопарит"],["aragonite-group","Арагонитовая группа"],["euxenite-group","Группа эвксенита"],["wöhlerite-group","Группа вёлерита"],["perovskite-group","Группа перовскита"]])assert.equal(referenceDisplayLabel(key),`${ru} (${key})`);
 });
+
+test("ore discovery names display without substituting source values or changing the saved filter",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ for(const [key,ru] of [["native bismuth","Самородный висмут"],["sulfosalt","Сульфосоли"],["antimonide","Антимониды"],["freibergite","Фрейбергит: название в источнике"],["gold","Золото"],["barite","Барит"]]) assert.equal(referenceDisplayLabel(key),ru+" ("+key+")");
+ for(const cls of ["sulfide","sulfosalt","antimonide","native-element"]){
+  const filters={mineral_class:cls,phase_original:"Freibergite"};
+  assert.deepEqual(referencePreferences({filters}).filters,filters);
+ }
+ assert.equal(referenceDisplayLabel("argentotetrahedrite-(Fe)"),"argentotetrahedrite-(Fe)");
+});
+
+test("phosphate discovery distinguishes the mineral name from the source spelling",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ assert.match(referenceDisplayLabel("hurlbutite-group"),/герлбутита/);
+ assert.equal(referencePreferences({filters:{phase_original:"strontiohurbutite"}}).filters.phase_original,"strontiohurbutite");
+});
+
+test("Tolbachik phases are display labels, not replacements for exact author data",async()=>{
+ const {referenceDisplayLabel,referencePreferences}=await import("../src/referencePreferences.js");
+ for(const [key,ru] of [["gahnite","Ганит"],["thermaerogenite","Термаэрогенит"],["cr-spinel","Хромшпинелид"],["chromite","Хромит"]])
+   assert.equal(referenceDisplayLabel(key),ru+" ("+key+")");
+ for(const ph of ["cr-spinel","chromite","Cu-bearing chromite"]){
+   const filters={canonical_group:"spinel-group",phase_original:ph};
+   assert.deepEqual(referencePreferences({filters}).filters,filters);
+ }
+});

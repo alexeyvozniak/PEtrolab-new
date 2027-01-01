@@ -144,6 +144,7 @@
 .reference-measurements { max-height:190px; overflow:auto; }
 .reference-measurements table { width:100%; border-collapse:collapse; text-align:left; font-size:11px; }
 .reference-measurements :is(th,td) { padding:3px; border-bottom:1px solid #e6decb; white-space:nowrap; }
+.reference-measurements .reference-source-detail { white-space:normal; overflow-wrap:anywhere; max-width:225px; }
 
 .reference-control input:not([type="checkbox"]) { border:1px solid #bacbbd; border-radius:4px; padding:4px 5px; background:white; color:#24392d; }
 @media (max-width:1180px) { .reference-inspector dl { grid-template-columns:minmax(0,1fr); gap:2px; } .reference-inspector dt:not(:first-child) { margin-top:4px; } }

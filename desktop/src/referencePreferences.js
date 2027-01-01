@@ -37,8 +37,36 @@ export function referenceConfigFromLayout(layout) {
 
 // Presentation aliases only: the option's actual value is always the canonical string returned by Python.
 const RU_LABELS = {silicate:"Силикаты",oxide:"Оксиды",phosphate:"Фосфаты",carbonate:"Карбонаты",sulfide:"Сульфиды",sulfate:"Сульфаты",halide:"Галогениды","native-element":"Самородные элементы",hydroxide:"Гидроксиды",arsenate:"Арсенаты",vanadate:"Ванадаты",borate:"Бораты",nitrate:"Нитраты",chromate:"Хроматы",tungstate:"Вольфраматы",molybdate:"Молибдаты",organic:"Органические минералы",unclassified:"Не классифицировано","amphibole-group":"Амфиболы","pyroxene-group":"Пироксены","feldspar-group":"Полевые шпаты","mica-group":"Слюды","garnet-group":"Гранаты","olivine-group":"Оливины","chlorite-group":"Хлориты","serpentine-group":"Серпентины","mixed-layer-clay":"Смешанослойные глины","epidote-group":"Эпидоты","zeolite-group":"Цеолиты","zircon-group":"Группа циркона","titanite-group":"Титаниты","quartz-group":"Кварц","hollandite-group":"Голландиты","pyrochlore-group":"Пирохлоры","rutile-group":"Группа рутила","spinel-group":"Шпинели","apatite-group":"Апатиты","monazite-group":"Монациты","xenotime-group":"Ксенотимы","calcite-group":"Группа кальцита","dolomite-group":"Группа доломита","norsethite-group":"Норсетит","ancylite-group":"Анкилиты","bastnasite-group":"Бастнезиты","synchysite-group":"Синхизиты","carbocernaite-group":"Карбокернаиты","pyrite-group":"Пириты","chalcopyrite-group":"Халькопириты","galena-group":"Галениты","sphalerite-group":"Сфалериты","baryte-group":"Бариты","feldspathoid-group":"Фельдшпатоиды","melilite-group":"Мелилиты","monticellite-group":"Монтичеллиты","ilmenite-group":"Ильмениты","fluorite-group":"Группа флюорита","brucite-group":"Группа брусита","prehnite-group":"Группа пренита","pumpellyite-group":"Группа пумпеллиита","tourmaline-group":"Турмалины","topaz-group":"Группа топаза","petalite-group":"Группа петалита","columbite-group":"Группа колумбита","triplite-group":"Группа триплита","heterosite-purpurite-group":"Гетерозит–пурпурит","alluaudite-group":"Группа аллюодита","amblygonite-group":"Группа амблигонита","scheelite-group":"Группа шеелита","wolframite-group":"Группа вольфрамита","vesuvianite-group":"Группа везувиана","aragonite-group":"Арагонитовая группа","euxenite-group":"Группа эвксенита","wöhlerite-group":"Группа вёлерита","perovskite-group":"Группа перовскита",sodalite:"Содалит",cancrinite:"Канкринит",rhodochrosite:"Родохрозит",strontianite:"Стронцианит","ancylite-(ce)":"Анкилит-(Ce)",euxenite:"Эвксенит","wöhlerite":"Вёлерит",loparite:"Лопарит",vesuvianite:"Везувиан",malayaite:"Малайаит","titanite-malayaite-solid-solution":"Твёрдый раствор титанит–малайаит",scheelite:"Шеелит",ferberite:"Ферберит",tourmaline:"Турмалин",topaz:"Топаз",petalite:"Петалит",cassiterite:"Касситерит",triplite:"Триплит","heterosite-purpurite":"Гетерозит–пурпурит",varulite:"Варулит",montebrasite:"Монтебразит",fluorite:"Флюорит",brucite:"Брусит",prehnite:"Пренит",pumpellyite:"Пумпеллиит","cr-spinel":"Хромшпинелид",melilite:"Мелилит",monticellite:"Монтичеллит",phlogopite:"Флогопит",biotite:"Биотит",mica:"Слюды",muscovite:"Мусковит",olivine:"Оливин",garnet:"Гранат",clinopyroxene:"Клинопироксен",orthopyroxene:"Ортопироксен",pyroxene:"Пироксен",spinel:"Шпинель",amphibole:"Амфибол",calcite:"Кальцит",apatite:"Апатит",monazite:"Монацит",xenotime:"Ксенотим",perovskite:"Перовскит",feldspar:"Полевой шпат",plagioclase:"Плагиоклаз",dunite:"Дунит",harzburgite:"Гарцбургит",lherzolite:"Лерцолит",peridotite:"Перидотит",eclogite:"Эклогит",carbonatite:"Карбонатит",kimberlite:"Кимберлит",lamprophyre:"Лампрофир",tremolite:"Тремолит","magnesio-hornblende":"Магнезиальная роговая обманка","edenitric hornblende":"Эденитовая роговая обманка",edenite:"Эденит",pargasite:"Паргасит",richterite:"Рихтерит",aegirine:"Эгирин",diopside:"Диопсид",augite:"Авгит",enstatite:"Энстатит",hypersthene:"Гиперстен",pyrope:"Пироп",almandine:"Альмандин",andradite:"Андрадит",grossular:"Гроссуляр",schorlomite:"Шорломит",forsterite:"Форстерит",fayalite:"Фаялит",magnetite:"Магнетит",ilmenite:"Ильменит",chromite:"Хромит",rutile:"Рутил",zircon:"Циркон",titanite:"Титанит",nepheline:"Нефелин",dolomite:"Доломит",quartz:"Кварц",epidote:"Эпидот",chlorite:"Хлорит",albite:"Альбит",pyrite:"Пирит",chalcopyrite:"Халькопирит",sphalerite:"Сфалерит",galena:"Галенит",pyrrhotite:"Пирротин",orthoclase:"Ортоклаз",microcline:"Микроклин",anorthoclase:"Анортоклаз",aegirineaugite:"Эгирин-авгит",phosphates:"Фосфаты",sulfides:"Сульфиды",sulphides:"Сульфиды",carbonates:"Карбонаты",oxides:"Оксиды",silicates:"Силикаты"};
+const REVIEWED_LABELS = {
+  gahnite:"Ганит", thermaerogenite:"Термаэрогенит", cuprospinel:"Купрошпинель",
+  franklinite:"Франклинит", magnesioferrite:"Магнезиоферрит",
+  magnesiochromite:"Магнезиохромит", zincochromite:"Цинкохромит",
+  "palermoite-bertossaite-pair":"Пара палермоит–бертоссаит",
+  "hurlbutite-group":"Группа герлбутита",
+  "plumbogummite-group":"Группа плюмбогуммита",
+  "antimonide": "Антимониды",
+  "sulfosalt": "Сульфосоли",
+  "gold-group": "Самородное золото",
+  "arsenic-group": "Группа мышьяка",
+  "pavonite-series": "Ряд павонита",
+  "kobellite-series": "Ряд кобеллита",
+  "lillianite-series": "Ряд лиллианита",
+  "tetrahedrite-group": "Группа тетраэдрита",
+  "bournonite-series": "Ряд бурнонита",
+  "arsenopyrite-group": "Группа арсенопирита",
+  "cobaltite-group": "Группа кобальтина",
+  "stibnite-series": "Ряд антимонита",
+  "löllingite-group": "Группа лёллингита",
+  "gold": "Золото",
+  "native gold": "Самородное золото",
+  "native bismuth": "Самородный висмут",
+  "barite": "Барит",
+  "baryte": "Барит",
+  "freibergite": "Фрейбергит: название в источнике"
+};
 export function referenceDisplayLabel(value) {
-  const ru=RU_LABELS[String(value).toLocaleLowerCase("en")]; return ru ? `${ru} (${value})` : String(value);
+  const key = String(value).toLocaleLowerCase("en");
+  const ru = Object.hasOwn(REVIEWED_LABELS,key) ? REVIEWED_LABELS[key] : Object.hasOwn(RU_LABELS,key) ? RU_LABELS[key] : null; return ru ? `${ru} (${value})` : String(value);
 }
 export function referenceColor(dataset) {
   const palette=["#8d5d24","#6d4e90","#386c9a","#a44845","#327c79","#9b731b","#7c5a58","#577b38","#736768","#4c6295","#8a536a","#807d3f"];
