@@ -124,6 +124,8 @@ jobs:
         working-directory: desktop
         run: npm run tauri build
       - name: Install and launch packaged Windows app
+        env:
+          PETROLAB_QA_REFERENCE_CLIPBOARD: "1"
         shell: pwsh
         run: ./scripts/smoke_windows_installer.ps1 -UiEvidence (Join-Path $env:RUNNER_TEMP "petrolab-at14")
       - name: Upload native acceptance evidence
@@ -135,6 +137,7 @@ jobs:
             ${{ runner.temp }}/petrolab-at14/*.png
             ${{ runner.temp }}/petrolab-at14/acceptance.json
             ${{ runner.temp }}/petrolab-at14/AT-rocks-native.json
+            ${{ runner.temp }}/petrolab-at14/AT-reference-clipboard-native.json
             ${{ runner.temp }}/petrolab-at14/webview-startup-failure.json
           if-no-files-found: ignore
           retention-days: 14

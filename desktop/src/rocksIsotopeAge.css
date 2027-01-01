@@ -1,0 +1,16 @@
+.rocks-isotope-age .ria-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.55rem; margin-bottom:.5rem }
+.rocks-isotope-age .ria-header h4 { margin:0 }
+.rocks-isotope-age .ria-model-note { margin:.6rem 0 }
+.rocks-isotope-age .ria-check { display:flex; align-items:flex-start; gap:.55rem; margin:.8rem 0; max-width:80ch }
+.rocks-isotope-age .ria-check input { flex:none; margin-top:.15rem }
+.rocks-isotope-age :is(button,input,select,summary):focus-visible { outline:2px solid #458784; outline-offset:2px }
+.rocks-isotope-age .ria-actions { align-items:center }
+.rocks-isotope-age .ria-actions small { flex:1 1 14rem; min-width:0 }
+.rocks-isotope-age .ria-result { border-top:1px solid #87999d66; padding-top:.35rem; margin-top:.85rem }
+.rocks-isotope-age .ria-metrics { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.55rem }
+.rocks-isotope-age .ria-metrics > div { background:#f0f5f1; color:#274b38; border-radius:.4rem; border:1px solid #aebfb2; padding:.6rem .7rem; min-width:0 }
+.rocks-isotope-age .ria-metrics output { display:block; font-size:clamp(1.05rem,3vw,1.3rem); font-variant-numeric:tabular-nums; font-weight:650; overflow-wrap:anywhere; margin:.2rem 0 }
+.rocks-isotope-age .ria-warnings { border-inline-start:.2rem solid #819291; padding-inline-start:.6rem; margin:.5rem 0 .65rem }
+.rocks-isotope-age .ria-note { color:inherit }
+.rocks-isotope-age .ria-provenance { margin:.55rem 0 }
+@media(max-width:500px){.rocks-isotope-age .ria-metrics > div { margin:.4rem 0 }.rocks-isotope-age .ria-header { align-items:flex-start }}

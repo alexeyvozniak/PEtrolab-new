@@ -10,7 +10,7 @@ from .import_preview import value_status
 from .statistics_service import _resolve_input
 
 
-def read_rock_measurement_snapshot(database_path, requested, fields):
+def read_rock_measurement_snapshot(database_path, requested, fields, *, include_source_header=False):
     with closing(sqlite3.connect(Path(database_path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
@@ -29,10 +29,13 @@ def read_rock_measurement_snapshot(database_path, requested, fields):
         if set(contexts) != set(resolved["analysis_ids"]):
             raise ValueError("unavailable_or_retracted_analysis")
         measurements = defaultdict(list)
-        for row in db.execute("""
+        # New major-oxide review needs original header evidence; leave historical
+        # snapshots for trace/trend consumers unchanged.
+        header_column = ", m.source_column_name" if include_source_header else ""
+        for row in db.execute(f"""
             SELECT m.analysis_id, m.measurement_id, m.canonical_field, m.unit, m.measurement_set,
                    m.method, m.raw_token, m.value_status, m.qualifier, m.detection_limit, m.source_cell,
-                   m.reported_fe_form, m.fe_handling
+                   m.reported_fe_form, m.fe_handling{header_column}
             FROM measurement m JOIN json_each(?) j ON j.value=m.analysis_id
             WHERE m.canonical_field IN (SELECT value FROM json_each(?)) ORDER BY m.measurement_id
         """, (encoded, json.dumps(fields))):

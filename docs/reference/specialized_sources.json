@@ -1,0 +1,48 @@
+{
+  "checked_on": "2027-01-01",
+  "sources": [
+    {
+      "id": "grib-smit-2025",
+      "status": "staged_and_service_verified",
+      "doi": "10.1007/s00710-024-00879-w",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1007%2Fs00710-024-00879-w/MediaObjects/710_2024_879_MOESM2_ESM.xlsx",
+      "raw_sha256": "1dceea94bc36225eb9a40e9141234eda6540b4984fae58dd519c484b778fde65",
+      "packages": [
+        {"id": "grib-smit-2025-mineral-averages", "records": 64, "observation_kind": "aggregate", "domain": "mineral"},
+        {"id": "grib-smit-2025-mineral-trace", "records": 31, "observation_kind": "aggregate", "domain": "mineral"},
+        {"id": "grib-smit-2025-olivine-aliquots", "records": 17, "observation_kind": "aggregate", "domain": "mineral"},
+        {"id": "grib-smit-2025-whole-rock-derived", "records": 17, "observation_kind": "source_derived", "domain": "whole-rock"}
+      ]
+    },
+    {
+      "id": "odikhincha-kostitsyn-2023-rb-sr",
+      "status": "staged_and_service_verified",
+      "doi": "10.1134/S0016702923120030",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://link.springer.com/article/10.1134/S0016702923120030/tables/3",
+      "records": 22,
+      "mineral_counts": {"calcite": 5, "phlogopite": 17}
+    },
+    {
+      "id": "alberta-kimberlite-xenocryst-2008",
+      "status": "manual_source_required",
+      "source_url": "https://static.ags.aer.ca/files/document/DIG/DIG_2007_0008.zip",
+      "metadata_url": "https://open.canada.ca/data/en/dataset/b68bdb78-2a21-425d-9dba-653d25749a47",
+      "license": "OGL-Alberta",
+      "license_url": "https://open.alberta.ca/licence",
+      "download_result": "HTTP 403; not downloaded",
+      "reported_records": 4285,
+      "reported_phase_counts": {"garnet": 897, "clinopyroxene": 533, "olivine": 791, "phlogopite": 275, "spinel": 870, "ilmenite": 919},
+      "staged_records": 0
+    },
+    {"id": "germ-kdd", "status": "disabled_pending_redistribution_rights", "source_url": "https://kdd.earthref.org/KdD/search/", "domain": "partition_coefficients"},
+    {"id": "traceds", "status": "disabled_pending_redistribution_rights", "source_url": "https://traceds.caltech.edu/home", "domain": "experimental"},
+    {"id": "georem", "status": "disabled_pending_redistribution_rights", "source_url": "https://georem.uni-goettingen.de/", "domain": "metrological_reference"},
+    {"id": "stachel-diamond-inclusions-major", "status": "disabled_pending_file_specific_license", "source_url": "https://doi.org/10.7939/DVN/EJUE1G", "reported_records_2022_review": 8412},
+    {"id": "stachel-diamond-inclusions-trace", "status": "disabled_pending_file_specific_license", "source_url": "https://doi.org/10.7939/DVN/581P99", "reported_records_2022_review": 949},
+    {"id": "global-mantle-xenolith-paired-minerals", "status": "pending_file_verification_and_deduplication", "source_url": "https://doi.org/10.5281/zenodo.21771046", "license": "CC-BY-SA-4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"}
+  ]
+}

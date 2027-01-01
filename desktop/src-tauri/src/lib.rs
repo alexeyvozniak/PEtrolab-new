@@ -225,6 +225,15 @@ async fn pick_media_folder() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+async fn pick_reference_bundle(folder: bool) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dialog = rfd::FileDialog::new().set_title("Подключить справочную библиотеку PetroLab");
+        let selected = if folder { dialog.pick_folder() } else { dialog.add_filter("ZIP справочников", &["zip"]).pick_file() };
+        selected.map(|path| path.to_string_lossy().into_owned())
+    }).await.map_err(|error| format!("Не удалось выбрать справочную библиотеку: {error}"))
+}
+
+#[tauri::command]
 fn pick_publication_figure(format: Option<String>) -> Option<String> {
     let (label, extensions): (&str, &[&str]) = match format.as_deref() {
         Some("pdf") => ("PDF", &["pdf"]),
@@ -340,6 +349,40 @@ async fn stage_import_file(app: AppHandle, source_path: String) -> Result<Value,
         .map_err(|error| format!("Import staging task failed: {error}"))?
 }
 
+fn stage_clipboard_text(root: PathBuf, text: String) -> Result<Value, String> {
+    const MAX_BYTES: usize = 8 * 1024 * 1024;
+    if text.trim().is_empty() || text.len() > MAX_BYTES || text.contains('\0') {
+        return Err("Нужен непустой диапазон Excel размером до 8 МБ.".to_owned());
+    }
+    let id = Uuid::new_v4().to_string();
+    let directory = root.join(&id);
+    fs::create_dir_all(&root).map_err(|error| format!("Cannot create import staging: {error}"))?;
+    fs::create_dir(&directory).map_err(|error| format!("Cannot create clipboard staging: {error}"))?;
+    let name = format!("Скопированные значения Excel {}.cliptsv", &id[..8]);
+    let staged = directory.join(&name);
+    let result = (|| -> Result<(), std::io::Error> {
+        let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&staged)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()
+    })();
+    if let Err(error) = result {
+        let _ = fs::remove_dir_all(&directory);
+        return Err(format!("Не удалось сохранить копию диапазона: {error}"));
+    }
+    Ok(json!({
+        "original_path": name,
+        "local_path": staged.to_string_lossy(),
+    }))
+}
+
+#[tauri::command]
+async fn stage_clipboard_import(app: AppHandle, text: String) -> Result<Value, String> {
+    let root = staging_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || stage_clipboard_text(root, text))
+        .await
+        .map_err(|error| format!("Clipboard staging task failed: {error}"))?
+}
+
 #[tauri::command]
 async fn clear_import_staging(app: AppHandle, staged_path: String) -> Result<(), String> {
     let root = staging_root(&app)?;
@@ -433,11 +476,13 @@ pub fn run() {
             pick_analysis_export_path,
             pick_media_files,
             pick_media_folder,
+            pick_reference_bundle,
             pick_media_export_path,
             pick_publication_figure,
             pick_publication_export_path,
             pick_plot_export_path,
             stage_import_file,
+            stage_clipboard_import,
             clear_import_staging,
             open_external_url,
             project_database_path

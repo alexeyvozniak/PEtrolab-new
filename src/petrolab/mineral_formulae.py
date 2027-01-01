@@ -44,8 +44,11 @@ _COMPONENTS = {
 
 def _definition(method_id, name, oxygen_basis, positive_components, optional, cation_range, references, benchmark,
                 end_member_rules=None, positive_groups=(), indices=None):
+    component_names = set(optional.split()) | set(positive_components)
+    split_iron_guard = {"FeO", "Fe2O3"} <= component_names and "FeOt" not in component_names
     return {
-        "method_id": method_id, "name": name, "version": "1.0.0",
+        "method_id": method_id, "name": name, "version": "1.0.1" if split_iron_guard else "1.0.0",
+        **({"split_iron_guard": True, "total_iron_consistency_abs_tolerance_wt_pct": 0.01} if split_iron_guard else {}),
         "input_unit": "wt.%", "oxygen_basis": oxygen_basis, "cation_basis": None,
         "required_components": positive_components,
         "positive_groups": [list(group) for group in positive_groups],
@@ -67,9 +70,12 @@ FELDSPAR = _definition(
     "CaO Na2O K2O BaO SrO FeO Fe2O3 MgO TiO2 Cr2O3 MnO", [4.8, 5.2],
     ["https://doi.org/10.1180/mgm.2022.113", "https://doi.org/10.1029/2019JE005998"],
     "Kim et al. (2019), Table 1, grain 1, crystalline plagioclase",
-    {"fractions": {"An": "Ca", "Ab": "Na", "Or": "K"}, "celsian": "100 Ba / (Ca + Na + K + Ba)"},
+    {"fractions": {"An": "Ca", "Ab": "Na", "Or": "K"},
+     "feldspar_quaternary": {"An": "Ca", "Ab": "Na", "Or": "K", "Cn": "Ba"},
+     "basis": "An-Ab-Or ternary projection excludes Ba. A separate complete Ca-Na-K-Ba projection requires all four quantified cations."},
     positive_groups=(("CaO", "Na2O", "K2O", "BaO"),),
 )
+FELDSPAR = {**FELDSPAR, "version": "1.1.0"}
 _MG_NUMBER = ("Mg", ["Mg", "Fe2+"])
 _IRON_FRACTION = ("Fe3+", ["Fe2+", "Fe3+"])
 PYROXENE = _definition(
@@ -162,6 +168,28 @@ EPIDOTE = {
     ),
     "reject_unresolved_iron": True,
     "oh_basis": "Assumes the clinozoisite subgroup O12(OH) basis; OH is not estimated. Not an allanite or dollaseite model.",
+}
+
+
+MELILITE = {
+    **_definition(
+        "formula.melilite.7o", "Мелилит Ca-силикатного ряда на 7 O (исходная форма Fe)", 7,
+        ["SiO2", "CaO"], "Al2O3 MgO FeO Fe2O3 MnO Na2O K2O TiO2 Cr2O3 NiO ZnO SrO BaO P2O5",
+        [4.8, 5.2],
+        ["https://doi.org/10.2465/jmps.100.229",
+         "https://www.geologinenseura.fi/sites/geologinenseura.fi/files/bt_172.pdf#page=19",
+         "https://cnmnc.units.it/files/editor/IMA_Master_List_%282026-01%29.pdf"],
+        "Ideal akermanite and gehlenite; Akasaka et al. (2005), synthetic melilite with Mössbauer range; "
+        "Neuvonen (1956), Table 4, FEAE-39, dry selected-oxide recalculation",
+        {"basis": "Dry 7-oxygen normalization of selected oxides in Ca-bearing silicate melilite; "
+                  "ideal sum of cations is 5, diagnostic interval is a heuristic, not a phase determination. "
+                  "No site allocation, species classification, or derived end-member percentages."},
+        positive_groups=(("MgO", "Al2O3", "FeO", "Fe2O3", "ZnO", "MnO"),),
+    ),
+    "oh_basis": "Только безводный пересчёт на 7 O; H₂O/CO₂ и невыбранные оксиды не входят в нормировку. "
+                "Не рассчитываются OH, заселённость X/T-позиций или минеральный вид.",
+    "iron_policy": "Только исходные количественные FeO и/или Fe₂O₃. Суммарное Fe не делится по валентностям; "
+                   "отсутствующий компонент не приравнивается к нулю.",
 }
 
 
@@ -292,7 +320,8 @@ def _droop_definition(base, name, ideal_cations, benchmark, extra_components=(),
         for group in base["positive_groups"]
     ]
     return {
-        **base, "method_id": base["method_id"] + ".droop", "name": name,
+        **{k: v for k, v in base.items() if k not in {"split_iron_guard", "total_iron_consistency_abs_tolerance_wt_pct"}},
+        "version": "1.0.0", "method_id": base["method_id"] + ".droop", "name": name,
         "required_components": [*base["required_components"], "FeOt"],
         "positive_groups": groups, "components": components,
         "iron_policy": "FeOt is total iron as FeO-equivalent. Droop (1987) estimates partition only with fixed "
@@ -310,7 +339,8 @@ GARNET_DROOP = _droop_definition(GARNET, "Гранат 12 O с оценкой Fe
                                   "Droop (1987), Table 3, ferrian uvarovite", extra_components=("ZnO",))
 _FERRIC_TOTAL_AS_FERROUS = {**_component("Fe_total", 55.845, 2, 3), "oxygens": 2}
 TITANIAN_GARNET_DROOP = {
-    **TITANIAN_GARNET,
+    **{k: v for k, v in TITANIAN_GARNET.items() if k not in {"split_iron_guard", "total_iron_consistency_abs_tolerance_wt_pct"}},
+    "version": "1.0.0",
     "method_id": "formula.garnet.12o.grew_mco4.droop",
     "name": "Титанистый гранат · суммарное Fe (Droop)",
     "required_components": ["SiO2", "TiO2", "CaO"],
@@ -494,6 +524,9 @@ def calculate_mineral_formula(values, method):
     if method.get("reject_unresolved_iron") and {"FeOt", "Fe2O3t"} & values.keys():
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для эпидота укажите форму железа; суммарное Fe не делится по валентностям.")
     total_iron = {"FeOt", "Fe2O3t"} & values.keys()
+    if method["method_id"] == MELILITE["method_id"] and total_iron:
+        raise ImportCommandError("FORMULA_UNRESOLVED_IRON",
+                                 "Для пересчёта мелилита на 7 O суммарное Fe нельзя автоматически делить по валентностям.")
     if garnet_sites and "droop_ideal_cations" not in method and total_iron:
         raise ImportCommandError("FORMULA_UNRESOLVED_IRON", "Для модели титанистого граната нужны отдельные значения FeO и Fe₂O₃.")
     if garnet_sites and total_iron and (len(total_iron) > 1 or {"FeO", "Fe2O3"} & values.keys()):
@@ -545,10 +578,15 @@ def calculate_mineral_formula(values, method):
         denominator = math.fsum(apfu[element] for element in species.values()) if not missing else 0
         fractions = {name: 100 * apfu[element] / denominator for name, element in species.items()} if denominator else {}
         if not fractions:
-            result["warnings"].append({"kind": "components_unavailable", "field": "end_member_mol_percent",
-                                       "missing_species": missing})
-        if not missing and "celsian" in rules and "Ba" in apfu and (alkalis_with_ba := denominator + apfu["Ba"]):
-            fractions["Cn"] = 100 * apfu["Ba"] / alkalis_with_ba
+            if "feldspar_quaternary" in rules and not missing:
+                result["warnings"].append({"kind": "components_unavailable", "field": "feldspar_ternary_empty"})
+            else:
+                result["warnings"].append({"kind": "components_unavailable", "field": "end_member_mol_percent",
+                                           "missing_species": missing})
+        if "feldspar_quaternary" in rules:
+            species4 = rules["feldspar_quaternary"]
+            if set(species4.values()) <= apfu.keys() and (total4 := math.fsum(apfu[k] for k in species4.values())):
+                result["feldspar_quaternary_mol_percent"] = {name: 100 * apfu[k] / total4 for name, k in species4.items()}
         if fractions and "calcium_partition" in rules:
             calcium = fractions["Ca_pool"]
             partition = rules["calcium_partition"]

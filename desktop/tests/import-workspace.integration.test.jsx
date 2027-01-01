@@ -33,7 +33,7 @@ test("compact measurement transport restores every value and rejects incomplete 
 
 configure({ asyncUtilTimeout: 5000 });
 
-let child, folder, first, second, queue, mediaQueue, mediaFolder, original, pending, requests, plotExports, externalUrls;
+let child, folder, first, second, queue, mediaQueue, mediaFolder, original, pending, requests, plotExports, externalUrls, clipboardStages;
 async function startService() {
   child = spawn("python", ["-m", "petrolab.ndjson_service"], {
     cwd: resolve(process.cwd(), ".."), windowsHide: true,
@@ -77,7 +77,7 @@ beforeEach(async () => {
   await writeFile(first, original);
   await writeFile(second, "Analysis,SiO2 [wt.%]\nB1,40\nB2,41\n");
   queue = [first, second]; mediaQueue = []; mediaFolder = null; requests = []; plotExports = [];
-  externalUrls = [];
+  externalUrls = []; clipboardStages = [];
   bridge.invoke = async (command, args) => {
     if (command === "open_external_url") { externalUrls.push(args.url); return; }
     if (command === "project_database_path") return join(folder, "project.sqlite");
@@ -95,6 +95,12 @@ beforeEach(async () => {
       return destination;
     }
     if (command === "stage_import_file") return { local_path: args.sourcePath, original_path: args.sourcePath };
+    if (command === "stage_clipboard_import") {
+      const local_path = join(folder, "Clipboard-" + clipboardStages.length + ".cliptsv");
+      clipboardStages.push({ text: args.text, local_path });
+      await writeFile(local_path, args.text, "utf8");
+      return { local_path, original_path: "Скопированные значения Excel" };
+    }
     if (command === "clear_import_staging") return;
     if (command !== "petrolab_command") throw new Error(command);
     requests.push(args.envelope);
@@ -168,6 +174,34 @@ test("real Python workspace retains two sources and mapping, identity repair and
   expect(requests.filter(r => r.command === "import.workspace.commit")).toHaveLength(0);
   expect(await readFile(first, "utf8")).toBe(original);
   expect(within(screen.getByRole("table")).getByText("n.d.")).toBeTruthy();
+}, 20000);
+
+test("Excel paste is explicit, preserves displayed TSV and requires measurement review through real NDJSON", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  expect(clipboardStages).toHaveLength(0);
+  await user.click(await enabledButton("Вставить таблицу из Excel"));
+  const dialog = await screen.findByRole("dialog", { name: "Вставить таблицу из Excel" });
+  expect(within(dialog).getByRole("button", { name: "Добавить к проверке" }).disabled).toBe(true);
+  const text = "Analysis\tSiO2 (wt.%)\tF (wt.%)\r\nP1\t40,25\t<0,1\r\nP2\t0\t\r\n";
+  fireEvent.paste(within(dialog).getByRole("textbox", { name: "Скопированный диапазон Excel" }),
+    { clipboardData: { getData: type => type === "text/plain" ? text : "" } });
+  expect(clipboardStages).toHaveLength(0);
+  await user.click(await enabledButton("Добавить к проверке"));
+  const review = await enabledButton("Подтверждаю: выбранные поля — исходные измерения, не формулы");
+  expect(clipboardStages).toHaveLength(1);
+  expect(clipboardStages[0].text).toBe(text);
+  expect(await readFile(clipboardStages[0].local_path,"utf8")).toBe(text);
+  expect(screen.getByRole("button", { name: "Импортировать после проверки" }).disabled).toBe(true);
+  expect(requests.some(r => r.command === "import.workspace.commit")).toBe(false);
+  await user.click(review);
+  await user.click(await enabledButton("Сохранить импорт в проект"));
+  await waitFor(() => expect(requests.filter(r => r.command === "import.workspace.commit")).toHaveLength(1));
+  const result = await invokePetrolab("project.analyses.list", { project_database_path:join(folder,"project.sqlite") });
+  expect(result.result.total).toBe(2);
+  expect(result.result.analyses[0].measurements.SiO2.raw_token).toBe("40,25");
+  expect(result.result.analyses[0].measurements.F.raw_token).toBe("<0,1");
+  expect(result.result.analyses[1].measurements.SiO2.numeric_value).toBe(0);
 }, 20000);
 
 test("multisheet review requests only the currently visible physical table", async () => {
@@ -622,7 +656,8 @@ test("histogram with one measurement field restores its layout and exports the v
 }, 25000);
 
 test("restoring a calculated layout retains sums, pinned APFU and exclusion reasons", async () => {
-  const source = "Analysis,Na2O [wt.%],K2O [wt.%],FeOt [wt.%],MgO [wt.%],SiO2 [wt.%],CaO [wt.%],FeO [wt.%]\nP1,2,3,15,30,50,10,8\nP2,<DL,3,15,30,50,11,8\n";
+  // FeOt=15 is consistent with FeO=8 and Fe2O3≈7.78 (FeO equivalent).
+  const source = "Analysis,Na2O [wt.%],K2O [wt.%],FeOt [wt.%],MgO [wt.%],SiO2 [wt.%],CaO [wt.%],FeO [wt.%],Fe2O3 [wt.%]\nP1,2,3,15,30,50,10,8,7.78\nP2,<DL,3,15,30,50,11,8,7.78\n";
   await writeFile(second, source);
   const database = { project_database_path: join(folder, "project.sqlite") };
   const { result: { recipe } } = await invokePetrolab("import.recipe.suggest", { source_path: second });
@@ -630,8 +665,11 @@ test("restoring a calculated layout retains sums, pinned APFU and exclusion reas
   const rows = (await invokePetrolab("project.analyses.list", database)).result.analyses;
   const analysis = rows.find((row) => row.identity.Analysis === "P1");
   const input = { ...database, method_id: "formula.pyroxene.6o", analysis_id: analysis.analysis_id,
-    measurement_ids: analysis.measurement_list.filter(({ field }) => ["SiO2", "MgO", "FeO", "CaO"].includes(field)).map(({ measurement_id }) => measurement_id) };
-  const reviewed = (await invokePetrolab("formula.review", input)).result;
+    measurement_ids: analysis.measurement_list.filter(({ field }) => ["SiO2", "MgO", "FeO", "Fe2O3", "CaO"].includes(field)).map(({ measurement_id }) => measurement_id) };
+  const reviewReply = await invokePetrolab("formula.review", input);
+  expect(reviewReply.error).toBeUndefined();
+  const reviewed = reviewReply.result;
+  expect(reviewed.iron_context[0]).toMatchObject({field:"FeOt",decision:"consistent_total_not_counted_twice"});
   const run = (await invokePetrolab("formula.run", { ...input, input_fingerprint: reviewed.input_fingerprint,
     method_definition_fingerprint: reviewed.method_definition_fingerprint })).result;
   const { axes: catalog } = (await invokePetrolab("plot_data.catalog", database)).result;
@@ -2200,7 +2238,7 @@ test("point registry searches all samples and adds exact links only on request",
   await user.selectOptions(screen.getByLabelText("Источник оси 1 · Север · P-01"), sourceIds["A-1"]);
   await user.click(screen.getByText("Расчётная ось"));
   await chooseOption("Заменить ось", /^2:/);
-  await chooseOption("Расчёт", "APFU из сохранённых формул");
+  await chooseOption("Расчёт", "APFU / атомные отношения из сохранённых расчётов");
   await chooseOption("Метод формулы", /· .* ·/);
   await chooseOption("Компонент APFU", "apfu.Mg");
   await user.click(await enabledButton("Выбрать однозначные расчёты"));
@@ -3053,3 +3091,48 @@ test("AT-01/02 fresh project persists native-style workbook import and exact cel
   expect((await invokePetrolab("project.overview", db)).result.project_id).toBe(initial.project_id);
   expect(await readFile(xlsx)).toEqual(bytes);
 }, 20000);
+
+test("science guard refuses omitted total iron and hides an unsafe formula result", async () => {
+  await writeFile(second, "Analysis,Mineral,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%],K2O [wt.%],TiO2 [wt.%],FeOt [wt.%],F [wt.%],Cl [wt.%]\nM1,mica,44,12.5,27,10.5,2,4,0,0\n");
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+  const selected = await screen.findByLabelText("Выбрать M1");
+  await user.click(selected);
+  await user.click(selected.closest("tr"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const panel = within(await screen.findByRole("dialog"));
+  await panel.findByRole("option", {name: /Слюда на 11/});
+  await user.selectOptions(panel.getByLabelText("Метод пересчёта"), "formula.mica.11oeq");
+  await user.click(await enabledButton("Проверить вход"));
+  expect((await panel.findByRole("alert")).textContent).toContain("суммарное или неопределённое железо");
+  expect(panel.queryByRole("button", {name: "Сохранить расчёт"})).toBeNull();
+  expect((await invokePetrolab("formula.runs.list", {project_database_path: join(folder, "project.sqlite")})).result).toEqual([]);
+}, 30000);
+
+test("science feldspar displays the two mole-percent projections separately", async () => {
+  await writeFile(second, "Analysis,Mineral,SiO2 [wt.%],Al2O3 [wt.%],K2O [wt.%],BaO [wt.%],CaO [wt.%],Na2O [wt.%]\nF1,feldspar,45.950851,23.393223,7.203892,23.452034,0,0\n");
+  queue = [second];
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await enabledButton("Выбрать файл"));
+  await user.click(await enabledButton(/^(Импортировать таблицу|Сохранить импорт в проект)$/));
+  await screen.findByRole("heading", { name: "Анализы" });
+  const selected = await screen.findByLabelText("Выбрать F1");
+  await user.click(selected);
+  await user.click(selected.closest("tr"));
+  await user.click(await enabledButton("Рассчитать формулу"));
+  const panel = within(await screen.findByRole("dialog"));
+  await panel.findByRole("option", {name: /Полевой шпат/});
+  await user.selectOptions(panel.getByLabelText("Метод пересчёта"), "formula.feldspar.8o");
+  await user.click(await enabledButton("Проверить вход"));
+  const ternary = await panel.findByText("Проекция An–Ab–Or, мол.%");
+  expect(ternary.parentElement.textContent).not.toContain("Cn");
+  const quaternary = await panel.findByText("Проекция An–Ab–Or–Cn, мол.%");
+  expect(Number(within(quaternary.parentElement).getByText("Cn", {exact: true}).nextElementSibling.textContent.replace(",", "."))).toBeCloseTo(50, 3);
+  await user.click(panel.getByRole("button", {name: "Сохранить расчёт"}));
+  await waitFor(() => expect(panel.getAllByText(/Актуален/).length).toBeGreaterThan(0));
+}, 30000);

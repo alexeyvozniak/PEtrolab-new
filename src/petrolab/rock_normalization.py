@@ -9,6 +9,7 @@ from .trace_patterns import PATTERN_ORDERS, normalized_pattern_value, pattern_co
 _BASE = ("SiO2", "TiO2", "Al2O3", "MnO", "MgO", "CaO", "Na2O", "K2O", "P2O5")
 _FE = {"as_reported_FeOt": ("FeOt",), "as_reported_Fe2O3t": ("Fe2O3t",),
        "as_reported_separate_FeO_Fe2O3": ("FeO", "Fe2O3")}
+_IRON_FORMS = frozenset(f for fields in _FE.values() for f in fields)
 _DIAGNOSTICS = ("LOI", "CO2", "H2O", "H2O+", "H2O-", "Total")
 _SCOPE = ("source_id", "sheet_name", "block_id", "basis_note")
 _VERSION = "1.0.0"
@@ -66,6 +67,14 @@ def _observed(rows, field, units, options):
     others = [m["measurement_id"] for m in same if m["measurement_id"] not in selected_ids]
     if len(matched) == 1:
         obs = _axis_observation(matched, (field, matched[0]["unit"], options["measurement_set"], options["method"]))
+        if field in _IRON_FORMS:
+            # Older project import metadata may have labelled FeO* or Fe2O3(T)
+            # as a split oxide. Do not treat a total-iron header as measured
+            # valence or repair a previously stored measurement implicitly.
+            from .formula_service import _source_total_iron_mismatch
+            if mismatch := _source_total_iron_mismatch(matched[0]):
+                obs.update(value=None, reason="original_header_iron_mismatch",
+                           iron_source_evidence=mismatch)
         if obs["value"] is not None and obs["value"] < 0:
             obs.update(value=None, reason="negative_concentration")
     else:
@@ -119,7 +128,8 @@ def _major(rows, fields, options):
 def review_rock_normalization(database_path, requested, cohort, options):
     """Return snapshot with linked Sample/Analysis/Measurement evidence and optional log-plot series."""
     fields, read_fields, ref = _parameters(cohort, options)
-    selection, contexts, measurements = read_rock_measurement_snapshot(database_path, requested, read_fields)
+    selection, contexts, measurements = read_rock_measurement_snapshot(database_path, requested, read_fields,
+                                                                     include_source_header=ref is None)
     audit, results, series = [], [], []
     for aid in sorted(selection["analysis_ids"]):
         ctx, data = contexts[aid], measurements.get(aid, [])
@@ -139,7 +149,7 @@ def review_rock_normalization(database_path, requested, cohort, options):
         else:
             result = _major(data,fields,options)
         results.append({**identifiers, **result})
-    method = {"method_id":"rocks.normalize."+options["kind"], "version":_VERSION if ref else "1.0.1",
+    method = {"method_id":"rocks.normalize."+options["kind"], "version":_VERSION if ref else "1.0.2",
               "definition":"element_concentration_divided_by_versioned_reference_in_ppm" if ref else
               "100_times_measured_oxide_divided_by_sum_of_complete_named_measured_oxide_suite",
               "fields":fields,

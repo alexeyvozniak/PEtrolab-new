@@ -13,6 +13,7 @@ import io
 import math
 import json
 import re
+import struct
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -233,8 +234,101 @@ def _repeated_field_end(rows: list[list[str | None]], index: int) -> int:
     return end if len(labels) >= 2 and numeric_rows >= 2 else index
 
 
+def _numeric_oxide_axis(rows, index):
+    """Recognize a vertical WDS oxide block with a labelled percent caption
+    and a physical row of unique integer point numbers.
+
+    'Oxides %' says the values are percentages but NOT which basis. Detect
+    boundaries only; no unit assignment, phase inference or duplicate merge.
+    Omit a trailing dash placeholder and stop before totals or a new caption.
+    """
+    from .analyte_dictionary import COMPONENTS
+    if index < 1:
+        return None
+    caption = rows[index - 1]
+    labels = [(i, str(v).strip()) for i, v in enumerate(caption) if _has_cell_content(v)]
+    if len(labels) != 1:
+        return None
+    column, text = labels[0]
+    if column >= 4 or not re.fullmatch(r"(?:oxides?|оксиды)\s*(?:\(\s*)?(?:wt\.?\s*%|mass\s*%|мас\.?\s*%|%)(?:\s*\))?", text, re.I):
+        return None
+    header = rows[index]
+    if _has_cell_content(_row_value(header, column)):
+        return None
+    point_columns = []
+    point_ids = set()
+    for c in range(column + 1, len(header)):
+        raw = str(_row_value(header, c) or "").strip()
+        if re.fullmatch(r"[1-9]\d*", raw):
+            if raw in point_ids:
+                return None
+            point_ids.add(raw)
+            point_columns.append(c)
+        elif raw in {"", "-", "—"}:
+            # Only a trailing placeholder is safe; don't bridge a new table.
+            if any(_has_cell_content(v) and str(v).strip() not in {"-", "—"} for v in header[c + 1:]):
+                return None
+            break
+        else:
+            return None
+    if len(point_columns) < 2:
+        return None
+    allowed = set(COMPONENTS) - {"Total", "LOI"}
+    oxide_count = 0
+    end = index
+    for i in range(index + 1, len(rows)):
+        row = rows[i]
+        field = recognize_analyte(_row_value(row, column) or "")
+        name = field["canonical_field"]
+        if not field["automatic"] or name not in allowed | {"F", "Cl"}:
+            break
+        values = [value_status(_row_value(row, c)) for c in point_columns]
+        if not any(v in {"numeric", "below_detection_limit"} for v in values):
+            break
+        if name in allowed:
+            oxide_count += 1
+        end = i
+    return (column, point_columns, end) if oxide_count >= 2 and end - index >= 3 else None
+
+
+def _element_isotope_axis(rows, index):
+    """Exact adjacent Elements / Isotopes captions identify a metadata axis.
+
+    Isotope mass labels describe ICP-MS channels, not a second analysis
+    column or an isotope ratio. Detect only matching elemental field/channel
+    pairs with quantified data. Leave %- or ppm-basis and sample grouping for
+    explicit review; never shift a value across a merged row.
+    """
+    from .analyte_dictionary import ELEMENTS
+    row = rows[index]
+    for column, label in enumerate(row[:4]):
+        if _header_token(label) not in {"element", "elements"} or _header_token(_row_value(row, column + 1)) not in {"isotope", "isotopes"}:
+            continue
+        ids = [c for c in range(column + 2, len(row)) if _has_cell_content(row[c])]
+        if len(ids) < 2:
+            continue
+        detected = []
+        for i in range(index + 1, min(len(rows), index + 257)):
+            following = rows[i]
+            raw_field = _row_value(following, column) or ""
+            raw_isotope = _row_value(following, column + 1) or ""
+            if _header_token(raw_field) in {"element", "elements"} and _header_token(raw_isotope) in {"isotope", "isotopes"}:
+                break
+            name = recognize_analyte(raw_field)["canonical_field"]
+            isotope = re.fullmatch(r"\s*[1-9]\d{0,2}\s*([A-Z][a-z]?)\s*", raw_isotope)
+            if name in ELEMENTS and isotope and isotope[1] == name and sum(
+                    value_status(_row_value(following, c)) == "numeric" for c in ids) >= 2:
+                detected.append(i)
+        if len(detected) >= 3:
+            return column, ids, detected[0], detected[-1], len(detected)
+    return None
+
+
 def _transposed_axis(rows, index):
     """Strong vertical evidence even with numeric IDs or intervening captions."""
+    isotope_axis = _element_isotope_axis(rows, index)
+    if isotope_axis is not None:
+        return isotope_axis[0]
     row = rows[index]
     for column, label in enumerate(row[:4]):
         if _header_token(label) not in {"sample", "analysis", "образец", "анализ", "field", "element", "элемент"}:
@@ -267,6 +361,12 @@ def _header_candidates(rows: list[list[str | None]]) -> tuple[int, ...]:
     field_end = -1
     for index, row in enumerate(rows):
         if index <= field_end:
+            continue
+        numeric_axis = _numeric_oxide_axis(rows, index)
+        if numeric_axis is not None:
+            result.append(index + 1)
+            axis = None
+            field_end = numeric_axis[2]
             continue
         field_end = _repeated_field_end(rows, index)
         if field_end > index:
@@ -497,6 +597,13 @@ def candidate_blocks(sheet: SheetInspection) -> list[dict[str, Any]]:
             if len(values) > 1 or any(_number(v) is not None or v.startswith("<") for v in values):
                 break
         data_end = _last_nonempty_row(sheet.rows, data_start, boundary - 1)
+        numeric_axis = _numeric_oxide_axis(sheet.rows, header_row - 1)
+        if numeric_axis is not None:
+            data_end = min(data_end, numeric_axis[2] + 1)
+        isotope_axis = _element_isotope_axis(sheet.rows, header_row - 1)
+        if isotope_axis is not None and isotope_axis[2] + 1 <= data_end:
+            data_start = max(data_start, isotope_axis[2] + 1)
+            data_end = min(data_end, isotope_axis[3] + 1)
         blocks.append({
             "block_id": f"{sheet.name}:{header_row}",
             "header_row": header_row,
@@ -616,6 +723,199 @@ def _read_delimited(content: bytes, sheet_name: str, delimiter: str) -> tuple[Sh
     return (SheetInspection(sheet_name, tuple(tuple(row) for row in rows), _header_candidates(rows)),)
 
 
+def _biff_formula_cells(workbook, content: bytes) -> list[frozenset[str]]:
+    """Locate physical FORMULA records; xlrd exposes only their cached values.
+
+    For BIFF5+ use the absolute worksheet positions already resolved by xlrd
+    (including OLE2 stream layout and non-worksheet filtering). Ancient BIFF
+    files release their backing stream during open, so inspect that stream
+    separately. Fail closed if formula provenance cannot be established.
+    """
+    from xlrd.biffh import XL_EOF, XL_FORMULA_OPCODES, XL_SHEETHDR, XL_WORKSHEET, bofcodes
+
+    def bad_stream() -> ImportCommandError:
+        return ImportCommandError(
+            "SOURCE_UNREADABLE", "Cannot verify formula provenance in the legacy Excel workbook."
+        )
+
+    def read_record(mem, position, end):
+        if position < 0 or position + 4 > end:
+            raise bad_stream()
+        code, length = struct.unpack_from("<HH", mem, position)
+        start = position + 4
+        if start + length > end:
+            raise bad_stream()
+        return code, start, start + length
+
+    mem = workbook.mem
+    if mem is not None:
+        base = workbook.base
+        end = base + workbook.stream_len
+    else:
+        # xlrd <= BIFF4W is necessarily eager; the original bytes are still available.
+        if content.startswith(OLE_COMPOUND_SIGNATURE):
+            try:
+                from xlrd.compdoc import CompDoc, CompDocError
+                doc = CompDoc(content)
+                mem = doc.get_named_stream("Workbook") or doc.get_named_stream("Book")
+            except CompDocError as exc:
+                raise bad_stream() from exc
+            if mem is None:
+                raise bad_stream()
+        else:
+            mem = content
+        base, end = 0, len(mem)
+    if not 0 <= base <= end <= len(mem):
+        raise bad_stream()
+
+    if workbook.biff_version >= 50:
+        # xlrd 2.x sheet offsets are absolute in its shared workbook stream.
+        offsets = getattr(workbook, "_sh_abs_posn", ())
+        if workbook.mem is None:
+            raise bad_stream()
+    elif workbook.biff_version == 45:
+        # Excel 4W embeds each sheet substream immediately after SHEETHDR.
+        offsets = []
+        position = base
+        while position < end and len(offsets) < workbook.nsheets:
+            code, start, position = read_record(mem, position, end)
+            if code == XL_SHEETHDR:
+                if position - start < 4:
+                    raise bad_stream()
+                length, = struct.unpack_from("<I", mem, start)
+                if length < 4 or position + length > end:
+                    raise bad_stream()
+                offsets.append(position)
+                position += length
+    else:
+        # BIFF2-4 contains one worksheet (no workbook globals).
+        offsets = [base]
+
+    if len(offsets) != workbook.nsheets:
+        raise bad_stream()
+    result = []
+    for offset in offsets:
+        if not base <= offset < end:
+            raise bad_stream()
+        depth = 0
+        formulas = set()
+        position = offset
+        while position < end:
+            code, start, position = read_record(mem, position, end)
+            if depth == 0:
+                if code not in bofcodes or position - start < 4:
+                    raise bad_stream()
+                stream_type, = struct.unpack_from("<H", mem, start + 2)
+                if stream_type != XL_WORKSHEET:
+                    raise bad_stream()
+            if code in bofcodes:
+                depth += 1
+            elif code == XL_EOF:
+                depth -= 1
+                if depth == 0:
+                    break
+            elif depth == 1 and code in XL_FORMULA_OPCODES:
+                if position - start < 4:
+                    raise bad_stream()
+                row, column = struct.unpack_from("<HH", mem, start)
+                formulas.add(f"{_column_letters(column)}{row + 1}")
+        else:
+            raise bad_stream()
+        result.append(frozenset(formulas))
+    return result
+
+
+MAX_CLIPBOARD_BYTES = 8 * 1024 * 1024
+MAX_CLIPBOARD_CELLS = 250_000
+MAX_CLIPBOARD_COLUMNS = 4096
+
+
+def _read_clipboard_tsv(content: bytes, sheet_name: str) -> tuple[SheetInspection, ...]:
+    """Parse only the user-captured text/plain rectangle, never the clipboard itself."""
+    if not content or len(content) > MAX_CLIPBOARD_BYTES or b"\x00" in content:
+        raise ImportCommandError("CLIPBOARD_SOURCE_INVALID", "Пустой или слишком большой диапазон Excel.")
+    try:
+        # Keep the captured bytes immutable. TSV quoting may preserve tabs,
+        # quotes and newlines inside a cell; no delimiter guessing or filling.
+        text = content.decode("utf-8")
+        rows = []
+        width = None
+        for row in csv.reader(io.StringIO(text, newline=""), delimiter="\t", strict=True):
+            if width is None:
+                width = len(row)
+                if width < 2 or width > MAX_CLIPBOARD_COLUMNS:
+                    raise ValueError("the selection needs a rectangular table with at least two columns")
+            if len(row) != width:
+                raise ValueError("inconsistent row width")
+            if (len(rows) + 1) * width > MAX_CLIPBOARD_CELLS:
+                raise ValueError("clipboard exceeds cell limit")
+            rows.append(tuple(value if value != "" else None for value in row))
+        if not rows or len(rows) < 2:
+            raise ValueError("the selection needs a header and data")
+    except (UnicodeDecodeError, csv.Error, ValueError) as error:
+        raise ImportCommandError(
+            "CLIPBOARD_SOURCE_INVALID",
+            "Нужен прямоугольный диапазон Excel с заголовками и хотя бы одной строкой данных. "
+            "Проверьте размер, разделители и строки. Ничего не импортировано.",
+        ) from error
+    return (SheetInspection(sheet_name, tuple(rows), _header_candidates(rows)),)
+
+
+def clipboard_measurement_fingerprint(recipe: dict[str, Any]) -> str:
+    """Bind the attestation to source bytes and exact current physical field/range decisions."""
+    # Additional sample/group/duplicate decisions do not alter the copied measurements.
+    decisions = recipe["global_decisions"]
+    payload = {
+        "source_file_sha256": recipe.get("source_file_sha256"),
+        "sections": recipe["sections"],
+        "semantic_annotations": decisions.get("semantic_annotations", []),
+    }
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _clipboard_issues(inspection, recipe, entries):
+    if inspection.source_format != "clipboard_tsv":
+        return []
+    expected = clipboard_measurement_fingerprint(recipe)
+    acknowledgement = recipe["global_decisions"].get("clipboard_measurement_review")
+    issues = []
+    if (not isinstance(acknowledgement, dict)
+            or set(acknowledgement) != {"confirmed", "confirmation_fingerprint", "decided_at"}
+            or acknowledgement.get("confirmed") is not True
+            or acknowledgement.get("confirmation_fingerprint") != expected
+            or not isinstance(acknowledgement.get("decided_at"), str)
+            or not acknowledgement["decided_at"]):
+        issues.append({
+            "code": "CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED", "severity": "error", "blocking": True,
+            "confirmation_fingerprint": expected,
+            "message": "Из Excel скопированы отображаемые значения, а не формулы и не исходные файлы. "
+                       "Подтвердите, что выбранные поля измерений содержат исходные измерения, "
+                       "а не результаты вычислений. Неизвестные и вычисленные поля исключите.",
+        })
+    # Literal Excel formula text is not a displayed numeric measurement.
+    # A user acknowledgement cannot override this concrete evidence.
+    seen = set()
+    for record in entries:
+        for item in record["measurements"]:
+            token = item["raw_token"]
+            if not isinstance(token, str) or not token.lstrip().startswith(("=", "{=")):
+                continue
+            key = (record["block_id"], item["source_column_index"])
+            if key in seen:
+                continue
+            seen.add(key)
+            issues.append({
+                "code": "CLIPBOARD_LITERAL_FORMULA", "severity": "error", "blocking": True,
+                "sheet_name": record["sheet_name"], "block_id": record["block_id"],
+                "source_header": item["source_header"], "source_cell": item["source_cell"],
+                "row_number": item["physical_source_row_number"],
+                "source_column_index": item["physical_source_column_index"],
+                "message": f"В {item['source_cell']} скопирован текст формулы, а не измерение. Исключите поле или диапазон.",
+            })
+    return issues
+
+
 def _read_xls(content: bytes) -> tuple[SheetInspection, ...]:
     """Read legacy BIFF workbooks without converting or rewriting the source."""
     try:
@@ -635,7 +935,8 @@ def _read_xls(content: bytes) -> tuple[SheetInspection, ...]:
 
     inspections: list[SheetInspection] = []
     try:
-        for sheet in workbook.sheets():
+        formula_cells = _biff_formula_cells(workbook, content)
+        for sheet_index, sheet in enumerate(workbook.sheets()):
             rows: list[list[str | None]] = []
             for row_index in range(sheet.nrows):
                 values: list[str | None] = []
@@ -669,7 +970,7 @@ def _read_xls(content: bytes) -> tuple[SheetInspection, ...]:
             ]
             if hidden_rows:
                 warnings.append({"code": "HIDDEN_ROWS", "sheet_name": sheet.name, "row_numbers": hidden_rows})
-            inspections.append(SheetInspection(sheet.name, tuple(tuple(row) for row in rows), _header_candidates(rows), tuple(warnings)))
+            inspections.append(SheetInspection(sheet.name, tuple(tuple(row) for row in rows), _header_candidates(rows), tuple(warnings), formula_cells[sheet_index]))
     finally:
         workbook.release_resources()
     return tuple(inspections)
@@ -685,10 +986,13 @@ def inspect_source(source_path: str | Path) -> SourceInspection:
         ".xls": ("xls", _read_xls),
         ".csv": ("csv", lambda data: _read_delimited(data, path.stem, ",")),
         ".tsv": ("tsv", lambda data: _read_delimited(data, path.stem, "\t")),
+        ".cliptsv": ("clipboard_tsv", lambda data: _read_clipboard_tsv(data, path.stem)),
     }
     if suffix not in readers:
         raise ImportCommandError("SOURCE_UNREADABLE", "Only XLS, XLSX, CSV and TSV are supported by this import build.", {"suffix": suffix})
     try:
+        if suffix == ".cliptsv" and path.stat().st_size > MAX_CLIPBOARD_BYTES:
+            raise ImportCommandError("CLIPBOARD_SOURCE_INVALID", "Скопированный диапазон слишком большой.")
         content = path.read_bytes()
     except OSError as exc:
         raise ImportCommandError("SOURCE_UNREADABLE", "Cannot read source file.", {"path": str(path)}) from exc
@@ -814,6 +1118,9 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
         raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Recipe source format differs from inspected source.")
     if recipe.get("ownership_mode") not in VALID_OWNERSHIP_MODES:
         raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Recipe ownership mode must be explicit.")
+    if inspection.source_format == "clipboard_tsv" and (version != 2 or recipe.get("ownership_mode") != "managed_copy"
+            or recipe.get("source_file_sha256") != inspection.fingerprint):
+        raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Скопированные значения требуют локальной неизменяемой копии.")
     sections = recipe.get("sections")
     decisions = recipe.get("global_decisions")
     if not isinstance(sections, list) or not sections or not isinstance(decisions, dict):
@@ -833,10 +1140,14 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
         if orientation not in VALID_ORIENTATIONS:
             raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Unknown block orientation.", {"orientation": orientation})
         identity_policy = section.get("analysis_identity_policy")
-        if identity_policy not in (None, "source_row"):
+        if identity_policy not in (None, "source_row", "source_column"):
             raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Unknown analysis identity policy.")
         if identity_policy == "source_row" and orientation != "rows_are_analyses":
             raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source-row identity is only valid for row-oriented blocks.")
+        if identity_policy == "source_column" and (
+                orientation != "columns_are_analyses" or section.get("analysis_axis_field") not in {"Sample", "Sample ID"}
+                or section.get("analysis_axis_role", "Analysis") == "Ignore"):
+            raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source-column identity requires a transposed Sample axis.")
         if enabled:
             enabled_count += 1
 
@@ -861,6 +1172,9 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
                 raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Transposed block analysis columns are outside the sheet.")
             if not isinstance(field_start, int) or not isinstance(field_end, int) or field_start < 1 or field_end < field_start or field_end > len(sheet.rows):
                 raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Transposed block field rows are outside the sheet.")
+            if identity_policy == "source_column" and _header_token(_row_value(sheet.rows[header_row - 1], header_column - 1)) not in {
+                    "sample", "samplenumber", "sampleid", "smpno", "образец", "номеробразца"}:
+                raise ImportCommandError("RECIPE_SCHEMA_INCOMPATIBLE", "Source-column identity requires an explicit Sample heading.")
 
         mappings = section.get("mappings")
         if not isinstance(mappings, list) or not mappings:
@@ -931,7 +1245,7 @@ def validate_recipe(inspection: SourceInspection, recipe: dict[str, Any]) -> dic
     return {"source_fingerprint": inspection.fingerprint, "sections": normalized_sections, "warnings": []}
 
 
-BELOW_DETECTION_MARKERS = frozenset({"<dl", "<dl>", "bdl", "b.d.", "<mdl", "<по", "belowlod", "below lod"})
+BELOW_DETECTION_MARKERS = frozenset({"<dl", "<dl>", "bdl", "b.d.l.", "b.d.", "<mdl", "<по", "belowlod", "below lod"})
 
 
 def is_below_detection_marker(token: str) -> bool:
@@ -976,6 +1290,12 @@ def reported_fe_form(header: str | None) -> str | None:
     text = str(header or "").lower().replace("₂", "2").replace("₃", "3")
     if not re.search(r"\bfe", text):
         return None
+    # The versioned dictionary recognizes exact total-oxide aliases, e.g.
+    # FeO*, FeO(t), Fe2O3* and Fe2O3(T). Do not override that evidence with
+    # a substring match for the split-valence oxide.
+    canonical = recognize_analyte(header)["canonical_field"]
+    if canonical in {"FeO", "Fe2O3", "FeOt", "Fe2O3t"}:
+        return canonical
     total = bool(re.search(r"total|tot\b|feot\b|fe2o3t\b", text))
     if "fe2o3" in text:
         return "Fe2O3t" if total else "Fe2O3"
@@ -1092,6 +1412,19 @@ def repeated_field_columns(sheet: SheetInspection, header_row: int, header_index
     }
 
 
+def _concentration_field_rows(section: dict[str, Any]) -> set[int]:
+    from .analyte_dictionary import COMPONENTS, ELEMENTS
+    chemical_fields = set(COMPONENTS + ELEMENTS) - {"Total", "LOI"}
+    return {_mapping_index(m) for m in section["mappings"]
+            if m["target_role"] == "measurement" and m["measurement_semantics"] == "measured"
+            and m["canonical_field"] in chemical_fields and m["unit"] in {"wt.%", "ppm", "ppb", "at.%"}}
+
+
+def _column_concentration_supported(sheet: SheetInspection, field_rows: set[int], measurements: list[dict[str, Any]]) -> bool:
+    return any(m["source_column_index"] in field_rows and m["value_status"] == "numeric"
+               and m["source_cell"] not in sheet.cached_formula_cells for m in measurements)
+
+
 def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section: dict[str, Any], issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     mappings = section["mappings"]
     header_row = int(section["header_row"])
@@ -1101,6 +1434,8 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
     start, end = int(section["data_start_row"]), int(section["data_end_row"])
     repeated = repeated_field_columns(sheet, header_row, header_index, start, end)
     fields = [(_mapping_index(item), _measurement_template(item)) for item in mappings if item["target_role"] == "measurement"]
+    source_column_policy = section.get("analysis_identity_policy") == "source_column"
+    measured_rows = _concentration_field_rows(section) if source_column_policy else set()
     result: list[dict[str, Any]] = []
     first_column = int(section["data_start_column"])
     conflict = None
@@ -1160,11 +1495,21 @@ def _plan_columns(inspection: SourceInspection, sheet: SheetInspection, section:
             str(_row_value(sheet.rows[_mapping_index(item)], column_index) or "")
             for item in mappings if item["target_role"] == "identity"
         )
-        identity = tuple(identity_values)
         measurements = [
             _measurement_from_template(template, _row_value(sheet.rows[index], column_index), index + 1, column_index)
             for index, template in fields
         ]
+        if source_column_policy:
+            # Only actual mapped quantified chemistry can authorize a local
+            # identity. A caption, summary, formula, or empty column cannot.
+            support = _column_concentration_supported(sheet, measured_rows, measurements)
+            if not support and measured_rows and not any(
+                    _has_cell_content(m["raw_token"]) for m in measurements):
+                # Empty selected chemistry columns (even under a caption)
+                # are not separate physical analyses.
+                continue
+            identity_values.append(f"{sheet.name}!{_column_letters(column_index)}{header_row}" if support else "")
+        identity = tuple(identity_values)
         preview_id = _preview_id(inspection.fingerprint, sheet.name, column_number, section["block_id"], "columns_are_analyses")
         result.append({
             "preview_id": preview_id,
@@ -1234,7 +1579,18 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
         })
     from .semantic_import import interpret_records
     entries = interpret_records(inspection, recipe, entries)
+    # Semantic range exclusions can remove the concentration evidence after
+    # physical planning. Do not retain a fabricated local Analysis then.
+    source_column_sections = {s["block_id"]: (_sheet(inspection, s["sheet_name"]), _concentration_field_rows(s))
+                              for s in recipe["sections"] if s.get("enabled", True)
+                              and s.get("analysis_identity_policy") == "source_column"}
+    for record in entries:
+        evidence = source_column_sections.get(record["block_id"])
+        if evidence and not _column_concentration_supported(*evidence, record["measurements"]):
+            record["identity"] = (*record["identity"][:-1], "")
     issues.extend(_formula_issues(inspection, recipe, entries))
+    clipboard_issues = _clipboard_issues(inspection, recipe, entries)
+    issues.extend(clipboard_issues)
     counts_by_block: dict[str, list[int]] = {}
     for record in entries:
         counts = counts_by_block.setdefault(record['block_id'], [0, 0])
@@ -1242,9 +1598,6 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
         counts[1] += len(record['measurements'])
     for block in block_summaries:
         block['analysis_count'], block['measurement_count'] = counts_by_block.get(block['block_id'], (0, 0))
-    if recipe['global_decisions'].get('mineral_verification_enabled'):
-        from .mineral_verification import add_verification
-        add_verification(entries, recipe)
     duplicate_keys = {}
     for record in entries:
         duplicate_keys.setdefault(tuple(record['identity']), []).append(record['preview_id'])
@@ -1254,6 +1607,9 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
     from .import_domains import qualify_plan
     domain_issues, domain_counts = qualify_plan(inspection, recipe, entries, block_summaries)
     issues.extend(domain_issues)
+    if recipe['global_decisions'].get('mineral_verification_enabled') and not clipboard_issues:
+        from .mineral_verification import add_verification
+        add_verification(entries, recipe)
     for record in entries:
         if not any(str(value).strip() for value in record["identity"]):
             issues.append({
@@ -1279,6 +1635,10 @@ def create_import_plan(inspection: SourceInspection, recipe: dict[str, Any]) -> 
                     "row_number": int(section["header_row"]) if _mapping_axis(mapping) == "column" else _mapping_index(mapping) + 1,
                     "message": "Форма Fe не определена. Сохранение только как сообщено источником; без пересчёта и без подтверждённой валентности.",
                 })
+    for section in recipe["sections"]:
+        if section.get("enabled", True) and section.get("analysis_identity_policy") == "source_column":
+            warnings.append({"code": "SOURCE_COLUMN_IDENTITY_ASSIGNED", "sheet_name": section["sheet_name"],
+                             "block_id": section["block_id"], "message": "Объединённые Sample не являются номерами точек. Анализы различаются по исходным колонкам; пустые имена образцов не заполняются."})
     if duplicates:
         warnings.append({"code": "DUPLICATE_CANDIDATES", "preview_ids": duplicates, "policy": recipe["global_decisions"]["duplicate_policy"]})
     return {

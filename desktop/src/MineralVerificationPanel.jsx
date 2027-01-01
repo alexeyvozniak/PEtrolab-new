@@ -9,6 +9,7 @@ const excludedLabels = { unsupported_component: 'Вне выбранного м�
   incompatible_unit: 'Несовместимая единица', incompatible_iron_form: 'Несовместимая форма железа' };
 export const diagnosticLabels = {
   oxide_sum_wt_pct: 'Сумма оксидов вне диапазона', cation_sum_apfu: 'Сумма катионов вне диапазона',
+  feldspar_ternary_empty: 'Проекция An–Ab–Or отсутствует: сумма Ca, Na и K равна нулю',
   end_member_mol_percent: 'Недостаточно данных для расчёта долей', calcium_partition: 'Недостаточно данных для распределения Ca',
   'droop_Fe3+': 'Оценка по Droop вне области применимости',
   nepheline_cavity: 'Недостаточно измерений для Qxs', nepheline_stoichiometry: 'Проверьте стехиометрию нефелина',
@@ -19,13 +20,17 @@ export const diagnosticLabels = {
   titanian_garnet_Z: 'Сумма катионов позиции Z вне области модели',
   mica_OH_upper_bound: 'Для оценки верхней границы OH нужны F и Cl', mica_W_site: 'Сумма F и Cl превышает вместимость W-позиции',
 };
+export function formulaDiagnosticLabel(methodId,field){
+  return field==="cation_sum_apfu"&&["formula.spinel.4o.droop","formula.ilmenite.3o.droop"].includes(methodId)
+    ?"Пробная сумма катионов: всё Fe как FeO, до оценки Fe³⁺ (не конечная сумма)":diagnosticLabels[field];
+}
 const number = new Intl.NumberFormat('ru', { maximumSignificantDigits: 6 });
 export const droopDiagnosticLabels = {
   initial_cation_sum: 'Исходная сумма катионов', target_cation_sum: 'Целевая сумма катионов',
   'unconstrained_Fe3+': 'Оценка Fe³⁺ до проверки', normalized_total_Fe: 'Суммарное Fe после нормировки',
 };
 
-function FormulaBatchResult({ result }) {
+function FormulaBatchResult({ result, sulfurBasis, methodId }) {
   const [limit, setLimit] = useState(20);
   const rejected = result.rows.length - result.eligible_count;
   const rows = [...result.rows.filter((row) => row.error), ...result.rows.filter((row) => !row.error)];
@@ -42,8 +47,8 @@ function FormulaBatchResult({ result }) {
             {item.source_cell} · {item.field} · {item.raw_token || 'пусто'} · {item.value_status === 'below_detection_limit' ? 'ниже предела обнаружения' : excludedLabels[item.reason]}
           </p>)}
         </> : <>
-          <p>APFU · {Object.entries(row.apfu).map(([field, value]) => `${field} ${number.format(value)}`).join(' · ')}</p>
-          {row.warnings.map(({ kind, field, missing_species }) => <p key={`${kind}:${field}`}>{diagnosticLabels[field] || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
+          <p>{row.element_ratio ? sulfurBasis ? "Атомы на 1 измеренную S (atom/S)" : "Атомы на 1 измеренный P (atom/P)" : sulfurBasis ? "Атомы на 1 измеренный S" : "APFU"} · {Object.entries(row.element_ratio || row.apfu).map(([field, value]) => `${field} ${number.format(value)}`).join(' · ')}</p>
+          {row.warnings.map(({ kind, field, missing_species, message }) => <p key={`${kind}:${field}`}>{message || formulaDiagnosticLabel(methodId,field) || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
         </>}
       </div>)}
       {rows.length > limit && <button type="button" onClick={() => setLimit((count) => count + 20)}>Показать ещё · осталось {rows.length - limit}</button>}
@@ -74,9 +79,11 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
     }
   }
   const series = !batch && result && [
-    ['APFU', result.preview.apfu],
+    [method?.sulfur_basis ? 'Атомы на 1 измеренный S' : 'APFU', result.preview.apfu],
+    [method?.sulfur_basis ? 'Атомы на 1 измеренную S (atom/S)' : 'Атомы на 1 измеренный P (atom/P)', result.preview.element_ratio],
     ['Распределение по модели, APFU', result.preview.site_occupancy_apfu],
-    ['Молярные доли, %', result.preview.end_member_mol_percent ?? result.preview.divalent_component_mol_percent],
+    [methodId === 'formula.feldspar.8o' ? 'Проекция An–Ab–Or, мол.%' : 'Молярные доли, %', result.preview.end_member_mol_percent ?? result.preview.divalent_component_mol_percent],
+    ['Проекция An–Ab–Or–Cn, мол.%', result.preview.feldspar_quaternary_mol_percent],
     ['Индексы', result.preview.indices],
     ['Оценка анионов, APFU', result.preview.estimated_anions_apfu],
     ['Модельная оценка оксидов Fe, мас.%', result.preview.estimated_oxides_wt_pct],
@@ -91,7 +98,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
       <option value="">Выберите метод</option>
       {methods.map((item) => <option key={item.method_id} value={item.method_id}>{item.name}</option>)}
     </select></label>
-    {method && <p>Версия {method.version} · {method.pcr_model ? 'PCR, модельная оценка' : method.oxygen_basis ? `${method.oxygen_basis} O` : `${method.cation_basis} кат.`}</p>}
+    {method && <p>Версия {method.version} · {method.phosphorus_basis ? '1 P (atom/P, не APFU)' : method.formula_axis_unit==='atom/S' ? '1 S (atom/S, не APFU)' : method.pcr_model ? 'PCR, модельная оценка' : method.oxygen_basis ? `${method.oxygen_basis} O` : method.sulfur_basis ? `${method.sulfur_basis} S (элементные отношения)` : `${method.cation_basis} кат.`}</p>}
     {method && <details key={methodId} open={Boolean(method.pcr_model) || method.droop_ideal_cations != null || undefined}><summary>Входные компоненты и допущения</summary>
       <p>{method.required_components.join(' · ')} · {method.input_unit}</p>
       {method.droop_ideal_cations != null && !method.components?.Fe2O3t ? <>
@@ -101,7 +108,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
       <p>{method.oh_basis}</p>
       {iron.map(({ source_cell, field, raw_token, unit, reported_fe_form }) => <p key={source_cell}>
         {source_cell} · {field} · {raw_token ?? 'пусто'} {unit}
-        {reported_fe_form === 'unresolved' ? ' · форма Fe не определена' : reported_fe_form !== field && ` · форма в источнике ${reported_fe_form}`}
+        {reported_fe_form === 'unresolved' ? (method?.sulfur_basis && field === 'Fe' ? ' · элементное Fe, валентность не распределяется' : ' · форма Fe не определена') : reported_fe_form !== field && ` · форма в источнике ${reported_fe_form}`}
       </p>)}
     </details>}
     <div className="mineral-formula-actions">
@@ -110,7 +117,7 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
     </div>
     {error && <p role="alert">{error}</p>}
     {result && batch && <div>
-      <FormulaBatchResult result={result} />
+      <FormulaBatchResult result={result} sulfurBasis={method?.sulfur_basis} methodId={methodId} />
       {onAccept && result.eligible_count > 0 && <div className="mineral-formula-accept">
         <button type="button" disabled={busy || pending} onClick={() => onAccept({ preview_ids: selection,
           method_id: methodId, confirmation_fingerprint: result.confirmation_fingerprint })}>Принять расчёты · {result.eligible_count}</button>
@@ -122,8 +129,9 @@ function FormulaPreview({ selection, record, methods, busy, onPreview, onAccept,
       {series.map(([label, values]) => <section key={label}><b>{label}</b><dl>
         {Object.entries(values).map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{number.format(value)}</dd></div>)}
       </dl></section>)}
-      {result.preview.warnings.map(({ field, missing_species }) =>
-        <p key={field}>{diagnosticLabels[field] || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
+      {result.preview.warnings.map(({ field, missing_species, message }) =>
+        <p key={field}>{message || formulaDiagnosticLabel(methodId,field) || field}{missing_species?.length ? ` · ${missing_species.join(', ')}` : ''}</p>)}
+      {!!result.preview.unmodelled_optional_elements?.length && <p>Не рассчитаны (не подставлены нули) · {result.preview.unmodelled_optional_elements.join(", ")}</p>}
       {result.preview.droop_diagnostics_apfu && <details><summary>Проверка допущений Droop, APFU</summary><dl>
         {Object.entries(result.preview.droop_diagnostics_apfu).map(([field, value]) => <div key={field}>
           <dt>{droopDiagnosticLabels[field] || field}</dt><dd>{number.format(value)}</dd>

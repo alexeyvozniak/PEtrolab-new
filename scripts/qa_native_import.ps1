@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize')][string]$Action = 'Inspect',
+    [ValidateSet('Inspect','Capture','Click','Select','File','Restore','Close','Input','Key','Resize','PasteFixture')][string]$Action = 'Inspect',
     [string]$Name = '', [string]$Value = '', [string]$OutputPath = '', [int]$Index = 0,
     [int]$ProcessId = 0
 )
@@ -124,6 +124,7 @@ if ($Action -eq 'Inspect') {
 }
 $matches = @($elements | Where-Object { $_.Current.Name.Trim() -eq $Name.Trim() -and $_.Current.IsEnabled })
 $pattern = if ($Action -eq 'Click') { [System.Windows.Automation.InvokePattern]::Pattern } elseif ($Action -eq 'Input') { [System.Windows.Automation.ValuePattern]::Pattern } else { $null }
+if ($Action -eq 'PasteFixture') { $matches = @($matches | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -or (@($_.GetSupportedPatterns().Id) -contains [System.Windows.Automation.ValuePattern]::Pattern.Id) }) }
 if ($pattern) { $matches = @($matches | Where-Object { (@($_.GetSupportedPatterns().Id) -contains $pattern.Id) -or ($Action -eq 'Click' -and @($_.GetSupportedPatterns().Id) -contains [System.Windows.Automation.TogglePattern]::Pattern.Id) }) }
 if ($matches.Length -le $Index) { throw "Element not found: $Name" }
 $element = $matches[$Index]
@@ -142,4 +143,17 @@ if ($Action -eq 'Click') {
     Add-Type -AssemblyName System.Windows.Forms
     $element.SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait($Value)
+} elseif ($Action -eq 'PasteFixture') {
+    # Never touch the operator's clipboard. Only the expendable hosted runner,
+    # and only a fixture below RUNNER_TEMP are allowed.
+    if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or -not $env:RUNNER_TEMP) { throw 'Synthetic paste requires isolated CI' }
+    $fixture = [IO.Path]::GetFullPath($Value)
+    $rootPath = [IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\') + '\'
+    if (-not $fixture.StartsWith($rootPath,[StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $fixture -PathType Leaf)) { throw 'Clipboard fixture must be inside RUNNER_TEMP' }
+    $text = [IO.File]::ReadAllText($fixture,[Text.Encoding]::UTF8)
+    if (-not $text -or [Text.Encoding]::UTF8.GetByteCount($text) -gt 8388608) { throw 'Clipboard fixture size invalid' }
+    Add-Type -AssemblyName System.Windows.Forms
+    [System.Windows.Forms.Clipboard]::SetText($text,[System.Windows.Forms.TextDataFormat]::UnicodeText)
+    $element.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('^v')
 }

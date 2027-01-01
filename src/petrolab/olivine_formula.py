@@ -16,7 +16,7 @@ _OXIDES = {
     "Na2O": ("Na", 22.990, 2, 1), "K2O": ("K", 39.098, 2, 1),
 }
 OLIVINE = {
-    "method_id": "formula.olivine.4o", "version": "1.0.0", "name": "Оливин на 4 атома кислорода",
+    "method_id": "formula.olivine.4o", "version": "1.0.1", "name": "Оливин на 4 атома кислорода",
     "input_unit": "wt.%", "oxygen_basis": 4, "cation_basis": None,
     "required_components": ["SiO2", "MgO", "FeO"],
     "components": {
@@ -26,6 +26,8 @@ OLIVINE = {
     },
     "oxygen_atomic_weight": _OXYGEN_WEIGHT,
     "iron_policy": "FeO as Fe2+, explicitly reported Fe2O3 as Fe3+; no redox estimation or conversion of total iron",
+    "split_iron_guard": True,
+    "total_iron_consistency_abs_tolerance_wt_pct": 0.01,
     "missing_policy": "required oxides missing or censored block the run; unselected optional oxides are unmodelled",
     "oh_basis": "anhydrous model; OH, F, Cl and water are not estimated",
     "end_member_rules": {"basis": "molar percentage of included divalent cations; no site allocation",

@@ -11,7 +11,7 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" }) : "";
 }
 
-export function ProjectOverview({ load, project, projectOpenError, workspace, selectionCount, busy, canImport, onImport, onOpenProject, onResume, onSource, onGroup, onSaveTask, archiveCommand }) {
+export function ProjectOverview({ load, project, projectOpenError, workspace, selectionCount, busy, canImport, onImport, onClipboardImport, onOpenProject, onResume, onSource, onGroup, onSaveTask, archiveCommand }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [editingTasks, setEditingTasks] = useState(false);
@@ -77,6 +77,9 @@ export function ProjectOverview({ load, project, projectOpenError, workspace, se
         <p>Импортируйте таблицу, чтобы начать работу с анализами.</p>
         <div className="overview-empty-actions">
           <button className="primary-button" onClick={onImport} disabled={busy || !canImport}>Выбрать файл</button>
+          {onClipboardImport && <button className="outline-button" type="button" onClick={onClipboardImport} disabled={busy || !canImport}>
+            Вставить таблицу из Excel
+          </button>}
           <button className="outline-button" type="button" onClick={onOpenProject} disabled={busy || !canImport}>
             Открыть существующий проект
           </button>

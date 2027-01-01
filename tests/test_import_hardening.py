@@ -339,7 +339,8 @@ class ImportHardeningTests(unittest.TestCase):
     def test_fe_source_forms_never_imply_conversion(self):
         forms = {'FeO': 'FeO', 'FeOt': 'FeOt', 'FeO total': 'FeOt', 'Fe2O3': 'Fe2O3',
                  'Fe2O3t': 'Fe2O3t', 'total Fe as Fe2O3': 'Fe2O3t', 'Fe': 'unresolved',
-                 'Fe uncertain': 'unresolved'}
+                 'Fe uncertain': 'unresolved',
+                 'FeO*': 'FeOt', 'FeO(t)': 'FeOt', 'Fe2O3*': 'Fe2O3t', 'Fe2O3(T)': 'Fe2O3t'}
         for header, expected in forms.items():
             with self.subTest(header=header), tempfile.TemporaryDirectory() as folder:
                 self.assertEqual(reported_fe_form(header), expected)
@@ -349,6 +350,9 @@ class ImportHardeningTests(unittest.TestCase):
                 plan = create_import_plan(inspect_source(source), recipe)
                 value = plan['planned_records'][0]['measurements'][0]
                 self.assertEqual(value['reported_fe_form'], expected)
+                if expected != 'unresolved':
+                    self.assertEqual(value['field'], expected)
+                self.assertEqual(value['source_header'], f'{header} (wt.%)')
                 self.assertEqual(value['fe_handling'], 'strictly_as_reported_no_conversion')
                 self.assertEqual(value['raw_token'], '10')
                 self.assertEqual(any(w['code'] == 'FE_STRICTLY_REPORTED' for w in plan['warnings']), expected == 'unresolved')

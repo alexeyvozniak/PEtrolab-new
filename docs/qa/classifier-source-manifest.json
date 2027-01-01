@@ -1,8 +1,16 @@
 {
   "source": "User-owned PetroLab scientific modules, reused without UI or persistence",
   "source_snapshot_date": "2026-09-06",
-  "verification": "Byte-for-byte equal to the local source at integration. Portable hashes normalize CRLF to LF.",
+  "verification": "Original user-owned source hashes preserved; 2027-01-01 locally versioned safety changes (phase labels and chemical-family recognition) hashed separately in sha256_utf8_lf.",
   "sha256_utf8_lf": {
+    "mineral_reference.py": "808e7851a9f037cac49d7b7616976607723fc1f333133bd9b5ab86c6fa179abf",
+    "mineral_recognition.py": "1ccd3073fde535c6fcbb909612ddc92477efad5729680804d8598219bd7a96b7",
+    "alkaline_mineral_reference.py": "9eeeeb2800f95bf2b57babe87c3d3bf1f05300c66ff6ef3e106a247df6d1924a",
+    "alkaline_mineral_recognition.py": "f3d7343100a58b3d5b4262f7717df987d8b1886c81b7b3b5e511035e53069065",
+    "mineral_recognition_extended.py": "922dbb4192277bbad51b77aed0858ed9bcc68ecc424d1289f8b596a33ad8227b",
+    "mineral_label_aliases.py": "9ada2548d603a867b3578164d3070919271f720ad88589df11d8d806b0ac8afa"
+  },
+  "original_source_sha256_utf8_lf": {
     "mineral_reference.py": "d63ee3c7b2d19c94e5a50d137fb375476acd8c39b4ecb67efc6cae0cc233fba1",
     "mineral_recognition.py": "e31ccca7c83352694def6f20b00f1c48a7ff27b914b4e12f1cf3f82a1ec78fdd",
     "alkaline_mineral_reference.py": "c8b75fa3c30d1f02786d48327769f2953ae9ceb8c44f4187c9427d1f4f2b1223",

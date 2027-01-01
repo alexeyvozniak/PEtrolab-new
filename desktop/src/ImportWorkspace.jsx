@@ -53,9 +53,12 @@ function warningLabel(item) {
     MERGED_HEADERS: "Объединённые ячейки в заголовке",
     HIDDEN_ROWS: "В исходнике есть скрытые строки",
     FORMULA_IN_MEASURED_FIELD: item.message || "Формула в поле измерений. Проверьте диапазон и роль поля.",
+    CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED: "Подтвердите происхождение скопированных значений",
+    CLIPBOARD_LITERAL_FORMULA: item.message || "В поле скопирован текст формулы, а не измерение.",
     FORMULA_WITHOUT_CACHED_VALUE: "Формула не имеет сохранённого значения",
     DUPLICATE_CANDIDATES: "Возможные совпадения Analysis",
     TRANSPOSED_TABLE_LIKELY: "Проверь ориентацию анализов",
+    SOURCE_COLUMN_IDENTITY_ASSIGNED: "Номер анализа по исходной колонке (Sample не заполняется)",
     LEGACY_XLS_SUPPORT_UNAVAILABLE: "В этой сборке недоступен модуль чтения старых XLS",
   };
   return labels[item.code] || item.code || "Нужна проверка";
@@ -284,6 +287,8 @@ export function ImportWorkspace({
   onCommit,
   onCancel,
   onChooseOther,
+  onChooseClipboard,
+  onReviewClipboard,
 }) {
   const sections = recipe.sections || [];
   const [localBlockId, setActiveBlockId] = useState(sections.find((item) => item.enabled !== false)?.block_id || sections[0]?.block_id || "");
@@ -390,8 +395,9 @@ export function ImportWorkspace({
           </div>
         </div>
         <div className="import-workspace-head-actions">
-          <span title={sourceDisplayPath}>{sourceName} · {inspection.source_format.toUpperCase()} · SHA-256 {inspection.source_fingerprint.slice(0, 12)}…</span>
+          <span title={sourceDisplayPath}>{sourceName} · {inspection.source_format === "clipboard_tsv" ? "КОПИЯ ЗНАЧЕНИЙ" : inspection.source_format.toUpperCase()} · SHA-256 {inspection.source_fingerprint.slice(0, 12)}…</span>
           <button className="outline-button" type="button" onClick={onChooseOther} disabled={busy || blockDraftDirty || mappingDraftDirty}><Plus size={17} /> Добавить файл</button>
+          {onChooseClipboard && <button className="outline-button" type="button" onClick={onChooseClipboard} disabled={busy || blockDraftDirty || mappingDraftDirty}>Вставить таблицу из Excel</button>}
           <button className="outline-button" type="button" onClick={onCancel} disabled={busy}>Отменить</button>
         </div>
       </header>
@@ -513,6 +519,17 @@ export function ImportWorkspace({
             plan={plan} section={activeSection} sourceName={sourceName} revision={workspace.draft_revision}
             disabled={busy || blockDraftDirty || mappingDraftDirty} onDecision={onAnalysisDomainDecision} onDraftChange={setPendingDomainDecision} />}
 
+          {inspection.source_format === "clipboard_tsv" && !sourceExcluded && <div className="mineral-review-item">
+            <h4>Скопированные отображаемые значения</h4>
+            <p>Координаты относительны вставленному диапазону. PetroLab не видит формулы Excel, оригинальную книгу и объединённые ячейки.</p>
+            {plan.issues?.some(item => item.code === "CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED") ? <>
+              <p>Проверьте роли и единицы. Расчётные столбцы исключите из измерений. После изменения структуры подтверждение понадобится снова.</p>
+              <button className="outline-button" type="button"
+                disabled={!onReviewClipboard || busy || blockDraftDirty || mappingDraftDirty || issues.some(item => item.source_id === workspace?.active_source_id && item.blocking && item.code !== "CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED")}
+                onClick={() => onReviewClipboard(plan.issues.find(item=>item.code==="CLIPBOARD_MEASUREMENT_REVIEW_REQUIRED").confirmation_fingerprint)}>
+                Подтверждаю: выбранные поля — исходные измерения, не формулы
+              </button></> : <p>Происхождение полей подтверждено для текущего сопоставления.</p>}
+          </div>}
           {onVerifyMinerals && <div className="import-stage-tabs"><button type="button" data-tour-target="import-structure" onClick={() => setMineralReview(false)} disabled={busy}>1 · Структура</button><button type="button" disabled={busy || blockDraftDirty || mappingDraftDirty || plan.ready_to_commit === false} data-tour-target="import-minerals" onClick={() => recipe.global_decisions.mineral_verification_enabled ? setMineralReview(true) : onVerifyMinerals()}>2 · Проверить минералы</button></div>}
           <div className="import-sample-group-panel" ref={setSampleGroupPanel} />
           {acceptedFormulae.length > 0 && <details className="mineral-review-item" open={staleFormulae.length > 0 || undefined}>
@@ -556,11 +573,22 @@ export function ImportWorkspace({
             <div className="import-field-inspector">
               {(bulkUnitScopes.length > 0 || bulkIgnoreScopes.length > 0) && (
                 <div className="import-bulk-scopes">
-                  <div className="import-inspector-title"><span>Групповые решения</span><small>Только для полей с доказанно одинаковой физической структурой</small></div>
+                  <div className="import-inspector-title"><span>Групповые решения</span><small>Одинаковая физическая структура не доказывает единицу. Для разных обозначений можно назначить группы отдельно ниже.</small></div>
                   {bulkUnitScopes.map((scope) => (
                     <div className="import-bulk-scope" key={scope.bulk_scope_id}>
                       <b>{scope.block_count} {scope.block_count === 1 ? "блок" : "блока"} · {scope.field_count} полей</b>
-                      <small>{scope.fields.slice(0, 6).join(", ")}{scope.fields.length > 6 ? "…" : ""}</small>
+                      <details open={bulkUnits[scope.bulk_scope_id] ? true : undefined}>
+                        <summary>Полный состав · {scope.field_count} полей</summary>
+                        {scope.targets?.length ? <ul>{scope.targets.map((target, index) => {
+                          const section = recipe?.sections.find((s) => s.block_id === target.block_id);
+                          const mapping = section?.mappings.find((m) =>
+                            (m.source_axis || "column") === target.source_axis &&
+                            (target.source_axis === "column" ? m.source_column_index : m.source_row_index) === target.source_index);
+                          return <li key={`${target.block_id}-${target.source_axis}-${target.source_index}-${index}`}>
+                            {section?.sheet_name || target.block_id} · {target.source_axis === "row" ? "строка" : "колонка"} {target.source_index + 1} · {mapping?.source_header || target.canonical_field} → {target.canonical_field}
+                          </li>;
+                        })}</ul> : <small>{scope.fields.join(", ")}</small>}
+                      </details>
                       <div>
                         <select aria-label={`Единица для группы ${scope.fields.join(", ")}`} value={bulkUnits[scope.bulk_scope_id] || ""} onChange={(event) => setBulkUnits((current) => ({ ...current, [scope.bulk_scope_id]: event.target.value }))} disabled={busy || blockDraftDirty || mappingDraftDirty}>
                           <option value="">Единица…</option>
@@ -622,7 +650,7 @@ export function ImportWorkspace({
           <span><b>{workspace?.readiness.planned_measurement_count ?? plannedMeasurementCount}</b> Measurement</span>
           <span className={blockingCount ? "footer-warning" : ""}><b>{blockingCount}</b> обязательных решений{unresolvedReviewCount ? ` · ${unresolvedReviewCount} полей` : ""}</span>
         </div>
-        <div className="import-footer-safety"><Info size={15} /><span>{pendingDomainDecision ? "Подтверди или отмени выбор материала перед импортом" : "Исходный файл не изменится"}</span></div>
+        <div className="import-footer-safety"><Info size={15} /><span>{pendingDomainDecision ? "Подтверди или отмени выбор материала перед импортом" : inspection.source_format === "clipboard_tsv" ? "Скопированный текст сохранится без изменений" : "Исходный файл не изменится"}</span></div>
         <div className="import-footer-actions">
           <button className="outline-button" type="button" onClick={() => setShowResultPreview(true)} disabled={busy || !plan.planned_records?.length}>Предпросмотр результата</button>
           <button className="primary-button large" type="button" data-tour-target="review" onClick={onCommit} disabled={busy || !canSaveImport || pendingDomainDecision}>

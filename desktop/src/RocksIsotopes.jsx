@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invokePetrolab } from "./desktopApi";
 import "./rocksIsotopes.css";
+import RocksIsotopeAge from "./RocksIsotopeAge";
+import RocksIsotopeScatter from "./RocksIsotopeScatter";
 
 const command = "project.rocks.isotopes.preview";
 const bases = { measured_ratio: "Измеренное отношение", reported_initial_ratio: "Начальное отношение из источника", reported_epsilon: "ε, сообщённое источником" };
@@ -67,7 +69,7 @@ function Details({ row }) {
   </dl>;
 }
 
-function IsotopePanel({ projectDatabasePath, analysisIds, cohortLabels, invoke }) {
+function IsotopePanel({ projectDatabasePath, analysisIds, cohortLabels, sampleLabels, invoke }) {
   const [catalog, setCatalog] = useState(null), [error,setError] = useState("");
   const [active,setActive] = useState(""), [form,setForm] = useState(emptyForm);
   const [dirty,setDirty] = useState(false);
@@ -136,7 +138,8 @@ function IsotopePanel({ projectDatabasePath, analysisIds, cohortLabels, invoke }
   }
 
   return <section className="rocks-isotopes" aria-label="Изотопия пород">
-    <h3>Изотопия</h3><p>Здесь видны числа из исходных ячеек. Чтобы сравнить их, укажите, какие отношения измерены, а какие приведены к возрасту. PetroLab не пересчитывает возраст или ε.</p>
+    <h3>Изотопия</h3><p>В сравнении используются только числа из исходных ячеек. Укажите, какие отношения измерены, а какие приведены к возрасту. Для отдельного расчёта есть калькулятор.</p>
+    <RocksIsotopeAge invoke={invoke}/>
     {!projectDatabasePath || !analysisIds.length ? <p>Выберите конкретные анализы пород в рабочей таблице.</p> :
       !catalog && !error ? <p role="status">Загружаю исходные измерения…</p> : null}
     {error && <p role="alert" className="ri-error">{error}</p>}
@@ -181,6 +184,7 @@ function IsotopePanel({ projectDatabasePath, analysisIds, cohortLabels, invoke }
       </section>}
       {result && <section className="ri-card" aria-label="Результат проверки"><h4>{result.pairs.length?"Сопоставимые значения":"Нет сопоставимых пар"}</h4>
         <p>Выбрано анализов: {result.summary.selected_analyses}. Сопоставлено: {result.summary.aligned_analyses}. Уникальных образцов: {result.summary.aligned_samples}.</p>
+        {result.pairs.length>0 && <RocksIsotopeScatter key={result.fingerprint} result={result} cohortLabels={cohortLabels} sampleLabels={sampleLabels} onInspect={select}/>}
         {result.pairs.length>0 && <div className="ri-scroll"><table><thead><tr>{showGroups && <th>Выборка</th>}<th>Анализ / образец</th><th>Навеска</th><th>X</th><th>Y</th></tr></thead>
           <tbody>{result.pairs.map(q=><tr key={q.analysis_id}>{showGroups && <td>{groupOf(q.analysis_id) || "Не указана"}</td>}<td><code>{q.analysis_id}</code><small>{q.sample_id}</small></td><td>{q.material_id}</td>
             {["x","y"].map(k=><td key={k}><button type="button" onClick={()=>select(cells.find(c=>c.measurement_id===q[k+"_measurement_id"]))}>{q[k]}</button></td>)}</tr>)}</tbody></table></div>}
@@ -190,9 +194,9 @@ function IsotopePanel({ projectDatabasePath, analysisIds, cohortLabels, invoke }
 }
 
 // Keying a project/selection avoids carrying attestations or old async responses to another specimen.
-export function RocksIsotopes({projectDatabasePath, analysisIds=[], cohortLabels, invoke=invokePetrolab}) {
+export function RocksIsotopes({projectDatabasePath, analysisIds=[], cohortLabels, sampleLabels, invoke=invokePetrolab}) {
   const idsKey=JSON.stringify(analysisIds);
   const stableIds=React.useMemo(()=>JSON.parse(idsKey),[idsKey]);
-  return <IsotopePanel key={JSON.stringify([projectDatabasePath,idsKey])} projectDatabasePath={projectDatabasePath} analysisIds={stableIds} cohortLabels={cohortLabels} invoke={invoke}/>;
+  return <IsotopePanel key={JSON.stringify([projectDatabasePath,idsKey])} projectDatabasePath={projectDatabasePath} analysisIds={stableIds} cohortLabels={cohortLabels} sampleLabels={sampleLabels} invoke={invoke}/>;
 }
 export default RocksIsotopes;

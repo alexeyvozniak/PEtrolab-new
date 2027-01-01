@@ -1,6 +1,7 @@
 // Exercise AT-14 through the native PetroLab window on an isolated project.
 import { checkFirstExcel } from "./qa_installer_first_excel.mjs";
 import { checkInstalledRocks } from "./qa_installer_rocks.mjs";
+import { checkInstalledReferenceClipboard } from "./qa_installer_reference_clipboard.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -473,6 +474,8 @@ const rocksFixture = JSON.parse(execFileSync("python", [
 ], {encoding: "utf8", windowsHide: true, timeout: 90000}));
 const installedRocks = await checkInstalledRocks({fixture: rocksFixture, withWindow, serviceRequest, until, click});
 await writeFile(join(evidence, "AT-rocks-native.json"), JSON.stringify(installedRocks, null, 2));
+const installedReferenceClipboard=process.env.PETROLAB_QA_REFERENCE_CLIPBOARD==="1"?await checkInstalledReferenceClipboard({workspace,withWindow,serviceRequest,until,click}):null;
+if(installedReferenceClipboard)await writeFile(join(evidence,"AT-reference-clipboard-native.json"),JSON.stringify(installedReferenceClipboard,null,2));
 
 const original = "Analysis,SiO2 [wt.%],Al2O3 [wt.%],MgO [wt.%]\n"
   + "P1,11,22,67\nP2,23,41,36\nP3,25,35,40\nP4,29,35,36\nP5,31,12,57\nP6,44,31,25\nP7,35,14,51\n";
@@ -1366,7 +1369,7 @@ await writeFile(join(evidence, "acceptance.json"), JSON.stringify({
     "AT-31 (formula after a confirmed measurement correction)", "AT-32",
     "AT-33 (restore plot and selection)", "AT-37 (domain and visibility actions)"],
   selected: chosenLabels.map((label, index) => ({ label, analysisId: expectedIds[index] })),
-  firstExcel, installedRocks, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
+  firstExcel, installedRocks, installedReferenceClipboard, installedTour, workPlanTask, workGroup: before, nativeProject, plotSpecification: layout, plotZoom, journal, editDraft,
   calculatedLayout, groupedLayout, formulaRunId: formulaRun.id, editedAxisEvidence, olivineEvidence,
   outlinedSvgSha256: outlineReceipt.sha256,
   checkpoint: { id: checkpoint.id, layoutId: calculatedLayout.id, selectionIds: snapshot.selection_analysis_ids },

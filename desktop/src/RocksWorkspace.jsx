@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invokePetrolab } from "./desktopApi";
 import "./rocksWorkspace.css";
+import PartitionCoefficientCalculator from "./PartitionCoefficientCalculator";
 
 const VIEWS = { oxides: "Оксиды", trace: "Элементы и РЗЭ", isotope: "Изотопия" };
 const DOMAINS = { "whole-rock": "Валовая проба", mineral: "Минерал", other: "Другой материал", unknown: "Объект не подтверждён" };
@@ -171,6 +172,7 @@ function RocksScreen({projectDatabasePath:path,invoke,Normalization,Isotopes,onO
   useEffect(()=>{if(session)Object.assign(session,{kind,mode,cohorts});},[session,kind,mode,cohorts]);
   const all=useMemo(()=>cohorts.flat(),[cohorts]),ids=useMemo(()=>all.map(r=>r.analysis_id),[all]);
   const cohortLabels=useMemo(()=>Object.fromEntries(cohorts.flatMap((rows,i)=>rows.map(r=>[r.analysis_id,i?"B":"A"]))),[cohorts]);
+  const sampleLabels=useMemo(()=>Object.fromEntries(all.map(r=>[r.analysis_id,r.sample_name])),[all]);
   function changeKind(k){setKind(k);setMode("raw");inspect(null);}
   const scope=JSON.stringify(cohorts.map(s=>s.map(a=>a.analysis_id)));
   return <section className="rk-work" aria-label="Химия пород"><div className="rk-kicker">Рабочая таблица</div><h2>Химия пород</h2><p className="rk-intro">Сравнение валовых анализов, пересчёты и изотопия.</p>
@@ -178,7 +180,8 @@ function RocksScreen({projectDatabasePath:path,invoke,Normalization,Isotopes,onO
     <div className="rk-cohorts">{cohorts.map((s,i)=><button key={i} className={"rk-cohort rk-g"+i} aria-label={"Изменить выборку "+(i?"B":"A")} onClick={()=>setPicker(i)}><b className="rk-tag">{i?"B":"A"}</b><span><strong>{s.length?s.map(a=>a.sample_name).filter((x,j,l)=>l.indexOf(x)===j).join(", "):"Выбрать анализы"}</strong>
       <small>{s.length?"Записей: "+s.length+" · "+[...new Set(s.map(a=>a.method?.value||"метод не указан"))].join(", "):"Шифр, порода или место"}</small></span></button>)}</div>
     {!!all.length&&<details className="rk-scope"><summary>Состав выборок, источники и паспорта</summary>{cohorts.map((s,i)=>s.map(r=><p key={r.analysis_id}><b>{i?"B":"A"} · </b><button className="rk-link" onClick={()=>setSample(r.sample_id)}>{r.sample_name}</button> · {r.analysis_id} · {origin(r)}</p>))}</details>}
-    {kind==="isotope"?<section className="rk-panel">{ids.length?<Isotopes projectDatabasePath={path} analysisIds={ids} cohortLabels={cohortLabels} invoke={invoke}/>:<p className="rk-notice">Выберите аналитические записи для просмотра изотопии.</p>}</section>:
+    {kind==="trace"&&<PartitionCoefficientCalculator invoke={invoke}/>}
+    {kind==="isotope"?<section className="rk-panel"><Isotopes projectDatabasePath={path} analysisIds={ids} cohortLabels={cohortLabels} sampleLabels={sampleLabels} invoke={invoke}/></section>:
     <div className="rk-layout"><section className="rk-panel">
       <div className="rk-panelhead"><div className="rk-kicker">Валовая проба</div><h3>{mode==="raw"?"Исходные значения":"Нормирование"}</h3>
         <div className="rk-seg"><button aria-pressed={mode==="raw"} onClick={()=>setMode("raw")}>Измерено</button><button aria-pressed={mode==="derived"} onClick={()=>setMode("derived")}>{kind==="oxides"?"К 100 %":"Нормирование РЗЭ / спайдер"}</button></div></div>

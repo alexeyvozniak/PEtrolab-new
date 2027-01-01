@@ -140,7 +140,7 @@
               "enum": [
                 "sum",
                 "ratio",
-                "mg_number"
+                "mg_number", "molar_cation_ratio"
               ]
             },
             "version": {
@@ -161,7 +161,7 @@
               "operation": {
                 "enum": [
                   "ratio",
-                  "mg_number"
+                  "mg_number", "molar_cation_ratio"
                 ]
               }
             }
@@ -200,6 +200,14 @@
         ]
       },
       "then": {
+        "allOf": [
+          {"if": {"properties": {"unit": {"const": "atom/P"}}},
+           "then": {"properties": {"field": {"pattern": "^element_ratio\\..+$"}, "formula": {"properties": {"method_id": {"enum": ["formula.monazite.1p", "formula.xenotime.1p"]}}}}},
+           "else": {
+             "if": {"properties": {"unit": {"const": "atom/S"}}},
+             "then": {"properties": {"field": {"pattern": "^element_ratio\\..+$"}, "formula": {"properties": {"method_id": {"enum": ["formula.pyrite.1s", "formula.chalcopyrite.1s", "formula.galena.1s"]}}}}},
+             "else": {"properties": {"field": {"pattern": "^apfu\\..+$"}, "formula": {"properties": {"method_id": {"not": {"enum": ["formula.monazite.1p", "formula.xenotime.1p", "formula.pyrite.1s", "formula.chalcopyrite.1s", "formula.galena.1s"]}}}}}}}}
+        ],
         "required": [
           "unit",
           "method",
@@ -212,10 +220,10 @@
         },
         "properties": {
           "field": {
-            "pattern": "^apfu\\..+$"
+            "pattern": "^(apfu|element_ratio)\\..+$"
           },
           "unit": {
-            "const": "APFU"
+            "enum": ["APFU", "atom/P", "atom/S"]
           },
           "method": {
             "const": null
@@ -267,6 +275,27 @@
             "string",
             "null"
           ]
+        },
+        "reference_layer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["datasets", "filters", "reference_projection_sha256", "project_projection_sha256"],
+          "properties": {
+            "datasets": {
+              "type": "array", "minItems": 1, "maxItems": 20,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["dataset_id", "version"],
+                "properties": {
+                  "dataset_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,127}$"},
+                  "version": {"type": "string", "minLength": 1, "maxLength": 300}
+                }
+              }
+            },
+            "filters": {"type": "object"},
+            "reference_projection_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "project_projection_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
         },
         "point_bindings": {
           "type": "array",

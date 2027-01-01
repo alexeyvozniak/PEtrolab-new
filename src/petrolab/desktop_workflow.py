@@ -58,10 +58,85 @@ def _looks_like_service_preamble(row: Any) -> bool:
     return False
 
 
+def _merged_sample_analysis_columns(sheet, header_row, header_column_index, field_start, field_end):
+    """Expand only explicit merged Sample headings over oxide-bearing columns.
+
+    A merged sample caption is not a unique point ID. Never fill its blank
+    cells or infer a unit from the caption. Preserve a positional Analysis
+    identity in addition to the actual (possibly blank) Sample token.
+    """
+    import re
+    from .import_preview import _column_index, _column_letters, _header_token, _row_value
+    from .analyte_dictionary import COMPONENTS, recognize_analyte
+    header = sheet.rows[header_row - 1]
+    if _header_token(_row_value(header, header_column_index)) not in {"sample", "samplenumber", "sampleid", "smpno", "образец", "номеробразца"}:
+        return set()
+    oxide_fields = []
+    for number in range(field_start, field_end + 1):
+        field = recognize_analyte(_row_value(sheet.rows[number - 1], header_column_index) or "")
+        if field["automatic"] and field["canonical_field"] in COMPONENTS and field["canonical_field"] not in {"Total", "LOI"}:
+            oxide_fields.append(number)
+    if len(oxide_fields) < 3:
+        return set()
+    result = set()
+    for warning in sheet.warnings:
+        for reference in warning.get("ranges", []) if warning.get("code") == "MERGED_HEADERS" else []:
+            match = re.fullmatch(r"([A-Z]+)(\d+):([A-Z]+)(\d+)", reference)
+            if not match:
+                continue
+            left, top, right, bottom = _column_index(match[1]), int(match[2]), _column_index(match[3]), int(match[4])
+            if top != header_row or bottom != header_row or left <= header_column_index or right <= left:
+                continue
+            if not str(_row_value(header, left) or "").strip():
+                continue
+            for column in range(left, right + 1):
+                statuses = [value_status(_row_value(sheet.rows[n - 1], column))
+                            for n in oxide_fields if f"{_column_letters(column)}{n}" not in sheet.cached_formula_cells]
+                if statuses.count("numeric") >= 2:
+                    result.add(column)
+    return result
+
+
 def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str | None) -> dict[str, Any] | None:
     """Return conservative structural evidence for a column-oriented block."""
-    from .import_preview import aligned_unit_column, _transposed_axis
+    from .import_preview import aligned_unit_column, _transposed_axis, _numeric_oxide_axis, _element_isotope_axis
     header_row = int(block["header_row"])
+    numeric_axis = _numeric_oxide_axis(sheet.rows, header_row - 1)
+    if numeric_axis is not None:
+        column, points, field_end_index = numeric_axis
+        return {"header_column": column + 1, "data_start_column": points[0] + 1,
+                "data_end_column": points[-1] + 1, "analysis_column_count": len(points),
+                "field_evidence_count": field_end_index - (header_row - 1),
+                "score": (field_end_index - (header_row - 1), len(points), -column)}
+    isotope_axis = _element_isotope_axis(sheet.rows, header_row - 1)
+    if isotope_axis is not None:
+        # A merged sample heading can cover a data-bearing blank column,
+        # including one beyond the last literal ID. Show its physical cells
+        # and require identity review; do not move values to the merge anchor.
+        import re
+        from .import_preview import _column_index, _column_letters, _row_value
+        from .analyte_dictionary import ELEMENTS, recognize_analyte
+        column, ids, first, last, evidence = isotope_axis
+        extra = set()
+        for warning in sheet.warnings:
+            for reference in warning.get("ranges", []) if warning.get("code") == "MERGED_HEADERS" else []:
+                match = re.fullmatch(r"([A-Z]+)(\d+):([A-Z]+)(\d+)", reference)
+                if not match:
+                    continue
+                left, top, right, bottom = _column_index(match[1]), int(match[2]), _column_index(match[3]), int(match[4])
+                if top != header_row or bottom != header_row or left not in ids or right <= left:
+                    continue
+                for c in range(left + 1, right + 1):
+                    support = sum(recognize_analyte(_row_value(sheet.rows[n], column) or "")["canonical_field"] in ELEMENTS
+                                  and value_status(_row_value(sheet.rows[n], c)) == "numeric"
+                                  and f"{_column_letters(c)}{n + 1}" not in sheet.cached_formula_cells
+                                  for n in range(first, last + 1))
+                    if support >= 2:
+                        extra.add(c)
+        ids = sorted(set(ids) | extra)
+        return {"header_column": column + 1, "data_start_column": min(ids) + 1,
+                "data_end_column": max(ids) + 1, "analysis_column_count": len(ids),
+                "field_evidence_count": evidence, "score": (evidence, len(ids), -column)}
     strong_axis = _transposed_axis(sheet.rows, header_row - 1)
     field_start = int(block["data_start_row"])
     field_end = int(block["data_end_row"])
@@ -106,6 +181,12 @@ def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str |
                 if right - left > 2 and header[right].strip().upper() in {"#DIV/0!", "#REF!", "#VALUE!", "#N/A"}:
                     analysis_columns = analysis_columns[:i]
                     break
+        merged_columns = _merged_sample_analysis_columns(sheet, header_row, header_column_index, field_start, field_end)
+        merged_columns.difference_update(repeated)
+        if unit_column is not None:
+            merged_columns.discard(unit_column - 1)
+        if merged_columns:
+            analysis_columns = sorted(set(analysis_columns) | merged_columns)
         if len(analysis_columns) < 2:
             continue
 
@@ -115,6 +196,7 @@ def _transposed_candidate(sheet: Any, block: dict[str, Any], context_unit: str |
             "data_end_column": max(analysis_columns) + 1,
             "analysis_column_count": len(analysis_columns),
             "field_evidence_count": evidence_count,
+            "merged_sample_columns": bool(merged_columns),
         }
         score = (evidence_count, len(analysis_columns), -header_column_index)
         if best is None or score > best["score"]:
@@ -275,6 +357,9 @@ def suggest_import_recipe(source_path: str | Path) -> dict[str, Any]:
                     "unit_context": context,
                     "mappings": mappings,
                 }
+                if transposed.get("merged_sample_columns"):
+                    section.update(analysis_identity_policy="source_column",
+                                   analysis_axis_role="Sample", analysis_axis_field="Sample")
                 warnings.append({
                     "code": "TRANSPOSED_TABLE_LIKELY",
                     "sheet_name": sheet.name,
@@ -569,6 +654,9 @@ def analysis_identity(row, *, recipe=None):
                 name = str(mapping.get("canonical_field") or mapping.get("source_header"))
                 identity_names.append(name)
                 headers.append(str(mapping.get("source_header") or name))
+        if section.get("analysis_identity_policy") == "source_column":
+            identity_names.append("Source column")
+            headers.append("Source column")
         break
     # A saved recipe can map multiple physical columns to the same identity role.
     # Reserve unique canonical names before expanding repeated roles by source header.
@@ -787,6 +875,9 @@ def list_project_mineral_identifications(database_path: str | Path, limit: int =
             SELECT analysis_id, reported_mineral_json, mineral_assignment_json, mineral_verification_json
             FROM analysis_import_semantics WHERE analysis_id IN (SELECT value FROM json_each(?))
         """, (scope,))}
+        domains = {row['analysis_id']: row['domain'] for row in connection.execute("""
+            SELECT analysis_id, domain FROM analysis_domain_current WHERE analysis_id IN (SELECT value FROM json_each(?))
+        """, (scope,))}
         measurements = defaultdict(list)
         # Use the original import field names and write order so an existing
         # acceptance is checked against exactly the evidence it approved.
@@ -818,6 +909,7 @@ def list_project_mineral_identifications(database_path: str | Path, limit: int =
             "measurements": measurements[analysis_id],
             "reported_mineral": reported,
             "mineral_assignment": assignment,
+            "analysis_domain": domains.get(analysis_id, "unknown"),
         }, accepted=accepted)
         if accepted is not None and verification["accepted"] is None:
             verification.update(status="stale", previous_acceptance=accepted)

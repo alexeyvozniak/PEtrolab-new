@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from typing import Any, TextIO
 
-from . import rock_chemistry_compare, rock_harker, rock_isotopes, rocks
+from . import isotope_age, partition_coefficients, reference_library, rock_chemistry_compare, rock_harker, rock_isotopes, rocks
 from .clean_table import classify_clean_table
 from .import_workspace import ImportWorkspaceStore
 from .work_groups import create_work_group, list_work_groups
@@ -23,7 +23,7 @@ from .project_navigation import interpret_search_phrase, project_overview, save_
 from .sample_workspace import add_sample_note, change_point_link, get_point_analyses, get_analysis_photo_locations, get_project_sample, list_project_points, list_project_samples, save_sample_context, undo_point_link
 from .manual_analysis import create_manual_analysis
 from .media_links import change_media_link, create_media_region, import_linked_photo, list_media_links
-from .plot_data import list_plot_specifications, open_plot_specification, plot_catalog, query_analytical_point_plot, query_plot_data, query_zoning_profile, record_plot_visibility, save_plot_specification, undo_plot_visibility
+from .plot_data import list_plot_specifications, open_plot_specification, review_plot_reference_specification, plot_catalog, query_analytical_point_plot, query_plot_data, query_zoning_profile, record_plot_visibility, save_plot_specification, undo_plot_visibility
 from .plot_gradient import plot_gradient_values
 from .plot_export import export_plot
 from .profile_export import export_profile
@@ -344,6 +344,18 @@ def _dispatch_media_apply(params: Mapping[str, Any]) -> dict[str, Any]:
 
 
 COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
+    "reference.list": lambda params: {"result": reference_library.command("list", params)},
+    "reference.install": lambda params: {"result": reference_library.command("install", params)},
+    "reference.install_bundle": lambda params: {"result": reference_library.command("install_bundle", params)},
+    "reference.query": lambda params: {"result": reference_library.command("query", params)},
+    "reference.facets": lambda params: {"result": reference_library.command("facets", params)},
+    "reference.axis_quality": lambda params: {"result": reference_library.command("axis_quality", params)},
+    "reference.coverage": lambda params: {"result": reference_library.command("coverage", params)},
+    "reference.density": lambda params: {"result": reference_library.command("density", params)},
+    "reference.density_rows": lambda params: {"result": reference_library.command("density_rows", params)},
+    "reference.density_export": lambda params: {"result": reference_library.command("density_export", params)},
+    "reference.project": lambda params: {"result": reference_library.command("project", params)},
+    "reference.export": lambda params: {"result": reference_library.command("export", params)},
     "workspace.snapshot.save": lambda params: {"result": save_workspace_snapshot(
         _project_database_path(params), params.get("name"), params.get("state"),
     )},
@@ -445,6 +457,7 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     )},
     "plot_spec.list": lambda params: {"result": list_plot_specifications(_project_database_path(params))},
     "plot_spec.open": lambda params: {"result": open_plot_specification(_project_database_path(params), params.get("id"))},
+    "plot_spec.review_reference": lambda params: {"result": review_plot_reference_specification(_project_database_path(params), params.get("id"))},
     "plot_visibility.hide": lambda params: {"result": record_plot_visibility(
         _project_database_path(params), params.get("analysis_ids"), True, session_id=params.get("session_id"),
     )},
@@ -494,6 +507,10 @@ COMMANDS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     )},
     "project.rocks.list": lambda params: {"result": rocks.list_rocks(_project_database_path(params), params)},
     "project.rocks.isotopes.preview": lambda params: {"result": rock_isotopes.preview(_project_database_path(params), params)},
+    "isotope.age.methods.list": lambda params: {"result": isotope_age.catalog()},
+    "isotope.age.calculate": lambda params: {"result": isotope_age.calculate(params)},
+    "partition.coefficients.catalog": lambda params: {"result": partition_coefficients.catalog()},
+    "partition.coefficients.calculate": lambda params: {"result": partition_coefficients.calculate(params)},
     "project.rocks.sources": lambda params: {"result": rocks.list_sources(_project_database_path(params), params)},
     "project.rocks.analyses": lambda params: {"result": rocks.list_analyses(_project_database_path(params), params)},
     "project.rocks.sample": lambda params: {"result": rocks.get_sample(_project_database_path(params), params)},
