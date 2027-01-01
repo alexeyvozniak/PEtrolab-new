@@ -3,8 +3,8 @@ from pathlib import Path
 import hashlib, json, shutil, base64, re
 out=Path('candidate')
 info=json.loads((out/'build-info.json').read_text('utf-8-sig'))
-assert info['commit']=='b8a01922c984d148a5ee8b4028c04e555a78aeb2' and info['run_id']=='52640123119'
-assert info['installer']=='PetroLab_1.0.3_x64_en-US.msi'
+assert info['commit']=='8561c4aad6de65f97ea12dafbe02a1ad814f04cf' and info['run_id']=='52984074109'
+assert info['installer']=='PetroLab_1.0.4_x64_en-US.msi'
 assert hashlib.sha256((out/info['installer']).read_bytes()).hexdigest()==info['sha256']==os.environ['EXPECTED_HASH']
 review=Path('review/docs/qa/at14-main-a3982cb')
 gallery=(review/'Screens.html').read_text('utf8')
@@ -23,10 +23,10 @@ def change(match):
  return 'base64,'+substitutions[h]
 gallery=re.sub('base64,([A-Za-z0-9+/=]+)',change,gallery)
 assert len(seen)==14 and all(seen.count(h)==2 for h in substitutions)
-(out/'Screens.html').write_text(gallery.replace('a3982cb','b8a0192'),'utf8')
+(out/'Screens.html').write_text(gallery.replace('a3982cb','8561c4a'),'utf8')
 guide=(review/'PetroLab-Guide.html').read_text('utf8')
 assert 'Упражнение 20' in guide
-guide=guide.replace('Для работы используйте 1.0.1.', 'Для проверки откройте 1.0.3. В листе приёмки есть дополнительная книга EPMA-SIMS.xlsx с двумя столбцами Ni.')
+guide=guide.replace('Для работы используйте 1.0.1.', 'Для проверки откройте 1.0.4. В листе приёмки есть дополнительная книга EPMA-SIMS.xlsx с двумя столбцами Ni.')
 (out/'PetroLab-Guide.html').write_text(guide,'utf8')
 form=Path('review-extended.template').read_text('utf8').replace('__SHA256__',info['sha256']).replace('__ARTIFACT__',os.environ['ARTIFACT_ID']).replace('__GALLERY__',hashlib.sha256((out/'Screens.html').read_bytes()).hexdigest())
 assert 'Девять заданий' in form and 'EPMA-SIMS.xlsx' in form and info['commit'] in form

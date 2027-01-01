@@ -1,7 +1,7 @@
-name: Check installed PetroLab 1.0.3 on Windows
+name: Check installed PetroLab 1.0.4 on Windows
 on:
   push:
-    branches: [codex/accept-b8a0192]
+    branches: [codex/accept-8561c4a]
 permissions:
   contents: read
   actions: read
@@ -14,16 +14,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - id: check
         working-directory: candidate
         run: |
           set -eu
           sha256sum --check SHA256SUMS.txt
-          jq -e '.commit=="b8a01922c984d148a5ee8b4028c04e555a78aeb2" and .run_id=="52640123119" and .installer=="PetroLab_1.0.3_x64_en-US.msi" and (.upgrade_baselines|sort)==["historical","rehearsal"]' build-info.json
-          hash=$(sha256sum PetroLab_1.0.3_x64_en-US.msi | cut -d' ' -f1)
+          jq -e '.commit=="8561c4aad6de65f97ea12dafbe02a1ad814f04cf" and .run_id=="52984074109" and .installer=="PetroLab_1.0.4_x64_en-US.msi" and (.upgrade_baselines|sort)==["historical","rehearsal"]' build-info.json
+          hash=$(sha256sum PetroLab_1.0.4_x64_en-US.msi | cut -d' ' -f1)
           test "$hash" = "$(jq -r '.sha256' build-info.json)"
           echo "MSI_SHA256=$hash"
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
@@ -40,8 +40,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -49,10 +49,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: formula-b8a0192
+          name: formula-8561c4a
           path: |
             evidence/matrix8.json
             evidence/cached-*/*.png
@@ -90,8 +90,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -99,10 +99,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -137,8 +137,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -146,10 +146,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -177,7 +177,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: large-b8a0192
+          name: large-8561c4a
           path: |
             evidence/**/*.png
             evidence/**/*.json
@@ -195,8 +195,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -204,10 +204,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -236,7 +236,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-b8a0192
+          name: screens-8561c4a
           path: |
             *-ref/*.png
             *-ref/*.json
@@ -254,8 +254,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -263,10 +263,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -312,7 +312,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: routes-b8a0192
+          name: routes-8561c4a
           path: |
             scripts/qa101/whitespace-*/proof.json
             build/main-a3982cb/isotope-search/queries.json
@@ -335,8 +335,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -344,10 +344,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -387,7 +387,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Windows-AT15-31-34-b8a0192
+          name: Windows-AT15-31-34-8561c4a
           retention-days: 10
           if-no-files-found: error
           path: |
@@ -407,8 +407,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -416,10 +416,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -466,7 +466,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT38-04-02-31-b8a0192
+          name: AT38-04-02-31-8561c4a
           retention-days: 10
           path: |
             build/main-a3982cb/*/*.png
@@ -484,8 +484,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -493,10 +493,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -525,7 +525,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT05-filters-b8a0192
+          name: AT05-filters-8561c4a
           retention-days: 10
           path: |
             build/main-a3982cb/*/*.png
@@ -543,8 +543,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -552,10 +552,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -596,7 +596,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT26-27-36-b8a0192
+          name: AT26-27-36-8561c4a
           retention-days: 10
           path: |
             build/main-a3982cb/*/*.png
@@ -617,8 +617,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -626,10 +626,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -661,7 +661,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT18-31-32-34-b8a0192
+          name: AT18-31-32-34-8561c4a
           retention-days: 10
           path: build/main-a3982cb/check-*/*acceptance.json
   minerals:
@@ -677,8 +677,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -686,10 +686,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -712,7 +712,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AT35-b8a0192
+          name: AT35-8561c4a
           path: |
             build/main-a3982cb/identifications/acceptance.json
             build/main-a3982cb/recognition-*/*.png
@@ -730,8 +730,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/setup-node@v4
         with:
@@ -739,10 +739,10 @@ jobs:
       - name: Install checked package in disposable machine
         shell: pwsh
         run: |
-          $msi=Get-Item candidate/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -760,7 +760,7 @@ jobs:
           python scripts/qa101/epma-sims.py
       - uses: actions/upload-artifact@v4
         with:
-          name: mixed-methods-b8a0192
+          name: mixed-methods-8561c4a
           if-no-files-found: error
           path: |
             build/main-a3982cb/mixed-methods-*/acceptance.json
@@ -810,15 +810,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: upgrade
       - name: Upgrade to verified MSI
         run: |
-          $msi=Get-Item upgrade/PetroLab_1.0.3_x64_en-US.msi
+          $msi=Get-Item upgrade/PetroLab_1.0.4_x64_en-US.msi
           $info=Get-Content upgrade/build-info.json -Raw | ConvertFrom-Json
           $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
-          if ($info.commit -ne 'b8a01922c984d148a5ee8b4028c04e555a78aeb2' -or $info.run_id -ne '52640123119' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
           Write-Output "NEW_MSI_SHA256=$hash"
           $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
           $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
@@ -832,14 +832,75 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: points-101-to-103
+          name: points-101-to-104
           path: |
             build/main-a3982cb/upgrade-points/*.png
             build/main-a3982cb/upgrade-points/*.json
             build/main-a3982cb/upgrade-points/*.xlsx
 
+  september:
+    needs: package
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install checked package in disposable machine
+        shell: pwsh
+        run: |
+          $msi=Get-Item candidate/PetroLab_1.0.4_x64_en-US.msi
+          $info=Get-Content candidate/build-info.json -Raw | ConvertFrom-Json
+          $hash=(Get-FileHash $msi.FullName).Hash.ToLowerInvariant()
+          if ($info.commit -ne '8561c4aad6de65f97ea12dafbe02a1ad814f04cf' -or $info.run_id -ne '52984074109' -or $hash -ne '${{ needs.package.outputs.hash }}' -or $hash -ne $info.sha256 -or $info.installer -ne $msi.Name) {throw 'Wrong candidate'}
+          Write-Output "MSI_SHA256=$hash"
+          $root=Join-Path $env:RUNNER_TEMP 'LabDpi'
+          $install=Start-Process msiexec.exe -ArgumentList @('/i',$msi.FullName,'/qn','/norestart',"INSTALLDIR=$root") -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) {throw "Installation failed $($install.ExitCode)"}
+          "PETROLAB_RELEASE_BINARY=$root\petrolab-desktop.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_SERVICE=$root\binaries\petrolab-service.exe" >> $env:GITHUB_ENV
+          "PETROLAB_QA_BUILD_INFO=$pwd\candidate\build-info.json" >> $env:GITHUB_ENV
+          "PETROLAB_QA_MEDIA_SEED=$pwd\build\main-a3982cb\photo-route" >> $env:GITHUB_ENV
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 8561c4aad6de65f97ea12dafbe02a1ad814f04cf
+          path: candidate-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce alternate history at the default Windows project path
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install ./candidate-source
+          python september.py seed
+          node september.mjs $env:PETROLAB_RELEASE_BINARY
+          python september.py verify
+          Get-ChildItem september-evidence/*.png | ForEach-Object {
+            $data=[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for($i=0;$i -lt $data.Length;$i+=8000){
+              Write-Output "PNGDATA $($_.BaseName) $i $($data.Substring($i,[Math]::Min(8000,$data.Length-$i)))"
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: default-start-8561c4a
+          path: september-evidence/*.png
+
   kit:
-    needs: [package, excel, dpi, large, screens, routes, archive, garnet, filters, groups, ternary, minerals, mixed, upgrade_points]
+    needs: [package, excel, dpi, large, screens, routes, archive, garnet, filters, groups, ternary, minerals, mixed, upgrade_points, september]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -848,12 +909,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52640123119
-          name: PetroLab-Windows-verified-MSI-b8a01922c984d148a5ee8b4028c04e555a78aeb2
+          run-id: 52984074109
+          name: PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf
           path: candidate
       - uses: actions/download-artifact@v4
         with:
-          name: screens-b8a0192
+          name: screens-8561c4a
           path: captures
       - uses: actions/checkout@v4
         with:
@@ -864,10 +925,10 @@ jobs:
       - run: python kit103.py
         env:
           EXPECTED_HASH: ${{ needs.package.outputs.hash }}
-          ARTIFACT_ID: "18196632275"
+          ARTIFACT_ID: "18340046513"
       - uses: actions/upload-artifact@v4
         with:
-          name: PetroLab-1.0.3-review-b8a0192
+          name: PetroLab-1.0.4-review-8561c4a
           path: candidate/
           if-no-files-found: error
           retention-days: 10
