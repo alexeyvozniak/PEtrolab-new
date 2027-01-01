@@ -1,0 +1,43 @@
+name: Tag verified 1.0.4 candidate
+on:
+  push:
+    branches: [codex/tag-8561c4a]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8561c4aad6de65f97ea12dafbe02a1ad814f04cf
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate exact release package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "8561c4aad6de65f97ea12dafbe02a1ad814f04cf"
+          test "$(jq -r .version desktop/src-tauri/tauri.conf.json)" = "1.0.4"
+          build=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52984074109)
+          jq -e '.head_branch=="main" and .head_sha=="8561c4aad6de65f97ea12dafbe02a1ad814f04cf" and .path==".github/workflows/windows-test-build.yml" and .conclusion=="success"' <<< "$build"
+          gh run download 52984074109 --name PetroLab-Windows-verified-MSI-8561c4aad6de65f97ea12dafbe02a1ad814f04cf --dir candidate
+          python scripts/verify_windows_release_package.py candidate 8561c4aad6de65f97ea12dafbe02a1ad814f04cf 52984074109 "$(jq -r .run_attempt <<< "$build")" 1.0.4
+          echo "3858cbac433accc5d94845f213096ac190820feb18f0283d96a51a9fe993b266  candidate/PetroLab_1.0.4_x64_en-US.msi" | sha256sum --check
+  tag:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create only v1.0.4 on the checked main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "8561c4aad6de65f97ea12dafbe02a1ad814f04cf"
+          gh api --method POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/v1.0.4 -f sha=8561c4aad6de65f97ea12dafbe02a1ad814f04cf --jq .object.sha
