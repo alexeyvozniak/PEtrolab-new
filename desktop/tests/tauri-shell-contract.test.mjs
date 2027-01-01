@@ -378,6 +378,7 @@ test("isolated CI native reference/clipboard harness uses hosted-runner guard, a
  const harness=await readFile(new URL("../../scripts/qa_installer_reference_clipboard.mjs",import.meta.url),"utf8");
  const native=await readFile(new URL("../../scripts/qa_native_import.ps1",import.meta.url),"utf8");
  assert.match(harness,/RUNNER_ENVIRONMENT.*github-hosted/);assert.match(harness,/captured\.trusted,true/);assert.match(harness,/CLIPBOARD_LITERAL_FORMULA/);
- assert.match(native,/PasteFixture[\s\S]*GITHUB_ACTIONS[\s\S]*Clipboard\]::SetText[\s\S]*SendWait\('\^v'\)/);
+ assert.match(native,/PasteFixture[\s\S]*GITHUB_ACTIONS[\s\S]*GetForegroundWindow[\s\S]*Automation\]::Compare[\s\S]*Clipboard\]::SetText[\s\S]*PasteToForeground/);
+ assert.match(native,/SendInput\(4,inputs,[\s\S]*sent!=4/);
  assert.doesNotMatch(harness,/new ClipboardEvent|navigator\.clipboard\.read/);
 });

@@ -18,6 +18,28 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
   await writeFile(pastePath,displayed,"utf8");const badPath=join(root,"formula-fixture.tsv");await writeFile(badPath,"Analysis\tSiO2 (wt.%)\tF (wt.%)\r\nBlocked\t=1+2\t4\r\n","utf8");
   const previous=process.env.PETROLAB_REFERENCE_LIBRARY_DIR;process.env.PETROLAB_REFERENCE_LIBRARY_DIR=library;
   const global=(command,payload={})=>serviceRequest(command,{project_database_path:undefined,...payload});const local=(command,payload={})=>serviceRequest(command,{project_database_path:projectPath,...payload});
+  const nativePaste = async (evaluate, command, pid, file) => {
+    await command("Page.bringToFront");
+    await evaluate(()=>{const box=document.querySelector('.clipboard-import-dialog[open] textarea');
+      if(!box)throw new Error("Missing clipboard dialog"); box.focus();
+      window.__qaPaste=null;window.__qaKeys=[];
+      box.addEventListener("keydown",event=>{if(["Control","v","V"].includes(event.key))window.__qaKeys.push({key:event.key,ctrl:event.ctrlKey,trusted:event.isTrusted});},{capture:true});
+      box.addEventListener("paste",event=>{window.__qaPaste={trusted:event.isTrusted,text:event.clipboardData.getData('text/plain')};},{once:true,capture:true});
+    });
+    let last="no attempt";
+    try {
+      await until("foreground Windows Ctrl+V",()=>{
+        const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action","PasteFixture","-ProcessId",String(pid),"-Name","Скопированный диапазон Excel","-Value",file],{windowsHide:true,encoding:"utf8",timeout:8000});
+        last=p.status===0?"OS keyboard accepted":String(p.error?.message||p.stderr).trim().slice(0,600);
+        return p.status===0;
+      });
+      const result=await until("trusted native paste event",()=>evaluate(()=>window.__qaPaste));
+      assert.equal(result.trusted,true);return result;
+    } catch(error) {
+      const state=await evaluate(()=>({documentFocused:document.hasFocus(),textareaFocused:document.activeElement?.matches(".clipboard-import-dialog textarea"),keys:window.__qaKeys}));
+      throw new Error(error.message+"; "+last+"; "+JSON.stringify(state));
+    }
+  };
   let sourceSha256;
   try {
     assert.equal(global("reference.list").datasets.length,0,"QA library must be private and empty");
@@ -43,9 +65,7 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
       assert.equal(local("project.analyses.list").total,0);
       // Observe only our synthetic, explicit paste event; do not mock clipboardData or
       // use clipboard-reading permissions. The event records Windows/WebView behavior.
-      await evaluate(()=>{window.__qaPaste=null;document.querySelector('.clipboard-import-dialog textarea').addEventListener('paste',event=>{window.__qaPaste={trusted:event.isTrusted,text:event.clipboardData.getData('text/plain')};},{once:true,capture:true});});
-      await until("actual Windows Ctrl+V",()=>{const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action","PasteFixture","-ProcessId",String(pid),"-Name","Скопированный диапазон Excel","-Value",pastePath],{windowsHide:true,encoding:"utf8",timeout:8000});return p.status===0;});
-      const captured=await until("trusted paste event",()=>evaluate(()=>window.__qaPaste));assert.equal(captured.trusted,true);assert.equal(captured.text.replace(/\r\n/g,"\n"),displayed.replace(/\r\n/g,"\n"));
+      const captured=await nativePaste(evaluate,_command,pid,pastePath);assert.equal(captured.trusted,true);assert.equal(captured.text.replace(/\r\n/g,"\n"),displayed.replace(/\r\n/g,"\n"));
       await click(evaluate,"Добавить к проверке");await until("explicit review gate",()=>evaluate(()=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&b.textContent.includes("Подтверждаю: выбранные поля — исходные измерения"))));
       assert.equal(local("project.analyses.list").total,0);const draft=local("import.workspace.restore").workspace;assert.equal(draft.session.sources[0].source_kind,"clipboard_tsv");assert.equal(draft.session.readiness.ready_to_commit,false);
       const staged=draft.session.sources[0].staged_path;assert.ok(staged.endsWith(".cliptsv"));const stagedBytes=await readFile(staged);assert.deepEqual(stagedBytes,Buffer.from(captured.text,"utf8"));sourceSha256=checksum(stagedBytes);assert.equal(draft.session.sources[0].sha256,sourceSha256);await screenshot("AT-clipboard-native-review");
@@ -55,7 +75,7 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
     await withWindow(async(evaluate,screenshot,_command,pid)=>{
       await click(evaluate,"Анализы");await until("clipboard data reopens",()=>evaluate(()=>["Clip-A","Clip-B"].every(id=>document.querySelector(`tbody input[aria-label="Выбрать ${id}"]`))));await screenshot("AT-clipboard-native-reopened");
       await click(evaluate,"Импорт");await click(evaluate,"Вставить таблицу из Excel");await until("second explicit paste dialog",()=>evaluate(()=>!!document.querySelector('.clipboard-import-dialog[open] textarea')));
-      await until("native paste literal formula fixture",()=>{const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action","PasteFixture","-ProcessId",String(pid),"-Name","Скопированный диапазон Excel","-Value",badPath],{windowsHide:true,encoding:"utf8",timeout:8000});return p.status===0;});await click(evaluate,"Добавить к проверке");
+      const literal=await nativePaste(evaluate,_command,pid,badPath);assert.ok(literal.text.includes("=1+2"));await click(evaluate,"Добавить к проверке");
       const blocked=await until("literal formula blocked in persisted review",()=>{try{const draft=local("import.workspace.restore").workspace;return draft?.session.readiness.blocking_reason_codes.includes("CLIPBOARD_LITERAL_FORMULA")?draft:false;}catch{return false;}});assert.ok(blocked.session.readiness.blocking_reason_codes.includes("CLIPBOARD_LITERAL_FORMULA"));assert.equal(blocked.session.readiness.ready_to_commit,false);assert.equal(local("project.analyses.list").total,2);await screenshot("AT-clipboard-native-literal-blocked");
     },{projectPath});
     return {nativeZipPicker:true,syntheticZipSha256:fixture.sha256,realTrustedWindowsPaste:true,sourceSha256,reviewRequired:true,literalFormulaBlocked:true,restarted:true,actualMicrosoftExcel:false};

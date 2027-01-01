@@ -18,6 +18,23 @@ public class PetroLabCapture {
   [DllImport("user32.dll", EntryPoint="SendMessageW")] public static extern IntPtr SelectText(IntPtr h, uint msg, IntPtr start, IntPtr end);
   [DllImport("user32.dll", EntryPoint="SendMessageW", CharSet=CharSet.Unicode)] public static extern IntPtr ReadText(IntPtr h, uint msg, IntPtr w, System.Text.StringBuilder text);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT { public int x, y; public uint data, flags, time; public UIntPtr extra; }
+  [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort key, scan; public uint flags, time; public UIntPtr extra; }
+  [StructLayout(LayoutKind.Explicit)] struct UNION { [FieldOffset(0)] public MOUSEINPUT mouse; [FieldOffset(0)] public KEYBDINPUT keyboard; }
+  [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public UNION data; }
+  [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint count, INPUT[] inputs, int size);
+  public static void PasteToForeground(IntPtr expected) {
+    if (expected == IntPtr.Zero || GetForegroundWindow() != expected) throw new InvalidOperationException("PetroLab is not foreground");
+    INPUT[] inputs = new INPUT[4];
+    ushort[] keys = { 0x11, 0x56, 0x56, 0x11 }; // Ctrl down, V down, V up, Ctrl up
+    for (int i=0; i<inputs.Length; ++i) {
+      inputs[i].type=1; inputs[i].data.keyboard.key=keys[i]; inputs[i].data.keyboard.flags=i>=2 ? 2u : 0u;
+    }
+    uint sent=SendInput(4,inputs,Marshal.SizeOf(typeof(INPUT)));
+    if (sent!=4) throw new InvalidOperationException("SendInput delivered "+sent+"/4 keyboard events; error "+Marshal.GetLastWin32Error());
+  }
 }
 '@
 $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -153,7 +170,15 @@ if ($Action -eq 'Click') {
     $text = [IO.File]::ReadAllText($fixture,[Text.Encoding]::UTF8)
     if (-not $text -or [Text.Encoding]::UTF8.GetByteCount($text) -gt 8388608) { throw 'Clipboard fixture size invalid' }
     Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.Clipboard]::SetText($text,[System.Windows.Forms.TextDataFormat]::UnicodeText)
+    # Target the expected native top-level window AND the actual editable element.
+    # A UIA SetFocus alone can succeed while a different process owns the foreground.
+    $hwnd = [IntPtr]$window.Current.NativeWindowHandle
+    [void][PetroLabCapture]::SetForegroundWindow($hwnd)
     $element.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait('^v')
+    Start-Sleep -Milliseconds 150
+    if ([PetroLabCapture]::GetForegroundWindow() -ne $hwnd) { throw 'PetroLab did not acquire the foreground; keyboard input was not sent' }
+    $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+    if (-not $focused -or -not [System.Windows.Automation.Automation]::Compare($element,$focused)) { throw 'The target textarea does not have native keyboard focus; keyboard input was not sent' }
+    [System.Windows.Forms.Clipboard]::SetText($text,[System.Windows.Forms.TextDataFormat]::UnicodeText)
+    [PetroLabCapture]::PasteToForeground($hwnd)
 }
