@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -98,7 +99,7 @@ class ReferenceCalculatedServiceTests(unittest.TestCase):
 
     @staticmethod
     def measurements(db):
-        with sqlite3.connect(db) as connection:
+        with closing(sqlite3.connect(db)) as connection, connection:
             return connection.execute("SELECT * FROM measurement ORDER BY measurement_id").fetchall()
 
     def save_and_export(self, query, source_projection, ref_projection, payload):
@@ -178,7 +179,7 @@ class ReferenceCalculatedServiceTests(unittest.TestCase):
         self.assertEqual((result["total"], result["plottable_total"]), (5, 0))
         self.assertEqual(result["exclusion_reasons"], {"iron_basis_mismatch": 5})
         # Emulate an old mis-mapped header on an explicitly synthetic database.
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             conn.execute("UPDATE measurement SET source_column_name='FeO* [wt.%]' WHERE canonical_field='FeO'")
         self.assertEqual(self.ok("plot_data.query", **query), project)  # legacy engine did not inspect the header
         reply = self.call("reference.project", **payload)
@@ -198,7 +199,7 @@ class ReferenceCalculatedServiceTests(unittest.TestCase):
         reply = self.call("reference.project", **self.payload(selector, other, other_project))
         self.assertEqual(reply["error"]["code"], "REFERENCE_CALCULATION_UNSUPPORTED")
         self.assertEqual(reply["error"]["details"]["axes"][0]["reason"], "reference_calculation_unsupported")
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             conn.execute("UPDATE measurement SET method='LA-ICP-MS' WHERE canonical_field='TiO2'")
         mixed_query = self.compound_query(db, "FeOt")
         mixed_project = self.ok("plot_data.query", **mixed_query)
