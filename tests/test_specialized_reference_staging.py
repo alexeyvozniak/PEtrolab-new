@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import openpyxl
 
@@ -65,10 +66,23 @@ class SpecializedStagingTests(unittest.TestCase):
                                'phase_map':{'PHL':'phlogopite'},
                                'measurements':[{'header':'FeO wt%','field':'FeO','unit':'wt.%'},
                                                {'header':'MgO wt%','field':'MgO','unit':'wt.%'}]}]}
-            with self.assertRaisesRegex(ValueError,'counts mismatch'):
-                stage.alberta(source,layout,root/'strict')
-            self.assertFalse((root/'strict').exists())
-            result=stage.alberta(source,layout,root/'unit',expected_counts={'phlogopite':1})
+            # A read-only openpyxl workbook owns an open ZIP, including when
+            # validation rejects a reviewed layout. Check both exit paths.
+            real_load = openpyxl.load_workbook
+            open_books = []
+            def tracked_load(*args, **kwargs):
+                loaded = real_load(*args, **kwargs)
+                open_books.append(loaded)
+                return loaded
+            with patch.object(stage.openpyxl, 'load_workbook', side_effect=tracked_load):
+                with self.assertRaisesRegex(ValueError,'counts mismatch'):
+                    stage.alberta(source,layout,root/'strict')
+                self.assertFalse((root/'strict').exists())
+                result=stage.alberta(source,layout,root/'unit',expected_counts={'phlogopite':1})
+            self.assertEqual(len(open_books), 2)
+            for loaded in open_books:
+                with self.assertRaises((ValueError, KeyError)):
+                    list(loaded['synthetic'].values)
             slug='alberta-kimberlite-xenocryst-2008'
             self.assertEqual(result[slug]['records'],1)
             row=records(root/'unit'/slug)[0]

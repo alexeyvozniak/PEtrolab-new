@@ -4,6 +4,7 @@ import json
 from hashlib import sha256
 from math import floor
 import sqlite3
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 
@@ -131,7 +132,7 @@ class DensityTests(unittest.TestCase):
         with patch("petrolab.reference_density.MAX_DENSITY_RECORDS",1):
             self.assertEqual(self.call("reference.density",**payload)["error"]["code"],"REFERENCE_DENSITY_LIMIT")
         path=ReferenceLibrary()._filename(sel)
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c, c:
             c.execute("UPDATE reference_measurement SET value=123 WHERE field='MgO' AND analysis_id=1")
         self.assertEqual(self.call("reference.density_rows",**request)["error"]["code"],"REFERENCE_DATASET_INVALID")
 

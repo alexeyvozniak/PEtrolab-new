@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -131,7 +132,7 @@ class MineralRecognitionSafetyTests(unittest.TestCase):
                 self.assertEqual([r['status'] for r in before], ['verified','verified','conflict','unrecognized_reported','insufficient_input'])
                 stop();process=start()
                 self.assertEqual(ok('project.mineral_identification.list')['identifications'],before)
-                with sqlite3.connect(db) as con:
+                with closing(sqlite3.connect(db)) as con, con:
                     stored=con.execute('SELECT reported_mineral_json FROM analysis_import_semantics ORDER BY rowid').fetchall()
                     self.assertEqual([json.loads(r[0])['raw_token'] for r in stored], labels)
                     raw=con.execute('SELECT raw_token, canonical_field, source_cell FROM measurement ORDER BY rowid').fetchall()
@@ -143,7 +144,7 @@ class MineralRecognitionSafetyTests(unittest.TestCase):
                 revised=ok('project.mineral_identification.list')['identifications'][0]
                 self.assertEqual(revised['status'],'stale');self.assertIsNone(revised['prediction'])
                 self.assertEqual(revised['previous_acceptance'], before[0]['accepted']);self.assertIsNone(revised['accepted'])
-                with sqlite3.connect(db) as con:
+                with closing(sqlite3.connect(db)) as con, con:
                     self.assertEqual(con.execute('SELECT raw_token, canonical_field, source_cell FROM measurement ORDER BY rowid').fetchall(),raw)
                 self.assertEqual(source.read_bytes(),original)
             finally:

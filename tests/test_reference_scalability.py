@@ -1,5 +1,6 @@
 """Small deterministic regressions for large-pack optimizations; all rows synthetic."""
 import sqlite3
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 from petrolab.reference_library import ReferenceLibrary, DICTIONARY_VERSION, _record
@@ -52,7 +53,7 @@ class ScaleTests(unittest.TestCase):
         records = [row(i, phase="garnet" if i%2 else "phlogopite") for i in range(1,21)]
         staged, selector = self.install(records)
         path = ReferenceLibrary()._filename(selector)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             indexes = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
         self.assertIn("scope_order_filter", indexes)
         self.assertIn("phase_standalone_filter", indexes)
@@ -71,7 +72,7 @@ class ScaleTests(unittest.TestCase):
         self.assertIn("error", self.call("reference.query", **payload))
         sidecar.unlink()
         self.assertEqual(self.ok("reference.query", **payload),first)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("UPDATE reference_measurement SET value=123 WHERE field='MgO'")
         self.assertEqual(self.call("reference.query", **payload)["error"]["code"], "REFERENCE_DATASET_INVALID")
         self.assertEqual(self.call("reference.coverage", datasets=[selector])["error"]["code"],"REFERENCE_DATASET_INVALID")
@@ -86,7 +87,7 @@ class ScaleTests(unittest.TestCase):
         new=self.ok("reference.coverage")
         self.assertEqual(new["totals"]["records"],2)
         file=ReferenceLibrary()._filename(sel2)
-        with sqlite3.connect(file) as db:
+        with closing(sqlite3.connect(file)) as db, db:
             db.execute("UPDATE reference_measurement SET value=123 WHERE field='MgO'")
         after=self.ok("reference.coverage")
         self.assertEqual(after["totals"]["records"],1)

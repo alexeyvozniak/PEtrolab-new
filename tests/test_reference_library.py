@@ -5,6 +5,7 @@ import io
 import json
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 import tempfile
 import unittest
@@ -175,7 +176,7 @@ class ReferenceTests(unittest.TestCase):
         panel={"id":str(uuid4()),"kind":"binary","axes":query["axes"],"reference_layer":layer}
         saved=self.ok("plot_spec.save",project_database_path=str(db),name="Old reference layer",analysis_ids=projected["input_analysis_ids"],panels=[panel],colors={})
         stale=copy.deepcopy(saved);stale["panels"][0]["reference_layer"]["reference_projection_sha256"]="0"*64
-        with sqlite3.connect(db) as conn:conn.execute("UPDATE plot_specification SET definition_json=? WHERE id=?",(json.dumps(stale),saved["id"]))
+        with closing(sqlite3.connect(db)) as conn, conn:conn.execute("UPDATE plot_specification SET definition_json=? WHERE id=?",(json.dumps(stale),saved["id"]))
         before=sha256(db.read_bytes()).hexdigest()
         self.assertEqual(self.call("plot_spec.open",project_database_path=str(db),id=saved["id"])["error"]["code"],"REFERENCE_PROJECTION_INVALID")
         review=self.ok("plot_spec.review_reference",project_database_path=str(db),id=saved["id"])
@@ -339,7 +340,7 @@ class ReferenceTests(unittest.TestCase):
                          "REFERENCE_DATASET_DUPLICATE")
         from petrolab.reference_library import ReferenceLibrary
         target=ReferenceLibrary()._filename(sel1)
-        with sqlite3.connect(target) as db:
+        with closing(sqlite3.connect(target)) as db, db:
             db.execute("UPDATE reference_measurement SET value=1 WHERE field='MgO'")
         self.assertEqual(self.call("reference.query",datasets=[sel1])["error"]["code"],"REFERENCE_DATASET_INVALID")
         listed=self.ok("reference.list")

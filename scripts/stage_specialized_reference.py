@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import ExitStack
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -298,10 +299,16 @@ def odikh(source,out):
 
 def alberta(source,layout,out,*,expected_counts=None):
     """Import a reviewed explicit workbook layout; cannot infer undocumented columns or units."""
+    with ExitStack() as books:
+        return _alberta(source, layout, out, expected_counts=expected_counts, books=books)
+
+
+def _alberta(source, layout, out, *, expected_counts, books):
     actual=sha(source.read_bytes())
     if actual != layout['source_sha256']: raise ValueError('Alberta source SHA does not match reviewed layout')
     if source.suffix.lower()=='.xlsx':
         book=openpyxl.load_workbook(source,data_only=False,read_only=True)
+        books.callback(book.close)
         def rows(sheet):
             return list(book[sheet].values)
         sheet_names=book.sheetnames
@@ -310,6 +317,7 @@ def alberta(source,layout,out,*,expected_counts=None):
             raise ValueError('XLS requires review that measurement cells are reported numbers, not formula caches')
         import xlrd
         book=xlrd.open_workbook(source)
+        books.callback(book.release_resources)
         def rows(sheet):
             s=book.sheet_by_name(sheet)
             return [s.row_values(i) for i in range(s.nrows)]
