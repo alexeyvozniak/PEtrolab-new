@@ -21,7 +21,15 @@ export async function checkInstalledReferenceClipboard({workspace,withWindow,ser
   let sourceSha256;
   try {
     assert.equal(global("reference.list").datasets.length,0,"QA library must be private and empty");
+    // Tauri deliberately refuses a nonexistent explicit project path. Provision this
+    // isolated empty project via the packaged service before opening its WebView.
+    const empty = local("project.overview");
+    assert.ok(empty.project_id);
+    assert.deepEqual(empty.recent_imports, []);
+    assert.equal(local("project.overview", {existing_only:true}).project_id, empty.project_id);
     await withWindow(async(evaluate,screenshot,_command,pid)=>{
+      await until("isolated empty project opens with import enabled",()=>evaluate(()=>
+        Boolean(document.querySelector(".overview-empty-actions .primary-button:enabled"))));
       await click(evaluate,"Минералы");
       await evaluate(()=>{const button=[...document.querySelectorAll('button')].find(b=>!b.disabled&&b.textContent.trim()==="Подключить ZIP-библиотеку");if(!button)throw new Error("ZIP picker is unavailable");setTimeout(()=>button.click(),0);});
       await until("native ZIP dialog selects synthetic fixture",()=>{const p=spawnSync("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",helper,"-Action","File","-ProcessId",String(pid),"-Value",fixture.zip],{windowsHide:true,encoding:"utf8",timeout:8000});return p.status===0;});
