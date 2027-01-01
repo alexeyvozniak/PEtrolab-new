@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetroLab · Формула минерала · Макет</title>
+<style>
+  :root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; color: #23362d; background: #f3f6f3; font-synthesis: none; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button { font: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #598671; outline-offset: 3px; }
+  .preview { padding: 12px clamp(18px, 4vw, 58px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid #dce5df; background: #e6ede8; }
+  .preview strong { margin-right: 14px; font-size: .85rem; }
+  .preview button, .button { border: 1px solid #c7d5cb; background: #fff; color: #244b39; border-radius: 6px; padding: 9px 13px; font-weight: 600; cursor: pointer; }
+  .preview button[aria-pressed="true"], .primary { background: #28523e; color: #fff; border-color: #28523e; }
+  .button:disabled { cursor: default; opacity: .46; }
+  header { padding: 17px clamp(18px, 4vw, 58px); display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: #1d3028; color: #f0f7f2; }
+  header b { font-size: 1.15rem; letter-spacing: -.025em; }
+  header span { color: #cedfd3; }
+  main { width: min(1320px, 100%); margin: auto; padding: 25px clamp(18px, 4vw, 44px) 36px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.7rem, 3vw, 2.15rem); letter-spacing: -.035em; }
+  h2 { font-size: 1.05rem; }
+  .muted { color: #54685d; }
+  .identity { margin-top: 5px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .76fr); gap: 18px; margin-top: 18px; align-items: start; }
+  .results { display: grid; gap: 18px; min-width: 0; }
+  .section { border: 1px solid #dce5df; background: #fff; border-radius: 8px; overflow: hidden; min-width: 0; }
+  .section-header { padding: 17px 18px 13px; }
+  .section-header p { margin-top: 4px; font-size: .9rem; }
+  .method-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: .91rem; }
+  .method-field select { font: inherit; max-width: 100%; padding: 6px 9px; color: inherit; background: #fff; border: 1px solid #c7d5cb; border-radius: 5px; }
+  .method { margin: 0 18px 15px; padding: 10px 12px; background: #f1f5f2; border-left: 3px solid #749782; font-size: .9rem; line-height: 1.55; }
+  .method a { color: #24553e; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .91rem; text-align: left; }
+  th, td { padding: 9px 12px; border-top: 1px solid #e8eee9; vertical-align: top; }
+  th { background: #f7faf7; color: #465e51; font-weight: 650; }
+  .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .changed { background: #fcf8ea; }
+  .action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 13px 18px; border-top: 1px solid #e4ebe5; }
+  .action small { margin-left: auto; }
+  .result { min-height: 155px; }
+  .alert { padding: 12px 14px; margin: 0 18px 15px; border: 1px solid #e6c6b7; border-radius: 6px; background: #fff5ef; color: #713e2c; line-height: 1.5; }
+  .good { color: #335b45; font-weight: 650; }
+  .warn { color: #805223; font-weight: 650; }
+  .notice { padding: 0 18px 15px; font-size: .88rem; line-height: 1.5; }
+  [hidden] { display: none !important; }
+  @media (max-width: 790px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .action small { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<nav class="preview" aria-label="Сценарии макета">
+  <strong>Макет для согласования</strong>
+  <button type="button" data-case="garnet" aria-pressed="true">Титанистый гранат</button>
+  <button type="button" data-case="blocked" aria-pressed="false">Только суммарное железо</button>
+  <button type="button" data-case="olivine" aria-pressed="false">Оливин после поправки</button>
+</nav>
+<header><b>PetroLab</b><span>Анализы / Сохранённый анализ / Формула минерала</span></header>
+<main>
+  <h1 id="title"></h1>
+  <p class="identity muted" id="source"></p>
+  <div class="layout">
+    <section class="section" aria-labelledby="input-title">
+      <div class="section-header"><h2 id="input-title">Входные измерения</h2>
+        <label class="method-field">Метод <select><option id="method"></option></select></label>
+      </div>
+      <p class="method" id="assumptions"></p>
+      <div class="scroll"><table aria-label="Входные измерения">
+        <thead><tr><th>Компонент</th><th class="number">Из источника</th><th class="number">В расчёте</th><th>Единицы</th><th>Ячейка</th></tr></thead>
+        <tbody id="measurements"></tbody>
+      </table></div>
+      <div class="action"><button class="button" id="review" type="button">Проверить вход</button><small class="muted">Исходные значения доступны в карточке</small></div>
+    </section>
+    <div class="results">
+      <section class="section result" aria-labelledby="result-title">
+        <div class="section-header"><h2 id="result-title">Результат расчёта</h2><p class="muted" id="basis"></p></div>
+        <div id="result" aria-live="polite"></div>
+        <div class="action"><button class="button primary" id="save" type="button">Сохранить расчёт</button><small id="status" role="status"></small></div>
+      </section>
+      <section class="section" aria-labelledby="history-title">
+        <div class="section-header"><h2 id="history-title">История расчётов</h2><p class="muted" id="history-caption"></p></div>
+        <div class="scroll" id="history"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+  // Only previously verified values are displayed. The mockup never computes a formula.
+  const garnet = {
+    title: "Титанистый гранат MCO4",
+    source: "Magnet Cove · Grew et al., таблица 5 · микрозондовый анализ",
+    method: "Метод Grew MCO4 · версия 1.0.0 · 12 O",
+    assumptions: "Безводный кальциевый гранат. Ti⁴⁺. Входное разделение FeO и Fe₂O₃ взято из публикации.",
+    inputs: [["SiO₂","26,16"],["TiO₂","16,52"],["ZrO₂","1,31"],["Al₂O₃","1,60"],["Fe₂O₃","17,07"],["FeO","3,44"],["MnO","0,48"],["MgO","1,21"],["CaO","31,54"],["Na₂O","0,09"]],
+    basis: "Заселённости позиций на 12 O, APFU",
+    result: [["X","Ca 2,907 · Mn 0,035 · Na 0,015 · Fe²⁺ 0,044"],["Y","Ti⁴⁺ 1,069 · Zr 0,055 · Mg 0,155 · Fe³⁺ 0,517 · Fe²⁺ 0,204"],["Z","Si 2,250 · Al 0,162 · Fe³⁺ 0,588"]],
+  };
+  const variants = {
+    garnet,
+    blocked: { ...garnet, title: "Гранат с FeOt", source: "Контрольный вариант MCO4 с суммарным железом",
+      assumptions: "Метод показан для того же состава с заменой FeO и Fe₂O₃ на суммарное железо FeOt.",
+      inputs: [...garnet.inputs.filter(([name]) => !["FeO","Fe₂O₃"].includes(name)),["FeOt","18,80"]],
+      alert: "Укажите отдельные значения FeO и Fe₂O₃. По суммарному FeOt этот метод не рассчитывает распределение катионов." },
+    olivine: { title: "Оливин O1", source: "Gündüz и Asan, таблица 1 · микрозондовый анализ",
+      method: "Оливин · версия 1.0.0 · 4 O",
+      assumptions: "Расчёт использует исходную форму железа и подтверждённую поправку MgO. Исходный токен 47,971 сохранён.",
+      inputs: [["MgO","47,971","46,5","H2"],["SiO₂","40,536"],["FeO","10,998"],["TiO₂","0,009"],["Al₂O₃","0,019"],["Cr₂O₃","0,046"],["MnO","0,174"],["NiO","0,292"],["CaO","0,123"],["Na₂O","0,009"]],
+      basis: "Mg на 4 O, APFU", result: [["Mg","1,731"]], old: true },
+  };
+  const get = (id) => document.getElementById(id);
+  const save = get("save");
+  function show(key) {
+    const example = variants[key];
+    document.querySelectorAll("[data-case]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.case === key)));
+    for (const id of ["title","source","method","assumptions","basis"]) get(id).textContent = example[id];
+    get("measurements").innerHTML = example.inputs.map(([field,original,current,cell]) =>
+      `<tr${current ? ' class="changed"' : ''}><td>${field}</td><td class="number">${original}</td><td class="number">${current ?? original}</td><td>мас. %</td><td>${cell ?? "—"}</td></tr>`).join("");
+    get("history-caption").textContent = example.old ? "Сравнение с предыдущим запуском" : "Сохранённые результаты этого анализа";
+    get("history").innerHTML = example.old
+      ? '<table aria-label="История запусков"><thead><tr><th>Состояние</th><th>MgO, мас. %</th><th>Mg, APFU</th><th>Основание</th></tr></thead><tbody id="history-rows"><tr><td class="warn">Устарел</td><td>47,971</td><td>1,761</td><td>Подтверждена поправка MgO</td></tr></tbody></table>'
+      : '<p class="notice" id="history-rows">Сохранённых расчётов пока нет.</p>';
+    get("status").textContent = "";
+    get("result").innerHTML = example.alert
+      ? `<p class="alert" role="alert">${example.alert}</p>`
+      : `<table aria-label="Расчётные значения"><thead><tr><th>${key === "olivine" ? "Катион" : "Позиция"}</th><th>APFU</th></tr></thead><tbody>${example.result.map(([label, detail]) =>
+        `<tr><td><strong>${label}</strong></td><td>${detail}</td></tr>`).join("")}</tbody></table>`;
+    save.disabled = Boolean(example.alert);
+    get("review").onclick = () => {
+      get("status").textContent = example.alert ? "Вход требует уточнения" : "Вход проверен";
+    };
+    save.onclick = () => {
+      get("status").textContent = "Расчёт сохранён в макете";
+      save.disabled = true;
+      const history = get("history-rows");
+      if (example.old) {
+        history.insertAdjacentHTML("afterbegin", '<tr><td class="good">Актуален</td><td>46,5</td><td>1,731</td><td>Метод 1.0.0</td></tr>');
+      } else {
+        history.textContent = "Актуален · Grew MCO4 · версия 1.0.0";
+      }
+    };
+  }
+  document.querySelectorAll("[data-case]").forEach(button => button.addEventListener("click", () => show(button.dataset.case)));
+  show("garnet");
+</script>
+</body>
+</html>
